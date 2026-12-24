@@ -97,13 +97,55 @@ main{max-width:1160px;margin:auto;padding:2rem clamp(1rem,4vw,2.5rem) 3rem}
 .themes label:has(:checked) span::after{content:"Dipilih";display:block;color:var(--green);font-size:.8rem}
 html[lang=en] .themes label:has(:checked) span::after{content:"Selected"}
 .themes label:has(:focus-visible){outline:3px solid var(--green);outline-offset:3px}
-.photo{display:grid;grid-template-columns:72px 1fr;gap:.25rem .9rem;align-items:center;padding:.9rem 0;border-bottom:1px solid var(--line)}
-.photo .thumb{grid-row:1/3;width:72px;height:72px;border-radius:8px;border:1px dashed var(--control);overflow:hidden;align-self:start}
-.photo .thumb:has(img){border-style:solid}
-.photo img{display:block;width:100%;height:100%;object-fit:cover}
-.photo .act{display:flex;flex-wrap:wrap;gap:.5rem}
+/* Collage: .photos is a size container, so "automatic" follows the space left on the page. */
+.photos{container:photos/size;display:block}
+.photos img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:cover}
+.collage{display:grid;gap:1.2cqmax;height:100%;grid-auto-rows:minmax(0,1fr);grid-auto-columns:minmax(0,1fr)}
+.collage[data-layout=cols]{grid-auto-flow:column}
+.collage[data-layout=grid]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.collage[data-layout=left]{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.collage[data-layout=left]>:first-child{grid-row:1/span var(--side)}
+.collage[data-layout=top]{grid-template:minmax(0,2fr) minmax(0,1fr)/repeat(var(--side),minmax(0,1fr))}
+.collage[data-layout=top]>:first-child{grid-column:1/-1}
+@container photos (max-aspect-ratio:3/4){
+  .photos .collage[data-auto]{grid-template:none;grid-auto-flow:row}
+  .photos .collage[data-auto]>:first-child{grid-area:auto}
+}
+.layouts{margin-top:1rem}
+.layouts legend{font-weight:600;font-size:.9rem}
+.layouts>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:.5rem;margin-top:.5rem}
+.layouts label{position:relative;display:flex;flex-direction:column;align-items:center;gap:.4rem;padding:.55rem .3rem;border:1px solid var(--control);border-radius:8px;background:var(--surface);font-size:.8rem;font-weight:600;line-height:1.25;text-align:center}
+.layouts input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0}
+.layouts .collage{width:48px;height:34px;gap:2px}
+.layouts .collage i{background:var(--green-mid);border-radius:1px}
+.layouts label:hover{border-color:var(--green);background:var(--tint)}
+.layouts label:has(:checked){outline:3px solid var(--green);outline-offset:-1px;background:var(--tint)}
+.layouts label:has(:checked) .collage i{background:var(--green)}
+.layouts label:has(:focus-visible){outline:3px solid var(--green);outline-offset:3px}
+.photomonths{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:.4rem;margin-top:.9rem}
+.photomonths button{min-height:52px;padding:.25rem;border:1px solid var(--control);border-radius:8px;background:var(--surface);font-size:.9rem;font-weight:600;line-height:1.25}
+.photomonths small{display:block;font-size:.8rem;font-weight:400}
+.photomonths button:hover{background:var(--tint);border-color:var(--green)}
+.photomonths button:active{background:#dfe7d9}
+.photomonths [aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.photomonths [aria-pressed=true]:hover{background:#222d21}
+.photo{padding:1.1rem 0;border-bottom:1px solid var(--line)}
+.photo h3{font-size:1rem}
+.photo .hint{margin-top:.1rem}
+.thumbs{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:.7rem}
+.thumbs:empty{display:none}
+.thumb{position:relative;width:72px;height:72px;padding:0;border:1px solid var(--control);border-radius:8px;overflow:hidden;background:var(--stage)}
+.thumb img{display:block;width:100%;height:100%;object-fit:cover}
+.thumb span{position:absolute;left:0;bottom:0;min-width:1.5rem;padding:.1rem .35rem;background:var(--surface);color:var(--ink);font-size:.8rem;font-weight:700;border-top-right-radius:6px}
+.thumb:hover{border-color:var(--green)}
+.thumb[aria-pressed=true]{outline:3px solid var(--green);outline-offset:1px}
+.thumb[aria-pressed=true] span{background:var(--green);color:#fff}
+.thumb:focus-visible{outline:3px solid var(--green);outline-offset:4px}
+.photo .act{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}
 .photo .btn{font-size:.9rem;min-height:44px;padding-block:.4rem}
-.position{display:grid;gap:.75rem;padding-top:1rem}
+.position{display:grid;gap:.5rem;margin-top:.9rem;padding:.9rem;border-radius:8px;background:var(--tint)}
+.position .act{margin-top:0}
+.position .hint{margin:0}
 .position input{width:100%;height:44px;margin:0;accent-color:var(--green);cursor:pointer}
 .position label{display:block;font-weight:600;font-size:.9rem}
 .warn{border:1px solid var(--control);border-radius:8px;padding:.6rem .8rem;margin-top:.75rem;font-size:.875rem;background:var(--surface)}
@@ -150,25 +192,6 @@ html[lang=en] .themes label:has(:checked) span::after{content:"Selected"}
 .desk .art{flex:0 0 34%;height:100%}
 .desk .pad{flex:1;min-width:0;padding:5cqw 4cqw 3cqw}
 .desk .stand{height:6cqw;margin:0 3cqw;background:#a59d8c;clip-path:polygon(0 0,100% 0,104% 100%,-4% 100%,0 0);border-bottom:1cqw solid #857d6c}
-.book{--w:500px;--ratio:296/210;--f:2.2cqw;--r:4.9cqw;--nf:2.1cqw;--m:5cqw}
-.book .sheet{flex-direction:row;border-radius:1cqw}
-.book .page{flex:1;min-width:0;display:flex;flex-direction:column}
-.book .page+.page{box-shadow:inset 3cqw 0 3cqw -2cqw #0004}
-.book .pad{padding:4cqw}
-.book .page+.page .pad{padding-top:7cqw}
-.book .names{grid-template-columns:1fr;border:0;padding:0}
-.year{--f:1.8cqw;--r:2.12cqw;--nf:2.1cqw;--m:2.9cqw}
-.year .months{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3cqw 4cqw}
-.year .cal{margin-top:.4cqw}
-.year .cal i,.year .cal em{width:3cqw;border-radius:.6cqw}
-.year .hols{font-size:1.65cqw;margin-top:1.2cqw}
-.year .pad{padding-block:3.5cqw 3.5cqw}
-.year .names{grid-template-columns:repeat(3,1fr)}
-.year .big{font:400 8cqw/1 var(--serif);margin-bottom:1.5cqw}
-.poster{--w:330px;--ratio:420/594}
-.magnetic{--w:310px;--ratio:210/297}
-.magnetic .sheet{border-radius:2cqw;border:1.2cqw solid #fff}
-.year.has-photo .big{font-size:6cqw;margin-bottom:1.5cqw}
 
 dialog{border:0;border-radius:12px;padding:0;width:min(860px,94vw);max-height:92vh;background:var(--stage);color:var(--ink)}
 dialog::backdrop{background:#1b1f1acc}
@@ -255,14 +278,16 @@ footer{padding:1.25rem;text-align:center;border-top:1px solid var(--line)}
     <div>
       <fieldset class="group"><legend><h2>Tema</h2></legend><div class="themes" id="themes"></div></fieldset>
       <section class="group" aria-labelledby="photo-h"><h2 id="photo-h">Foto</h2>
-        <p class="hint">Opsional. Foto Anda menggantikan gambar tema, sedangkan warna tema tetap. Foto disimpan di browser ini dan tidak diunggah.</p>
-        <div id="photorows"></div>
-        <input type="file" id="photofile" accept="image/jpeg,image/png,image/webp" aria-label="File foto" hidden>
+        <p class="hint">Opsional. Setiap bulan bisa punya sampai 4 foto dengan susunan sendiri. Foto menggantikan gambar tema, sedangkan warna tema tetap. Foto disimpan di browser ini dan tidak diunggah.</p>
+        <div class="photomonths" id="photomonths" role="group" aria-label="Pilih bulan untuk foto"></div>
         <p class="err" id="photo-e" role="alert"></p>
-        <p class="hint" id="photo-months"></p>
-        <div class="position" id="position" hidden>
-          <div><label for="posx">Geser foto ke kiri atau kanan</label><input type="range" id="posx" min="0" max="100"></div>
-          <div><label for="posy">Geser foto ke atas atau bawah</label><input type="range" id="posy" min="0" max="100"></div>
+        <div id="photorows"></div>
+        <input type="file" id="photofile" accept="image/jpeg,image/png,image/webp" multiple aria-label="File foto" hidden>
+        <div class="position" id="position" role="group" hidden>
+          <p class="hint" id="posfor"></p>
+          <div id="slidex"><label for="posx">Geser foto ke kiri atau kanan</label><input type="range" id="posx" min="0" max="100"></div>
+          <div id="slidey"><label for="posy">Geser foto ke atas atau bawah</label><input type="range" id="posy" min="0" max="100"></div>
+          <div class="act"><button type="button" class="btn" id="photofirst">Jadikan foto pertama</button><button type="button" class="btn" id="photoremove">Hapus foto</button></div>
         </div>
       </section>
       <fieldset class="group" id="holidaybox"><legend><h2>Hari libur</h2></legend>
@@ -325,14 +350,10 @@ const THEMES = {
   ramadan:  {name:'Ramadan & Idul Fitri',    bg:'#dce5dc', ink:'#38513f', mid:'#9db5a2'},
   travel:   {name:'Jurnal Perjalanan',   bg:'#e9e1d1', ink:'#5b5036', mid:'#c4b083'}
 };
-/* pages: 12 = one page per month, 1 = the whole year on a single sheet.
-   cm: printed width of what the preview shows (the book shows a two-page spread). */
+/* cm: printed width, used to estimate photo sharpness. */
 const FORMATS = {
-  wall:    {name:'Kalender Dinding',     make:'Jilid spiral, digantung di dinding', size:'A3, 29,7 × 42 cm', cm:29.7, price:189000, pages:12},
-  desk:    {name:'Kalender Meja',     make:'Berdiri di meja, halaman dibalik',  size:'21 × 15 cm',       cm:21, price:129000, pages:12},
-  poster:  {name:'Kalender Poster',   make:'Cetak satu lembar untuk dinding',         size:'A2, 42 × 59,4 cm', cm:42, price:149000, pages:1},
-  book:    {name:'Kalender Buku',     make:'Buku berjilid, dua halaman per bulan',  size:'A5, 14,8 × 21 cm', cm:29.6, price:219000, pages:12},
-  magnetic:{name:'Kalender Magnet', make:'Lembar magnet untuk kulkas',   size:'A4, 21 × 29,7 cm', cm:21, price:99000,  pages:1}
+  wall:    {name:'Kalender Dinding',     make:'Jilid spiral, digantung di dinding', size:'A3, 29,7 × 42 cm', cm:29.7, price:189000},
+  desk:    {name:'Kalender Meja',     make:'Berdiri di meja, halaman dibalik',  size:'21 × 15 cm',       cm:21, price:129000}
 };
 /* Official 2027 list: joint decree no. 1205, 3 and 2 of 2026, signed 15 September 2026.
    https://jdih.kemnaker.go.id/asset/data_puu/2026skb003.pdf
@@ -367,6 +388,9 @@ const EN = {
   "Langsung ke konten": "Skip to content",
   "Edisi 2027": "2027 edition",
   "Bahasa": "Language",
+  "Bahasa kalender": "Calendar language",
+  "Bahasa Indonesia": "Indonesian",
+  "Bahasa Inggris": "English",
   "Langkah pemesanan": "Order steps",
   "1. Tanggal": "1. Dates",
   "2. Desain": "2. Design",
@@ -389,7 +413,18 @@ const EN = {
   "Bulan berikutnya": "Next month",
   "Tema": "Theme",
   "Foto": "Photos",
-  "Opsional. Foto Anda menggantikan gambar tema, sedangkan warna tema tetap. Foto disimpan di browser ini dan tidak diunggah.": "Optional. Your photo replaces the theme artwork and the theme colours stay. Photos are kept in this browser and are not uploaded.",
+  "Opsional. Setiap bulan bisa punya sampai 4 foto dengan susunan sendiri. Foto menggantikan gambar tema, sedangkan warna tema tetap. Foto disimpan di browser ini dan tidak diunggah.": "Optional. Each month can have up to 4 photos in its own layout. Photos replace the theme artwork and the theme colours stay. Photos are kept in this browser and are not uploaded.",
+  "Pilih bulan untuk foto": "Choose a month for photos",
+  "Jadikan foto pertama": "Make first photo",
+  "Otomatis": "Automatic",
+  "Berjajar": "Side by side",
+  "Bertumpuk": "Stacked",
+  "Foto 1 besar di kiri": "Photo 1 large, left",
+  "Foto 1 besar di atas": "Photo 1 large, top",
+  "Kotak 2 × 2": "2 × 2 grid",
+  "Hapus foto": "Remove photo",
+  "Semua bulan": "All months",
+  "Dipakai di bulan yang belum punya foto sendiri.": "Used in months without photos of their own.",
   "File foto": "Photo file",
   "Geser foto ke kiri atau kanan": "Move photo left or right",
   "Geser foto ke atas atau bawah": "Move photo up or down",
@@ -441,18 +476,9 @@ const EN = {
   "Jurnal Perjalanan": "Travel Journal",
   "Kalender Dinding": "Wall Calendar",
   "Kalender Meja": "Desk Calendar",
-  "Kalender Poster": "Poster Calendar",
-  "Kalender Buku": "Calendar Book",
-  "Kalender Magnet": "Magnetic Calendar",
   "Jilid spiral, digantung di dinding": "Spiral bound, hangs on the wall",
   "Berdiri di meja, halaman dibalik": "Standing tent, pages flip over",
-  "Cetak satu lembar untuk dinding": "Flat print for the wall",
-  "Buku berjilid, dua halaman per bulan": "Bound book, one spread a month",
-  "Lembar magnet untuk kulkas": "Magnetic sheet for the fridge",
   "A3, 29,7 × 42 cm": "A3, 29.7 × 42 cm",
-  "A2, 42 × 59,4 cm": "A2, 42 × 59.4 cm",
-  "A5, 14,8 × 21 cm": "A5, 14.8 × 21 cm",
-  "A4, 21 × 29,7 cm": "A4, 21 × 29.7 cm",
   "Pengiriman reguler": "Regular delivery",
   "3 sampai 5 hari kerja": "3 to 5 business days",
   "Pengiriman ekspres": "Express delivery",
@@ -491,25 +517,17 @@ const EN = {
   "Pilih foto JPG, PNG, atau WebP.": "Choose a JPG, PNG or WebP photo.",
   "Pilih foto yang lebih kecil dari 30 MB.": "Choose a photo smaller than 30 MB.",
   "Foto ini tidak bisa dibuka. Coba simpan sebagai JPG dulu.": "This photo could not be opened. Try saving it as a JPG first.",
-  "Semua halaman": "All pages",
   "Tidak ada": "None",
-  "Tanggal penting": "Dates to keep",
-  "Tidak ada acara bulan ini": "No events this month",
   "Hapus": "Remove",
-  "Ke-12 bulan dicetak di satu lembar.": "All 12 months are printed on one sheet.",
   "12 halaman bulanan.": "12 monthly pages.",
   "Proporsi sesuai ukuran produk. Detail cetak akhir bisa berbeda.": "Proportions match the product size. Final print details may vary.",
   "Sedang dilihat": "Previewing",
   "Lihat": "Preview",
   "Menyiapkan foto": "Preparing photo",
-  "Ganti": "Replace",
   "Tambah foto": "Add photo",
-  "Format satu lembar memakai foto untuk semua halaman.": "Single-sheet formats use the photo for all pages.",
   "Tanggal personal": "Personal dates",
-  "Setahun penuh di satu lembar.": "Full year on one sheet.",
   "Foto dihapus.": "Photo removed.",
   "Menyiapkan foto.": "Preparing photo.",
-  "Foto ditambahkan.": "Photo added.",
   "Isi nama untuk tanggal ini.": "Enter a name for this date.",
   "Pilih tanggal lengkap.": "Choose a full date.",
   "Pilih tanggal di tahun 2027.": "Choose a date in 2027.",
@@ -522,20 +540,24 @@ const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const MSG = {
   id: {
     dates:n => `${n} tanggal ditambahkan`, removed:x => `${x} dihapus.`, added:x => `${x} ditambahkan.`, more:n => `+${n} lainnya`,
-    months:n => `${n} bulan`, allPlus:n => `Semua halaman, plus ${n} bulan`, only:m => `Khusus ${m}`, own:list => `Bulan dengan foto sendiri: ${list}.`,
-    fields:n => `${n} kolom perlu diperbaiki.`, remove:(x,d) => `Hapus ${x}, ${d}`, removePhoto:w => `Hapus foto, ${w}`,
+    photos:n => `${n} foto`, used:n => `${n} dari ${MAX_PHOTOS} foto`, photosOf:m => `Foto ${m}`, photo:(i,w) => `Foto ${i}, ${w}`, addTo:w => `Tambah foto, ${w}`,
+    layoutFor:f => `Susunan foto di ${f}`, posFor:f => `Posisi di ${f}`, arrange:f => `Atur untuk ${f}`,
+    shared:n => `${n} foto untuk semua bulan`, own:(n,m) => `${n} foto di ${m} bulan`, full:n => `Maksimal ${MAX_PHOTOS} foto. ${n} foto tidak ditambahkan.`, photosAdded:n => `${n} foto ditambahkan.`,
+    fields:n => `${n} kolom perlu diperbaiki.`, remove:(x,d) => `Hapus ${x}, ${d}`,
     fewer:f => `Kurangi ${f}`, plus:f => `Tambah ${f}`, qty:(f,q) => `${f}, jumlah ${q}.`, showing:f => `Menampilkan ${f}.`,
-    soft:(f,size) => `Foto ini mungkin terlihat kurang tajam di ${f} (${size}). Gunakan foto yang lebih besar jika ada.`,
-    alt:(f,theme,when,photo) => `${f}, tema ${theme}, ${when || 'seluruh tahun 2027'}${photo ? ', dengan foto Anda' : ''}.`,
+    soft:(f,size,which) => `${which ? 'Foto ' + which.join(', ') : 'Foto ini'} mungkin terlihat kurang tajam di ${f} (${size}). Gunakan foto yang lebih besar jika ada.`,
+    alt:(f,theme,when,photo) => `${f}, tema ${theme}, ${when}${photo ? `, dengan ${photo} foto Anda` : ''}.`,
     marked:list => list ? `Tanggal ditandai: ${list}.` : 'Tidak ada tanggal yang ditandai.', switched:'Bahasa Indonesia dipilih.'
   },
   en: {
     dates:n => `${many(n,'date','dates')} added`, removed:x => `${x} removed.`, added:x => `${x} added.`, more:n => `+${n} more`,
-    months:n => many(n,'month','months'), allPlus:n => `All pages, plus ${many(n,'month','months')}`, only:m => `${m} only`, own:list => `Months with their own photo: ${list}.`,
-    fields:n => `${many(n,'field needs','fields need')} attention.`, remove:(x,d) => `Remove ${x}, ${d}`, removePhoto:w => `Remove photo, ${w}`,
+    photos:n => many(n,'photo','photos'), used:n => `${n} of ${MAX_PHOTOS} photos`, photosOf:m => `${m} photos`, photo:(i,w) => `Photo ${i}, ${w}`, addTo:w => `Add photo, ${w}`,
+    layoutFor:f => `Photo layout on the ${f}`, posFor:f => `Position on the ${f}`, arrange:f => `Arrange for the ${f}`,
+    shared:n => `${many(n,'photo','photos')} for all months`, own:(n,m) => `${many(n,'photo','photos')} in ${many(m,'month','months')}`, full:n => `Up to ${MAX_PHOTOS} photos. ${many(n,'photo was','photos were')} not added.`, photosAdded:n => `${many(n,'photo','photos')} added.`,
+    fields:n => `${many(n,'field needs','fields need')} attention.`, remove:(x,d) => `Remove ${x}, ${d}`,
     fewer:f => `Fewer ${f}`, plus:f => `More ${f}`, qty:(f,q) => `${f}, quantity ${q}.`, showing:f => `Previewing ${f}.`,
-    soft:(f,size) => `This photo may look soft on the ${f} (${size}). Use a larger one if you have it.`,
-    alt:(f,theme,when,photo) => `${f}, ${theme} theme, ${when || 'all of 2027'}${photo ? ', with your photo' : ''}.`,
+    soft:(f,size,which) => `${which ? (which.length > 1 ? 'Photos ' : 'Photo ') + which.join(', ') : 'This photo'} may look soft on the ${f} (${size}). Use a larger version if you have one.`,
+    alt:(f,theme,when,photo) => `${f}, ${theme} theme, ${when}${photo ? `, with ${many(photo,'photo','photos')} of yours` : ''}.`,
     marked:list => list ? `Marked dates: ${list}.` : 'No marked dates.', switched:'English selected.'
   }
 };
@@ -550,8 +572,15 @@ const validDate = d => { if (!/^2027-\d\d-\d\d$/.test(d)) return false; const x 
 const partsOf = e => ({m:+e.date.slice(5,7)-1, d:+e.date.slice(8)});
 const shortDate = e => { const p = partsOf(e); return p.d + ' ' + MONTHS[p.m].slice(0,3); };
 
+/* Photo layouts. for: the photo counts each one suits. */
+const PHOTO_KEYS = ['all',...MONTHS.map((_,i) => String(i))];
+const LAYOUTS = {
+  auto:{name:'Otomatis', for:[2,3,4]}, cols:{name:'Berjajar', for:[2,3,4]}, rows:{name:'Bertumpuk', for:[2,3,4]},
+  left:{name:'Foto 1 besar di kiri', for:[3,4]}, top:{name:'Foto 1 besar di atas', for:[3,4]}, grid:{name:'Kotak 2 × 2', for:[4]}
+};
+
 /* State. The design is kept between visits; contact details only for this tab. */
-const fresh = () => ({events:[], theme:'minimal', qty:{wall:1}, active:'wall', month:0, shipping:'regular', payment:'bank', holidays:true, leave:false});
+const fresh = () => ({events:[], theme:'minimal', qty:{wall:1}, active:'wall', month:0, shipping:'regular', payment:'bank', holidays:true, leave:false, layouts:{wall:{}, desk:{}}});
 const read = (store, key) => { try { return JSON.parse(window[store].getItem(key)) || {}; } catch { return {}; } };
 const write = (store, key, value) => { try { window[store].setItem(key, JSON.stringify(value)); } catch { /* Storage can be blocked; the page still works. */ } };
 function restore(raw) {
@@ -563,10 +592,16 @@ function restore(raw) {
   if (own(PAYMENT,raw.payment)) s.payment = raw.payment;
   for (const k of ['holidays','leave']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
   if (Number.isInteger(raw.month) && raw.month >= 0 && raw.month < 12) s.month = raw.month;
+  /* An earlier version kept one layout for both formats; it then applies to each. */
+  if (raw.layouts && typeof raw.layouts === 'object') for (const id in FORMATS) {
+    const from = raw.layouts[id] || raw.layouts;
+    for (const key of PHOTO_KEYS) if (own(LAYOUTS,from[key])) s.layouts[id][key] = from[key];
+  }
   if (raw.qty && typeof raw.qty === 'object') { s.qty = {}; for (const id in FORMATS) if (Number.isInteger(raw.qty[id]) && raw.qty[id] > 0) s.qty[id] = Math.min(raw.qty[id], MAX_QTY); }
   return s;
 }
 let state = restore(read('localStorage','moment-design'));
+/* Language of the placed order, or false. It stays fixed when the page language changes later. */
 let placed = false;
 const save = () => write('localStorage','moment-design',state);
 const chosen = () => Object.keys(FORMATS).filter(id => state.qty[id]);
@@ -591,10 +626,11 @@ function art(id) {
   return svg;
 }
 
-/* Photos: key 'all' covers every page, keys '0' to '11' override one month.
+/* Photos: each key holds a list. Keys '0' to '11' are months; 'all' fills months without their own.
    IndexedDB holds them because localStorage is too small for images. */
-const photos = {}, PHOTO_KEYS = ['all',...MONTHS.map((_,i) => String(i))];
-const MAX_MB = 30, KEEP_PX = 3000, MIN_DPI = 150;
+const photos = {};
+const MAX_PHOTOS = 4, MAX_MB = 30, KEEP_PX = 3000, MIN_DPI = 150;
+const listOf = key => photos[key] || [];
 const photoStore = (mode, run) => new Promise((resolve,reject) => {
   const open = indexedDB.open('moment',1);
   open.onupgradeneeded = () => open.result.createObjectStore('photos');
@@ -605,51 +641,56 @@ const photoStore = (mode, run) => new Promise((resolve,reject) => {
     tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
   };
 });
-const isYear = () => FORMATS[state.active].pages === 1;
-const photoKey = () => !isYear() && photos[state.month] ? String(state.month) : photos.all ? 'all' : null;
-async function keepPhoto(key) {
-  const {blob,w,h,x,y} = photos[key];
-  try { await photoStore('readwrite', st => st.put({blob,w,h,x,y},key)); }
-  catch { $('photo-e').textContent = tr('Browser ini tidak bisa menyimpan foto, jadi foto akan hilang setelah halaman dimuat ulang.'); }
+const photoKey = () => [String(state.month),'all'].find(key => listOf(key).length) ?? null;
+async function keepPhotos(key) {
+  const list = listOf(key).map(({blob,w,h,pos}) => ({blob,w,h,pos}));
+  try { await photoStore('readwrite', st => list.length ? st.put(list,key) : st.delete(key)); }
+  catch { photoErrors = [() => tr('Browser ini tidak bisa menyimpan foto, jadi foto akan hilang setelah halaman dimuat ulang.')]; showPhotos(); }
 }
-function setPhoto(key, data) {
-  if (photos[key]) URL.revokeObjectURL(photos[key].url);
-  if (data) photos[key] = {...data, url:URL.createObjectURL(data.blob)}; else delete photos[key];
-}
+/* pos: crop position in percent, per format. Earlier versions stored one x and y for both. */
+const withUrl = ({blob,w,h,pos,x = 50,y = 50}) => ({blob, w, h, url:URL.createObjectURL(blob), pos:Object.fromEntries(Object.keys(FORMATS).map(id => [id,{x,y,...pos?.[id]}]))});
+const cssPos = p => { const {x,y} = p.pos[state.active]; return `${x}% ${y}%`; };
 async function preparePhoto(file) {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error(tr('Pilih foto JPG, PNG, atau WebP.'));
-  if (file.size > MAX_MB * 1048576) throw new Error(tr(`Pilih foto yang lebih kecil dari ${MAX_MB} MB.`));
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Pilih foto JPG, PNG, atau WebP.');
+  if (file.size > MAX_MB * 1048576) throw new Error(`Pilih foto yang lebih kecil dari ${MAX_MB} MB.`);
   try {
     const bmp = await createImageBitmap(file), k = Math.min(1, KEEP_PX / Math.max(bmp.width,bmp.height));
     const c = document.createElement('canvas'), w = c.width = Math.max(1,Math.round(bmp.width*k)), h = c.height = Math.max(1,Math.round(bmp.height*k));
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,w,h); g.drawImage(bmp,0,0,w,h);
-    const out = {w:bmp.width,h:bmp.height,x:50,y:50}; bmp.close();
+    const out = {w:bmp.width,h:bmp.height}; bmp.close();
     out.blob = await new Promise((ok,no) => c.toBlob(b => b ? ok(b) : no(),'image/jpeg',.9));
     return out;
-  } catch { throw new Error(tr('Foto ini tidak bisa dibuka. Coba simpan sebagai JPG dulu.')); }
+  } catch { throw new Error('Foto ini tidak bisa dibuka. Coba simpan sebagai JPG dulu.'); }
 }
-function photoImage(key) {
-  const p = photos[key], img = el('img');
-  img.src = p.url; img.alt = ''; img.width = p.w; img.height = p.h; img.style.objectPosition = `${p.x}% ${p.y}%`;
+function photoImage(p) {
+  const img = el('img');
+  img.src = p.url; img.alt = ''; img.width = p.w; img.height = p.h;
   return img;
+}
+/* Layout for the format on screen. One that does not suit the current number of photos counts as automatic. */
+const layoutOf = key => { const id = state.layouts[state.active][key]; return LAYOUTS[id]?.for.includes(listOf(key).length) ? id : 'auto'; };
+function collage(id, items) {
+  const grid = el('div','collage',...items), n = items.length;
+  grid.dataset.layout = id === 'auto' ? ['cols','cols','left','grid'][n-1] : id;
+  if (id === 'auto') grid.dataset.auto = '';
+  grid.style.setProperty('--side',n-1);
+  return grid;
 }
 function picture() {
   const key = photoKey(); if (!key) return art(state.theme);
-  const img = photoImage(key); img.className = 'art'; return img;
+  return el('div','art photos',collage(layoutOf(key),listOf(key).map(p => { const img = photoImage(p); img.style.objectPosition = cssPos(p); return img; })));
 }
 function photoSummary() {
-  const n = Object.keys(photos).filter(k => k !== 'all').length;
-  return photos.all ? (n ? msg('allPlus',n) : tr('Semua halaman')) : n ? msg('months',n) : tr('Tidak ada');
+  const own = PHOTO_KEYS.slice(1).map(key => listOf(key).length).filter(Boolean), shared = listOf('all').length;
+  return [shared && msg('shared',shared), own.length && msg('own',own.reduce((a,b) => a+b),own.length)].filter(Boolean).join(', ') || tr('Tidak ada');
 }
 
-const holidaysIn = m => state.holidays ? HOLIDAYS.filter(h => m === null || h[0] === m+1) : [];
-const leaveIn = m => state.leave ? LEAVE.filter(h => m === null || h[0] === m+1) : [];
-/* Month m, or the whole year when m is null. */
+const holidaysIn = m => state.holidays ? HOLIDAYS.filter(h => h[0] === m+1) : [];
+const leaveIn = m => state.leave ? LEAVE.filter(h => h[0] === m+1) : [];
 function holidayNotes(m) {
-  const when = h => m === null ? ' ' + MONTHS[h[0]-1].slice(0,3) : '', out = [];
-  const list = holidaysIn(m), leave = leaveIn(m);
-  if (list.length) out.push(list.map(h => [h[1].join('-') + when(h), h[2]]));
-  if (leave.length) out.push([[tr('Cuti bersama'), leave.map(h => h[1].join(', ') + when(h)).join('; ')]]);
+  const out = [], list = holidaysIn(m), leave = leaveIn(m);
+  if (list.length) out.push(list.map(h => [h[1].join('-'), h[2]]));
+  if (leave.length) out.push([[tr('Cuti bersama'), leave.map(h => h[1].join(', ')).join(', ')]]);
   return out;
 }
 function holidayText(m) {
@@ -672,42 +713,25 @@ function monthGrid(m) {
   }
   return grid;
 }
-function heading(m, year) { const h = el('div','mname',MONTHS[m]); if (year) h.append(el('small','',String(YEAR))); return h; }
-function names(list, limit, withMonth) {
+function names(list, limit) {
   const box = el('div','names');
   const shown = list.length > limit ? list.slice(0,limit-1) : list;
-  for (const e of shown) box.append(el('div','', el('b','', withMonth ? shortDate(e) : String(partsOf(e).d)), el('span','',e.name)));
+  for (const e of shown) box.append(el('div','', el('b','',String(partsOf(e).d)), el('span','',e.name)));
   if (shown.length < list.length) box.append(el('div','', msg('more',list.length - shown.length)));
   return box;
 }
 function product() {
   const id = state.active, m = state.month, t = THEMES[state.theme], own = eventsIn(m);
-  const root = el('div','product ' + id + (FORMATS[id].pages === 1 ? ' year' : '') + (photoKey() ? ' has-photo' : ''));
+  const root = el('div','product ' + id);
   root.style.setProperty('--p-bg',t.bg); root.style.setProperty('--p-ink',t.ink);
-  const sheet = el('div','sheet');
-  if (FORMATS[id].pages === 1) {
-    const months = el('div','months');
-    MONTHS.forEach((_,i) => months.append(el('div','',heading(i),monthGrid(i))));
-    const pad = el('div','pad', el('div','big',String(YEAR)), months);
-    if (state.events.length) pad.append(names(state.events,12,true));
-    pad.append(...holidayText(null));
-    sheet.append(picture(),pad); root.append(sheet);
-  } else if (id === 'book') {
-    const left = el('div','pad',el('div','mname',tr('Tanggal penting')));
-    left.append(own.length ? names(own,6) : el('div','names',tr('Tidak ada acara bulan ini')));
-    sheet.append(el('div','page',picture(),left), el('div','page',el('div','pad',heading(m,true),monthGrid(m),...holidayText(m)))); root.append(sheet);
-  } else {
-    const pad = el('div','pad',heading(m,true),monthGrid(m));
-    if (own.length) pad.append(names(own, id === 'wall' ? 6 : 4));
-    pad.append(...holidayText(m));
-    sheet.append(picture(),pad); root.append(el('div','coil'),sheet);
-    if (id === 'desk') root.append(el('div','stand'));
-  }
-  const listed = FORMATS[id].pages === 1 ? state.events : own;
+  const pad = el('div','pad', el('div','mname',MONTHS[m],el('small','',String(YEAR))), monthGrid(m));
+  if (own.length) pad.append(names(own, id === 'wall' ? 6 : 4));
+  pad.append(...holidayText(m));
+  root.append(el('div','coil'), el('div','sheet',picture(),pad));
+  if (id === 'desk') root.append(el('div','stand'));
+  const spoken = holidayNotes(m).map(line => (line[0][0] === tr('Cuti bersama') ? '' : tr('Hari libur') + ': ') + line.map(x => x.join(' ')).join(', ') + '.');
   root.setAttribute('role','img');
-  const year = FORMATS[id].pages === 1;
-  const spoken = holidayNotes(year ? null : m).map(line => (line[0][0] === tr('Cuti bersama') ? '' : tr('Hari libur') + ': ') + line.map(x => x.join(' ')).join(', ') + '.');
-  root.setAttribute('aria-label', [msg('alt', FORMATS[id].name, t.name, year ? '' : `${MONTHS[m]} ${YEAR}`, photoKey()), msg('marked', listed.map(e => `${shortDate(e)} ${e.name}`).join(', ')), ...spoken].join(' '));
+  root.setAttribute('aria-label', [msg('alt', FORMATS[id].name, t.name, `${MONTHS[m]} ${YEAR}`, listOf(photoKey()).length), msg('marked', own.map(e => `${shortDate(e)} ${e.name}`).join(', ')), ...spoken].join(' '));
   return root;
 }
 
@@ -724,50 +748,79 @@ function showDates() {
   }));
 }
 function showPreview() {
-  const f = FORMATS[state.active], year = f.pages === 1;
+  const f = FORMATS[state.active];
   $('pvname').textContent = f.name; $('pvspec').textContent = `${f.make}. ${f.size}.`;
   $('stage').replaceChildren(product());
-  $('monthbar').hidden = year; $('month').value = state.month;
+  $('month').value = state.month;
   $('prev').disabled = state.month === 0; $('next').disabled = state.month === 11;
-  $('pvnote').textContent = tr(year ? 'Ke-12 bulan dicetak di satu lembar.' : '12 halaman bulanan.') + ' ' + tr('Proporsi sesuai ukuran produk. Detail cetak akhir bisa berbeda.');
+  $('pvnote').textContent = tr('12 halaman bulanan.') + ' ' + tr('Proporsi sesuai ukuran produk. Detail cetak akhir bisa berbeda.');
   document.querySelectorAll('[data-preview]').forEach(b => { const on = b.dataset.preview === state.active; b.setAttribute('aria-pressed',on); b.textContent = tr(on ? 'Sedang dilihat' : 'Lihat'); });
   $('opt-holidays').checked = state.holidays; $('opt-leave').checked = state.leave;
   showPhotos();
 }
-let photoBusy = null;
-const rowKey = i => i ? String(state.month) : 'all';
+let photoBusy = null, photoErrors = [], selected = {key:null, i:0};
+const rowKey = i => i ? 'all' : String(state.month);
+const stagePhotos = () => [...document.querySelectorAll('#stage .photos img')];
 function showPhotos() {
-  photoRows.forEach((row,i) => {
-    const key = rowKey(i), has = !!photos[key], where = i ? MONTHS[state.month] : tr('Semua halaman').toLowerCase();
-    row.root.hidden = i === 1 && isYear();
-    row.title.textContent = i ? msg('only',MONTHS[state.month]) : tr('Semua halaman');
-    row.thumb.replaceChildren(...(has ? [photoImage(key)] : []));
-    row.pick.textContent = tr(photoBusy === key ? 'Menyiapkan foto' : has ? 'Ganti' : 'Tambah foto');
-    row.pick.setAttribute('aria-label', `${row.pick.textContent}, ${where}`);
-    row.pick.disabled = photoBusy !== null; row.remove.hidden = !has;
-    row.remove.setAttribute('aria-label', msg('removePhoto',where));
+  if (![0,1].some(i => rowKey(i) === selected.key) || !listOf(selected.key)[selected.i]) selected = {key:photoKey(), i:0};
+  monthButtons.forEach((b,i) => {
+    const n = listOf(String(i)).length;
+    b.replaceChildren(MONTHS[i].slice(0,3), el('small','',n ? msg('photos',n) : '+'));
+    b.setAttribute('aria-label', `${MONTHS[i]}, ${msg('photos',n)}`); b.setAttribute('aria-pressed', i === state.month);
   });
-  const own = MONTHS.filter((_,i) => photos[i]);
-  $('photo-months').textContent = !own.length ? '' : isYear() ? tr('Format satu lembar memakai foto untuk semua halaman.') : msg('own',own.join(', '));
-  const key = photoKey(); $('position').hidden = !key;
-  const shown = document.querySelector('#stage img.art');
-  if (key && shown && shown.offsetHeight) {
-    const p = photos[key], a = shown.getBoundingClientRect(), spare = (p.w / p.h) / (a.width / a.height);
-    /* Only the cropped direction can move, so only that slider is offered. */
-    $('posx').value = p.x; $('posy').value = p.y;
-    $('posx').parentElement.hidden = spare < 1.01; $('posy').parentElement.hidden = spare > .99;
+  photoRows.forEach((row,i) => {
+    const key = rowKey(i), list = listOf(key), where = i ? tr('Semua bulan').toLowerCase() : MONTHS[state.month];
+    row.title.textContent = i ? tr('Semua bulan') : msg('photosOf',MONTHS[state.month]);
+    row.count.textContent = (i ? tr('Dipakai di bulan yang belum punya foto sendiri.') + ' ' : '') + msg('used',list.length);
+    /* Rebuilt only when the list changes, so a focused thumbnail keeps focus. */
+    const shown = key + list.map(p => p.url).join();
+    if (row.shown !== shown) {
+      row.shown = shown;
+      row.thumbs.replaceChildren(...list.map((p,n) => {
+        const b = el('button','thumb',photoImage(p),el('span','',String(n+1))); b.type = 'button';
+        b.onclick = () => { selected = {key, i:n}; showPhotos(); }; return b;
+      }));
+    }
+    [...row.thumbs.children].forEach((b,n) => { b.setAttribute('aria-label',msg('photo',n+1,where)); b.setAttribute('aria-pressed',selected.key === key && selected.i === n); });
+    const choices = [key,list.length,lang,state.active].join(), other = Object.keys(FORMATS).find(id => id !== state.active);
+    row.legend.textContent = msg('layoutFor',FORMATS[state.active].name); row.other.textContent = msg('arrange',FORMATS[other].name);
+    row.layouts.hidden = list.length < 2;
+    if (row.choices !== choices) {
+      row.choices = choices;
+      row.options.replaceChildren(...Object.keys(LAYOUTS).filter(id => LAYOUTS[id].for.includes(list.length)).map(id => {
+        const input = el('input'); Object.assign(input,{type:'radio',name:'layout-'+i,value:id});
+        input.onchange = () => { state.layouts[state.active][key] = id; save(); showPreview(); };
+        return el('label','',input,collage(id === 'auto' && state.active === 'desk' ? 'rows' : id,list.map(() => el('i'))),el('span','',tr(LAYOUTS[id].name)));
+      }));
+    }
+    row.options.querySelectorAll('input').forEach(input => input.checked = input.value === layoutOf(key));
+    row.pick.textContent = tr(photoBusy === key ? 'Menyiapkan foto' : 'Tambah foto');
+    row.pick.setAttribute('aria-label', photoBusy === key ? row.pick.textContent : msg('addTo',where));
+    row.pick.disabled = photoBusy !== null; row.pick.hidden = list.length >= MAX_PHOTOS;
+    if (selected.key === key && $('position').parentElement !== row.root) row.root.append($('position'));
+  });
+  const p = listOf(selected.key)[selected.i]; $('position').hidden = !p;
+  if (p) {
+    $('position').setAttribute('aria-label', msg('photo',selected.i+1,selected.key === 'all' ? tr('Semua bulan').toLowerCase() : MONTHS[state.month]));
+    /* Only the cropped direction can move, and only photos on the visible page can be judged. */
+    const box = selected.key === photoKey() && stagePhotos()[selected.i]?.getBoundingClientRect(), spare = box && box.height ? (p.w / p.h) / (box.width / box.height) : 1;
+    $('posx').value = p.pos[state.active].x; $('posy').value = p.pos[state.active].y;
+    $('slidex').hidden = spare < 1.01; $('slidey').hidden = spare > .99;
+    $('posfor').hidden = $('slidex').hidden && $('slidey').hidden; $('posfor').textContent = msg('posFor',FORMATS[state.active].name);
+    $('photofirst').hidden = !selected.i;
+    $('photofirst').disabled = $('photoremove').disabled = photoBusy !== null;
   }
+  const errors = photoErrors.map(text => text()).join(' '); if ($('photo-e').textContent !== errors) $('photo-e').textContent = errors;
   showSoftness();
 }
-/* Estimates print sharpness from the visible crop and the real product width. */
+/* Estimates print sharpness from each visible crop and the real product width. */
 function showSoftness() {
-  const key = photoKey(), img = document.querySelector('#stage img.art'); let text = '';
-  if (key && img && img.offsetWidth) {
-    const a = img.getBoundingClientRect(), sheet = img.closest('.sheet').getBoundingClientRect(), p = photos[key], f = FORMATS[state.active];
-    const dpi = Math.min(p.w, p.h * a.width / a.height) / (a.width / sheet.width * f.cm / 2.54);
-    if (dpi < MIN_DPI) text = msg('soft',f.name,f.size);
-  }
-  $('softness').textContent = text;
+  const list = listOf(photoKey()), f = FORMATS[state.active], soft = [];
+  stagePhotos().forEach((img,i) => {
+    const a = img.getBoundingClientRect(), sheet = img.closest('.sheet').getBoundingClientRect(), p = list[i];
+    if (a.width && Math.min(p.w, p.h * a.width / a.height) / (a.width / sheet.width * f.cm / 2.54) < MIN_DPI) soft.push(i+1);
+  });
+  $('softness').textContent = soft.length ? msg('soft',f.name,f.size,list.length > 1 ? soft : null) : '';
 }
 function showQuantities() {
   for (const id in FORMATS) {
@@ -784,7 +837,7 @@ function fillSummary(box) {
   const row = (a,b,cls) => el('div',cls||'',el('dt','',a),el('dd','',b));
   const ship = SHIPPING[state.shipping], n = state.events.length;
   box.replaceChildren(...chosen().map(id => row(`${FORMATS[id].name} × ${state.qty[id]}`, money(FORMATS[id].price * state.qty[id]))),
-    row(tr('Tema'),THEMES[state.theme].name,'rule'), row(tr('Foto'),photoSummary()), row(tr('Hari libur'), [state.holidays && tr('Hari libur nasional'), state.leave && tr('Cuti bersama')].filter(Boolean).join(', ') || tr('Tidak ada')), row(tr('Tanggal personal'), n ? String(n) : tr('Tidak ada')),
+    row(tr('Tema'),THEMES[state.theme].name,'rule'), row(tr('Bahasa kalender'), tr((placed || lang) === 'en' ? 'Bahasa Inggris' : 'Bahasa Indonesia')), row(tr('Foto'),photoSummary()), row(tr('Hari libur'), [state.holidays && tr('Hari libur nasional'), state.leave && tr('Cuti bersama')].filter(Boolean).join(', ') || tr('Tidak ada')), row(tr('Tanggal personal'), n ? String(n) : tr('Tidak ada')),
     row('Subtotal',money(subtotal()),'rule'), row(ship.name,money(ship.price)), row(tr('Pembayaran'),PAYMENT[state.payment].name),
     row('Total',money(subtotal()+ship.price),'total'));
 }
@@ -797,29 +850,47 @@ for (const id in THEMES) {
   input.onchange = () => { state.theme = id; save(); showPreview(); };
   $('themes').append(el('label','',input,art(id),el('span','',THEMES[id].name)));
 }
+const monthButtons = MONTHS.map((_,i) => { const b = el('button'); b.type = 'button'; b.onclick = () => setMonth(i); $('photomonths').append(b); return b; });
 let photoTarget = 'all';
 const photoRows = [0,1].map(i => {
-  const row = {root:el('div','photo'), title:el('b'), thumb:el('div','thumb')};
+  const row = {root:el('div','photo'), title:el('h3'), count:el('p','hint'), thumbs:el('div','thumbs'), options:el('div')};
   row.pick = button('',null,() => { photoTarget = rowKey(i); $('photofile').value = ''; $('photofile').click(); });
-  row.remove = button('Hapus',null,async () => {
-    const key = rowKey(i); setPhoto(key,null); $('photo-e').textContent = ''; showPreview(); row.pick.focus(); say(tr('Foto dihapus.'));
-    try { await photoStore('readwrite', st => st.delete(key)); } catch { /* It was never saved. */ }
-  });
-  row.root.append(row.thumb,row.title,el('div','act',row.pick,row.remove)); $('photorows').append(row.root);
+  row.legend = el('legend');
+  row.other = button('',null,() => { state.active = Object.keys(FORMATS).find(id => id !== state.active); save(); showPreview(); say(msg('showing',FORMATS[state.active].name)); });
+  row.layouts = el('fieldset','layouts',row.legend,row.options,el('p','act',row.other));
+  row.root.append(row.title,row.count,row.thumbs,el('div','act',row.pick),row.layouts); $('photorows').append(row.root);
   return row;
 });
+const focusPhoto = () => { const row = photoRows.find((_,i) => rowKey(i) === selected.key); (row?.thumbs.children[selected.i] || photoRows[0].pick).focus(); };
 $('photofile').onchange = async () => {
-  const file = $('photofile').files[0], key = photoTarget; if (!file) return;
-  photoBusy = key; $('photo-e').textContent = ''; showPhotos(); say(tr('Menyiapkan foto.'));
-  let error = '';
-  try { setPhoto(key, await preparePhoto(file)); } catch (e) { error = e.message; }
-  photoBusy = null; showPreview(); fillSummary($('summary'));
-  if (error) $('photo-e').textContent = error; else { say(tr('Foto ditambahkan.')); await keepPhoto(key); }
-  if (document.activeElement === document.body) photoRows[key === 'all' ? 0 : 1].pick.focus();
+  const files = [...$('photofile').files], key = photoTarget; if (!files.length) return;
+  const room = MAX_PHOTOS - listOf(key).length, added = [];
+  photoBusy = key; photoErrors = []; showPhotos(); say(tr('Menyiapkan foto.'));
+  const errors = files.length > room ? [() => msg('full',files.length - room)] : [];
+  for (const file of files.slice(0,room)) {
+    try { added.push(withUrl(await preparePhoto(file))); }
+    catch (e) { errors.push(() => (files.length > 1 ? file.name + ': ' : '') + tr(e.message)); }
+  }
+  if (added.length) { selected = {key, i:listOf(key).length}; photos[key] = [...listOf(key),...added]; }
+  photoBusy = null; photoErrors = errors; showPreview(); fillSummary($('summary'));
+  if (document.activeElement === document.body) { if (added.length) focusPhoto(); else photoRows[key === 'all' ? 1 : 0].pick.focus(); }
+  if (added.length) { say(msg('photosAdded',added.length)); await keepPhotos(key); }
+};
+$('photoremove').onclick = () => {
+  const {key,i} = selected; URL.revokeObjectURL(photos[key].splice(i,1)[0].url);
+  selected = {key, i:Math.max(0,Math.min(i,photos[key].length-1))}; const left = photos[key].length;
+  if (!left) { for (const id in FORMATS) delete state.layouts[id][key]; save(); }
+  photoErrors = []; showPreview(); say(tr('Foto dihapus.'));
+  if (left) focusPhoto(); else photoRows[key === 'all' ? 1 : 0].pick.focus();
+  keepPhotos(key);
+};
+$('photofirst').onclick = () => {
+  const {key,i} = selected; photos[key].unshift(...photos[key].splice(i,1));
+  selected = {key, i:0}; showPreview(); focusPhoto(); keepPhotos(key);
 };
 for (const axis of ['x','y']) {
-  $('pos'+axis).oninput = e => { const p = photos[photoKey()]; p[axis] = +e.target.value; document.querySelector('#stage img.art').style.objectPosition = `${p.x}% ${p.y}%`; };
-  $('pos'+axis).onchange = () => keepPhoto(photoKey());
+  $('pos'+axis).oninput = e => { const p = listOf(selected.key)[selected.i]; p.pos[state.active][axis] = +e.target.value; stagePhotos()[selected.i].style.objectPosition = cssPos(p); };
+  $('pos'+axis).onchange = () => keepPhotos(selected.key);
 }
 for (const id in FORMATS) {
   const f = FORMATS[id], box = el('input'), label = el('label','',f.name), view = button('Lihat',null,() => { state.active = id; save(); showPreview(); say(msg('showing',f.name)); });
@@ -830,7 +901,7 @@ for (const id in FORMATS) {
   const qty = el('div','qty',button('−',null,step(-1)),el('output'),button('+',null,step(1)));
   const price = el('span','price'), spec = el('p','spec small muted'), [less,,more] = qty.children;
   relabel.push(() => {
-    price.textContent = money(f.price); spec.textContent = `${f.size}. ${tr(f.pages === 1 ? 'Setahun penuh di satu lembar.' : '12 halaman bulanan.')}`;
+    price.textContent = money(f.price); spec.textContent = `${f.size}. ${tr('12 halaman bulanan.')}`;
     less.setAttribute('aria-label',msg('fewer',f.name)); more.setAttribute('aria-label',msg('plus',f.name));
   });
   const li = el('li','',box,label,price,spec,el('div','act',view,qty));
@@ -845,7 +916,7 @@ for (const [group,options] of [['shipping',SHIPPING],['payment',PAYMENT]]) for (
 MONTHS.forEach((_,i) => $('month').append(new Option('',i)));
 relabel.push(() => MONTHS.forEach((m,i) => $('month').options[i].text = `${m} ${YEAR}`));
 const setMonth = m => {
-  state.month = Math.min(11,Math.max(0,m)); save(); showPreview(); say(`${MONTHS[state.month]} ${YEAR}`);
+  state.month = Math.min(11,Math.max(0,m)); photoErrors = []; selected = {key:null, i:0}; save(); showPreview(); say(`${MONTHS[state.month]} ${YEAR}`);
   if (document.activeElement === document.body || document.activeElement.disabled) $('month').focus();
 };
 $('month').onchange = e => setMonth(+e.target.value);
@@ -881,12 +952,12 @@ $('orderform').onsubmit = ev => {
   const bad = Object.keys(FIELDS).filter(id => !setError(id,FIELDS[id]($(id).value.trim())));
   $('errbox').hidden = !bad.length; errorCount = bad.length;
   if (bad.length) { $('errbox').textContent = msg('fields',errorCount); $(bad[0]).focus(); return; }
-  fillSummary($('receipt')); placed = true; go('done');
+  placed = lang; fillSummary($('receipt')); go('done');
   try { sessionStorage.removeItem('moment-contact'); } catch { /* Nothing stored. */ }
   for (const id in FIELDS) { $(id).value = ''; delete customer[id]; }
 };
 $('again').onclick = () => {
-  state = {...fresh(), events:state.events}; placed = false; save();
+  state = {...fresh(), events:state.events, layouts:state.layouts}; placed = false; save();
   for (const g of ['theme','shipping','payment']) document.querySelector(`input[name=${g}][value=${state[g]}]`).checked = true;
   go('design');
 };
@@ -935,7 +1006,10 @@ document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLan
 setLanguage(read('localStorage','moment-lang') === 'en' ? 'en' : 'id');
 show(false);
 photoStore('readonly', st => { const all = {}; for (const k of PHOTO_KEYS) st.get(k).onsuccess = e => { if (e.target.result) all[k] = e.target.result; }; return {result:all}; })
-  .then(all => { for (const k in all) if (!photos[k] && all[k].blob instanceof Blob) setPhoto(k,all[k]); showPreview(); fillSummary($('summary')); })
+  .then(all => { 
+    /* Earlier versions stored a single photo instead of a list. */
+    for (const k in all) if (!photos[k]) photos[k] = [].concat(all[k]).filter(p => p?.blob instanceof Blob).slice(0,MAX_PHOTOS).map(withUrl);
+    showPreview(); fillSummary($('summary')); })
   .catch(() => { /* No saved photos available; the theme artwork is shown. */ });
 })();
 </script>

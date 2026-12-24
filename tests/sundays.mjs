@@ -24,24 +24,20 @@ const r = await p.evaluate(() => {
     if (h.checked !== o) h.click();
     for (const f of document.querySelectorAll('[data-preview]')) {
       f.click();
-      const yr = document.querySelector('#monthbar').hidden;
-      for (let m = 0; m < (yr ? 1 : 12); m++) {
-        if (!yr) {
-          const s = document.querySelector('#month');
-          s.value = m;
-          s.onchange({ target: s });
-        }
-        document.querySelectorAll('#stage .cal').forEach((cal, ci) => {
-          const mm = yr ? ci : m;
+      for (let m = 0; m < 12; m++) {
+        const s = document.querySelector('#month');
+        s.value = m;
+        s.onchange({ target: s });
+        document.querySelectorAll('#stage .cal').forEach(cal => {
           [...cal.children].forEach((x, i) => {
             if (!x.textContent) return;
             const d = +x.textContent,
-              isSun = i < 7 ? i === 0 : new Date(2027, mm, d).getDay() === 0,
+              isSun = i < 7 ? i === 0 : new Date(2027, m, d).getDay() === 0,
               cs = getComputedStyle(x),
               hol = x.classList.contains('hol');
             if (isSun) sun++;
-            if ((cs.color === R) !== (isSun || hol)) bad.push([f.dataset.preview, mm, x.textContent]);
-            if (i >= 7 && (cs.textDecorationLine === 'underline') !== hol) bad.push(['line', mm, d]);
+            if ((cs.color === R) !== (isSun || hol)) bad.push([f.dataset.preview, m, x.textContent]);
+            if (i >= 7 && (cs.textDecorationLine === 'underline') !== hol) bad.push(['line', m, d]);
           });
         });
       }
@@ -54,7 +50,4 @@ ok('Sundays and holidays coloured, underline on holidays only', r.sun > 0 && !r.
 await p.click('[data-preview=wall]');
 await p.selectOption('#month', '2');
 await p.locator('#stage').screenshot({ path: out + '/month.png' });
-await p.click('[data-preview=poster]');
-await p.click('#enlarge');
-await p.screenshot({ path: out + '/year.png' });
 await finish();

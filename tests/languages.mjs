@@ -57,13 +57,13 @@ await p.locator('#datelist button').nth(2).click();
 await p.click('.steps [data-go=design]');
 await p.check('#opt-leave');
 await p.check('input[value=travel]');
-for (const k of ['wall', 'desk', 'book', 'poster', 'magnetic']) {
+for (const k of ['desk', 'wall']) {
   await p.click(`[data-preview=${k}]`);
   await rt('design ' + k);
 }
 const up = async buf => {
   await p.setInputFiles('#photofile', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: buf });
-  await p.waitForFunction(() => !document.querySelector('.photo button').disabled);
+  await p.waitForFunction(() => ![...document.querySelectorAll('.photo .act button')].some(b => b.disabled));
 };
 await up(Buffer.from('x'));
 await rt('photo error');
@@ -80,6 +80,18 @@ await up(
 );
 await p.waitForTimeout(100);
 await rt('photo + soft warning');
+const again = await p.evaluate(() => {
+  const k = document.createElement('canvas');
+  k.width = k.height = 300;
+  return k.toDataURL('image/jpeg').split(',')[1];
+});
+await up(Buffer.from(again, 'base64'));
+await p.locator('.photo input[value=rows]:visible').check();
+await rt('photo layouts');
+await p.click('.steps [data-go=order]');
+await p.waitForSelector('#summary', { state: 'visible' });
+await rt('photo summary');
+await p.click('.steps [data-go=design]');
 await p.uncheck('#f-wall');
 await p.click('.nav [data-go=order]:visible');
 await p.waitForTimeout(150);
@@ -107,14 +119,25 @@ ok(
     .join('|')
     .slice(0, 300),
 );
+const row = (box, label) =>
+  p
+    .locator(`${box} div`)
+    .filter({ has: p.locator('dt', { hasText: label }) })
+    .locator('dd')
+    .innerText();
+ok('summary: English calendar', (await row('#summary', 'Calendar language')) === 'English');
 await L('id');
+ok('summary: Indonesian calendar', (await row('#summary', 'Bahasa kalender')) === 'Bahasa Indonesia');
+await p.locator('#summary').screenshot({ path: out + '/summary-id.png' });
 await p.click('#orderform .primary');
 await p.waitForSelector('#receipt', { state: 'visible' });
 await rt('confirmation');
 await L('en');
+ok('placed order keeps its calendar language', (await row('#receipt', 'Calendar language')) === 'Indonesian');
+await p.locator('#receipt').screenshot({ path: out + '/receipt-en.png' });
 await p.click('#again');
 await p.waitForSelector('#themes', { state: 'visible' });
-await p.click('[data-preview=poster]');
+ok('next order uses the page language', (await p.textContent('#summary')).includes('Calendar languageEnglish'));
 await p.click('#enlarge');
 await p.screenshot({ path: out + '/zoom.png' });
 await p.keyboard.press('Escape');

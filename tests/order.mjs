@@ -80,7 +80,7 @@ async function flow() {
   await p.click('.nav [data-go=design]:visible');
   await p.waitForTimeout(150);
   ok('scroll top + h1 focus', await p.evaluate(() => scrollY === 0 && document.activeElement.tagName === 'H1'));
-  for (const f of ['desk', 'poster', 'book', 'magnetic', 'wall']) {
+  for (const f of ['desk', 'wall']) {
     await p.click(`[data-preview=${f}]`);
     const r = await p.evaluate(() => {
       const s = document.querySelector('#stage .sheet'),
@@ -95,9 +95,10 @@ async function flow() {
         sel: document.querySelectorAll('#formats input:checked').length,
       };
     });
-    const want = { desk: 1.4, poster: 0.707, book: 1.41, magnetic: 0.707, wall: 0.707 }[f];
+    const want = { desk: 1.4, wall: 0.707 }[f];
     ok('preview ' + f, Math.abs(r.ratio - want) < 0.01 && !r.clip && r.sel === 1 && r.art > 15, JSON.stringify(r));
   }
+  ok('only wall and desk offered', (await p.locator('#formats li').count()) === 2);
   ok('name printed', (await t('#stage')).includes(T.example));
   for (let i = 0; i < 11; i++) await p.click('#next');
   ok('next to Dec, focus kept', (await p.inputValue('#month')) === '11' && (await p.isDisabled('#next')), await act(p));
@@ -186,7 +187,7 @@ async function months() {
     }
     return o;
   });
-  ok('60 heavy previews fit', !bad.length, bad.join());
+  ok('24 heavy previews fit', !bad.length, bad.join());
   const cal = await p.evaluate(() => {
     document.querySelector('[data-preview=wall]').click();
     for (let m = 0; m < 12; m++) {
@@ -203,6 +204,16 @@ async function months() {
     return 'ok';
   });
   ok('weekdays correct', cal === 'ok', cal);
+}
+// a design saved before the poster, book and magnet were removed
+async function removedFormats() {
+  const p = await mk(1200, 850, { events: ev, qty: { poster: 2, book: 1, desk: 1 }, active: 'poster' });
+  await p.click('.steps [data-go=design]');
+  ok(
+    'removed formats dropped from a saved design',
+    (await p.locator('#stage .wall').count()) === 1 && /129[.,]000/.test(await p.innerText('#running')),
+    await p.innerText('#running'),
+  );
 }
 async function shots(w, h, tag) {
   const p = await mk(w, h, { events: ev, qty: { wall: 1, desk: 2 }, theme: 'botanical' });
@@ -224,9 +235,6 @@ async function shots(w, h, tag) {
     for (const [f, t] of [
       ['wall', 'minimal'],
       ['desk', 'travel'],
-      ['poster', 'ramadan'],
-      ['book', 'memories'],
-      ['magnetic', 'playful'],
     ]) {
       await p.click(`[data-preview=${f}]`);
       await p.check(`input[value=${t}]`);
@@ -235,7 +243,7 @@ async function shots(w, h, tag) {
   }
 }
 await Promise.all(
-  [flow(), months(), shots(1200, 850, 'd'), shots(375, 812, 'm'), shots(320, 640, 'xs')].map(q =>
+  [flow(), months(), removedFormats(), shots(1200, 850, 'd'), shots(375, 812, 'm'), shots(320, 640, 'xs')].map(q =>
     q.catch(e => ok('suite finished', false, e.message.slice(0, 600))),
   ),
 );

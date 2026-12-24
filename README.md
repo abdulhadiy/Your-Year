@@ -8,10 +8,10 @@ Buka `index.html` di browser. Tidak perlu instalasi, server, atau internet.
 
 ## Isi
 
-- Lima format: dinding, meja, poster, buku, dan magnet, dengan enam tema.
-- Foto pribadi untuk semua halaman atau bulan tertentu.
+- Dua format: kalender dinding dan kalender meja, dengan enam tema.
+- Sampai 4 foto sendiri di setiap bulan, disusun jadi kolase otomatis atau dengan susunan pilihan sendiri per bulan. Susunan dan posisi foto terpisah untuk kalender dinding dan meja. Ada juga foto untuk semua bulan yang belum punya foto sendiri.
 - Hari libur nasional dan cuti bersama 2027, dengan hari Minggu berwarna merah.
-- Bahasa Indonesia dan Inggris lewat tombol ID/EN.
+- Bahasa Indonesia dan Inggris lewat tombol ID/EN. Kalender dicetak dalam bahasa yang dipilih saat memesan, dan bahasanya tercantum di ringkasan pesanan.
 
 Tanggal, pilihan desain, dan foto disimpan di browser pengguna. Tidak ada yang diunggah.
 
@@ -51,7 +51,7 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/order.mjs en`:
 | File | Yang diperiksa |
 |---|---|
 | `order.mjs id` atau `en` | Alur pesanan, pesan error, aksesibilitas, ukuran layar |
-| `photos.mjs` | Unggah, posisi, dan hapus foto |
+| `photos.mjs` | Unggah, susunan kolase, urutan, posisi, dan hapus foto |
 | `holidays.mjs id` atau `en` | Tanggal libur sesuai SKB, isi muat di setiap halaman |
 | `sundays.mjs` | Warna setiap tanggal di semua format |
 | `languages.mjs` | Pergantian bahasa di setiap layar |
@@ -61,6 +61,5 @@ Tangkapan layar tersimpan di `test-output/`, yang tidak ikut ke Git.
 ## Yang belum ada
 
 - Pemesanan dan pembayaran sungguhan.
-- Bahasa cetak di ringkasan pesanan.
 - Tes di Safari, Firefox, dan HP fisik.
-- Contoh cetak untuk memastikan teks kecil di poster dan magnet terbaca.
+- Contoh cetak untuk memastikan teks kecil terbaca.

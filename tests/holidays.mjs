@@ -66,7 +66,7 @@ for (let m = 1; m < 13; m++)
 for (const w of [1200, 320])
   for (const ev of [heavy, []]) {
     const q = await mk({ events: ev, qty: { wall: 1 }, holidays: true, leave: true }, w);
-    for (const ph of [0, 1]) {
+    for (const ph of [0, 1, 4]) {
       if (ph) {
         const u = Buffer.from(
           await q.evaluate(() => {
@@ -77,8 +77,9 @@ for (const w of [1200, 320])
           }),
           'base64',
         );
-        await q.setInputFiles('#photofile', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: u });
-        await q.waitForSelector('#stage img.art');
+        const missing = ph - (await q.locator('#stage .photos img').count());
+        await q.setInputFiles('#photofile', Array(missing).fill({ name: 'a.jpg', mimeType: 'image/jpeg', buffer: u }));
+        await q.waitForFunction(n => document.querySelectorAll('#stage .photos img').length === n, ph);
       }
       const x = await q.evaluate(() => {
         const o = [],
@@ -122,9 +123,6 @@ if (lang === 'id') {
   for (const [k, t] of [
     ['wall', 'minimal'],
     ['desk', 'travel'],
-    ['poster', 'ramadan'],
-    ['book', 'memories'],
-    ['magnetic', 'playful'],
   ]) {
     await z.click(`[data-preview=${k}]`);
     await z.check(`input[value=${t}]`);
