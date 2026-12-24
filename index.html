@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOMENT: kalender personal 2027 (prototipe)</title>
+<style>
+:root{
+  --ink:#292a25; --green:#354333; --green-mid:#61745b; --tint:#eef2ea;
+  --bg:#faf9f6; --surface:#fff; --stage:#e9e7df; --muted:#5f6058;
+  --line:#e2e0d8; --control:#85867b; --error:#9b2c1f; --holiday:#a32218;
+  --serif:Georgia,"Times New Roman",serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 var(--sans)}
+h1,h2,h3,p,ul,ol,dl,dd,fieldset{margin:0;padding:0}
+ul,ol{list-style:none}
+fieldset{border:0;min-width:0}
+legend{padding:0}
+button,input,textarea,select{font:inherit;color:inherit}
+a[href],button,select,label[for],input[type=checkbox],input[type=radio],label:has(>input[type=radio]){cursor:pointer}
+:disabled{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+h1:focus{outline:none}
+h1{font:400 clamp(1.9rem,5vw,2.6rem)/1.15 var(--serif)}
+h2{font:400 1.35rem/1.3 var(--serif)}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.skip{position:absolute;left:1rem;top:-5rem;background:var(--green);color:#fff;padding:.75rem 1rem;z-index:5}
+.skip:focus{top:.5rem}
+
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem clamp(1rem,4vw,2.5rem);background:var(--surface)}
+.brand{font:1.5rem/1 var(--serif);letter-spacing:.14em}
+.topright{display:flex;align-items:center;gap:1rem}
+.langs{display:flex;gap:.35rem}
+.langs button{min-width:44px;min-height:44px;border:1px solid var(--control);border-radius:8px;background:var(--surface);font-size:.9rem;font-weight:600}
+.langs button:hover{border-color:var(--green);background:var(--tint)}
+.langs button:active{background:#dfe7d9}
+.langs [aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+.langs [aria-pressed=true]:hover{background:#222d21}
+.steps{background:var(--surface);border-block:1px solid var(--line)}
+.steps ol{display:flex;justify-content:center;gap:clamp(.25rem,3vw,2rem)}
+.steps button{min-height:56px;padding:.5rem;border:0;border-bottom:3px solid transparent;background:none;color:var(--muted);font-size:.9rem}
+.steps button:hover{color:var(--ink);border-color:var(--line)}
+.steps button[aria-current]{color:var(--green);font-weight:700;border-color:var(--green)}
+main{max-width:1160px;margin:auto;padding:2rem clamp(1rem,4vw,2.5rem) 3rem}
+.intro{margin-bottom:2rem}
+.intro p{margin-top:.5rem;max-width:58ch}
+
+.btn{min-height:46px;padding:.65rem 1.15rem;border-radius:8px;border:1px solid var(--control);background:var(--surface);font-weight:600}
+.btn:hover{background:var(--tint);border-color:var(--green)}
+.btn:active{background:#dfe7d9}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.btn.primary:hover{background:#222d21}
+.btn.primary:active{background:#111810}
+.btn:disabled{background:#efeee9;color:#6b6c64;border-color:var(--line)}
+.nav{display:flex;justify-content:space-between;gap:1rem;margin-top:2.5rem;padding-top:1.5rem;border-top:1px solid var(--line)}
+.nav .primary{margin-left:auto}
+
+.field label,.lab{display:block;font-weight:600;font-size:.9rem;margin-bottom:.35rem}
+.field input,.field textarea,select{width:100%;min-height:46px;padding:.6rem .75rem;border:1px solid var(--control);border-radius:8px;background:var(--surface)}
+.field textarea{resize:vertical}
+.field [aria-invalid=true]{border:2px solid var(--error)}
+.err{color:var(--error);font-size:.875rem;font-weight:600;margin-top:.35rem}
+.err:empty{display:none}
+.hint{font-size:.875rem;color:var(--muted);margin-top:.35rem}
+
+/* Step 1 */
+.dates{display:grid;gap:2rem}
+.addform{display:grid;gap:1rem;align-content:start;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1.25rem}
+.datelist li{display:flex;align-items:center;gap:1rem;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.datelist .d{width:3.5rem;text-align:center;font:1.6rem/1 var(--serif);color:var(--green)}
+.datelist .d small{display:block;font:600 .8rem/1.4 var(--sans);color:var(--muted)}
+.datelist .n{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.datelist .btn{font-weight:500;font-size:.9rem}
+.empty{padding:1.5rem 0;border-block:1px solid var(--line);margin-top:.75rem}
+.empty .btn{margin-top:1rem}
+
+/* Step 2 */
+.design{display:grid;gap:2rem}
+.stage{display:grid;place-items:center;background:var(--stage);border-radius:12px;padding:1.5rem 1rem;min-height:400px;overflow:hidden}
+.pvbar{display:flex;gap:.5rem;align-items:center;margin-top:.75rem}
+.pvbar .btn{flex:none;min-width:46px;padding-inline:.75rem}
+.pvhead{display:flex;justify-content:space-between;align-items:end;gap:1rem;margin-bottom:.75rem}
+.pvhead .btn{flex:none}
+.group+.group{margin-top:2rem}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.75rem}
+.themes label{display:block;position:relative;border:1px solid var(--control);border-radius:8px;overflow:hidden;background:var(--surface);font-size:.85rem;font-weight:600;line-height:1.25}
+.themes input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0}
+.themes svg{display:block;width:100%;height:58px}
+.themes span{display:block;padding:.5rem .55rem}
+.themes label:hover{border-color:var(--green)}
+.themes label:has(:checked){outline:3px solid var(--green);outline-offset:-1px}
+.themes label:has(:checked) span::after{content:"Dipilih";display:block;color:var(--green);font-size:.8rem}
+html[lang=en] .themes label:has(:checked) span::after{content:"Selected"}
+.themes label:has(:focus-visible){outline:3px solid var(--green);outline-offset:3px}
+.photo{display:grid;grid-template-columns:72px 1fr;gap:.25rem .9rem;align-items:center;padding:.9rem 0;border-bottom:1px solid var(--line)}
+.photo .thumb{grid-row:1/3;width:72px;height:72px;border-radius:8px;border:1px dashed var(--control);overflow:hidden;align-self:start}
+.photo .thumb:has(img){border-style:solid}
+.photo img{display:block;width:100%;height:100%;object-fit:cover}
+.photo .act{display:flex;flex-wrap:wrap;gap:.5rem}
+.photo .btn{font-size:.9rem;min-height:44px;padding-block:.4rem}
+.position{display:grid;gap:.75rem;padding-top:1rem}
+.position input{width:100%;height:44px;margin:0;accent-color:var(--green);cursor:pointer}
+.position label{display:block;font-weight:600;font-size:.9rem}
+.warn{border:1px solid var(--control);border-radius:8px;padding:.6rem .8rem;margin-top:.75rem;font-size:.875rem;background:var(--surface)}
+.warn:empty{display:none}
+.formats{margin-top:.5rem}
+.formats li{display:grid;grid-template-columns:auto 1fr auto;gap:.25rem .85rem;padding:1rem 0;border-bottom:1px solid var(--line)}
+.formats input[type=checkbox]{width:24px;height:24px;margin:.1rem 0 0;accent-color:var(--green)}
+.formats label{font-weight:700}
+.formats .price{font-weight:700;white-space:nowrap}
+.formats .spec{grid-column:2/-1}
+.formats .act{grid-column:2/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;margin-top:.4rem}
+.formats .act .btn{font-size:.9rem;min-height:44px;padding-block:.4rem}
+.btn[aria-pressed=true]{background:var(--tint);border:2px solid var(--green);color:var(--green)}
+.qty{display:flex;align-items:center;gap:.35rem}
+.qty .btn{width:44px;padding:0}
+.qty output{min-width:2ch;text-align:center;font-weight:700}
+.running{display:flex;justify-content:space-between;padding-top:1rem;font-weight:700}
+
+/* Printed products. Sizes use cqw so one layout serves preview and enlargement. */
+.product{width:min(100%,var(--w));container-type:inline-size;color:var(--p-ink);line-height:1.25}
+.sheet{position:relative;aspect-ratio:var(--ratio);background:var(--p-bg);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 22px #29292538}
+.art{flex:1;min-height:0;min-width:0;display:block;width:100%;object-fit:cover}
+.coil{position:relative;z-index:1;height:4cqw;margin-bottom:-2cqw;background:repeating-linear-gradient(90deg,transparent 0 1.6cqw,#6d6d66 1.6cqw 2.3cqw,transparent 2.3cqw 3.9cqw)}
+.pad{padding:4.5cqw 6cqw 5cqw}
+.mname{font:400 var(--m,9cqw)/1.1 var(--serif);display:flex;justify-content:space-between;align-items:baseline}
+.mname small{font-size:.5em}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:var(--f);margin-top:calc(var(--f)*.6)}
+.cal b,.cal span{height:var(--r);display:grid;place-items:center}
+.cal b{font-weight:600}
+.cal i{font-style:normal;font-weight:700;display:grid;place-items:center;width:calc(var(--r)*.95);height:calc(var(--r)*.95);border-radius:50%;background:var(--p-ink);color:var(--p-bg)}
+/* Sunday column: red only. Holidays add bold and an underline. */
+.cal>:nth-child(7n+1){color:var(--holiday)}
+.cal .hol{color:var(--holiday);font-weight:700;text-decoration:underline;text-underline-offset:.15em}
+.cal em{font-style:normal;color:var(--holiday);display:grid;place-items:center;width:calc(var(--r)*.95);height:calc(var(--r)*.95);border:.08em solid;border-radius:50%}
+.cal .hol i,.cal em i{background:var(--holiday);color:var(--p-bg)}
+.hols{font-size:calc(var(--nf)*.88);line-height:1.3;margin-top:.7em;color:var(--holiday)}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:.25em 1em;font-size:var(--nf);margin-top:.9em;padding-top:.7em;border-top:1px solid currentColor}
+.names div{display:flex;gap:.45em;min-width:0}
+.names span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.names b{white-space:nowrap}
+.wall{--w:300px;--ratio:297/420;--f:3.7cqw;--r:6.1cqw;--nf:3.5cqw}
+.desk{--w:470px;--ratio:210/150;--f:2.5cqw;--r:4.7cqw;--nf:2.3cqw;--m:6cqw}
+.desk .sheet{flex-direction:row}
+.desk .art{flex:0 0 34%;height:100%}
+.desk .pad{flex:1;min-width:0;padding:5cqw 4cqw 3cqw}
+.desk .stand{height:6cqw;margin:0 3cqw;background:#a59d8c;clip-path:polygon(0 0,100% 0,104% 100%,-4% 100%,0 0);border-bottom:1cqw solid #857d6c}
+.book{--w:500px;--ratio:296/210;--f:2.2cqw;--r:4.9cqw;--nf:2.1cqw;--m:5cqw}
+.book .sheet{flex-direction:row;border-radius:1cqw}
+.book .page{flex:1;min-width:0;display:flex;flex-direction:column}
+.book .page+.page{box-shadow:inset 3cqw 0 3cqw -2cqw #0004}
+.book .pad{padding:4cqw}
+.book .page+.page .pad{padding-top:7cqw}
+.book .names{grid-template-columns:1fr;border:0;padding:0}
+.year{--f:1.8cqw;--r:2.12cqw;--nf:2.1cqw;--m:2.9cqw}
+.year .months{display:grid;grid-template-columns:repeat(3,1fr);gap:1.3cqw 4cqw}
+.year .cal{margin-top:.4cqw}
+.year .cal i,.year .cal em{width:3cqw;border-radius:.6cqw}
+.year .hols{font-size:1.65cqw;margin-top:1.2cqw}
+.year .pad{padding-block:3.5cqw 3.5cqw}
+.year .names{grid-template-columns:repeat(3,1fr)}
+.year .big{font:400 8cqw/1 var(--serif);margin-bottom:1.5cqw}
+.poster{--w:330px;--ratio:420/594}
+.magnetic{--w:310px;--ratio:210/297}
+.magnetic .sheet{border-radius:2cqw;border:1.2cqw solid #fff}
+.year.has-photo .big{font-size:6cqw;margin-bottom:1.5cqw}
+
+dialog{border:0;border-radius:12px;padding:0;width:min(860px,94vw);max-height:92vh;background:var(--stage);color:var(--ink)}
+dialog::backdrop{background:#1b1f1acc}
+.dhead{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 1rem;background:var(--surface);border-bottom:1px solid var(--line)}
+.dscroll{overflow-x:auto;padding:1.5rem}
+.dscroll .product{width:760px;margin:auto}
+
+.check{display:flex;align-items:center;gap:.85rem;min-height:44px;font-weight:600}
+.check input{width:24px;height:24px;margin:0;flex:none;accent-color:var(--green)}
+label.check{cursor:pointer}
+
+/* Step 3 */
+.order{display:grid;gap:2rem}
+.fields{display:grid;gap:1rem;margin-top:.75rem}
+.radio{display:flex;align-items:center;gap:.85rem;min-height:56px;padding:.6rem .9rem;border:1px solid var(--control);border-radius:8px;margin-top:.6rem;background:var(--surface)}
+.radio input{width:22px;height:22px;margin:0;accent-color:var(--green)}
+.radio span{flex:1}
+.radio small{display:block;color:var(--muted);font-size:.875rem}
+.radio:hover{border-color:var(--green)}
+.radio:has(:checked){background:var(--tint);border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.summary{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:1.25rem;align-self:start}
+.rows div{display:flex;justify-content:space-between;gap:1rem;padding:.35rem 0}
+.rows dd{text-align:right;font-weight:600}
+.rows .rule{border-top:1px solid var(--line);margin-top:.5rem;padding-top:.85rem}
+.rows .total{border-top:1px solid var(--line);margin-top:.5rem;padding-top:.85rem;font-size:1.2rem;font-weight:700}
+.errbox{border:2px solid var(--error);border-radius:8px;padding:.85rem 1rem;margin-bottom:1.5rem;color:var(--error);font-weight:600}
+.done{max-width:560px}
+.done .summary{margin:1.5rem 0}
+footer{padding:1.25rem;text-align:center;border-top:1px solid var(--line)}
+
+@media(min-width:620px){.two{grid-template-columns:1fr 1fr}.two .wide{grid-column:1/-1}}
+@media(min-width:900px){
+  .dates{grid-template-columns:360px 1fr;gap:3.5rem}
+  .design{grid-template-columns:1.1fr .9fr;gap:3rem}
+  .pv{position:sticky;top:1rem;align-self:start}
+  .stage{min-height:510px}
+  .order{grid-template-columns:1fr 340px;gap:3rem}
+  .summary{position:sticky;top:1rem}
+  .done .summary{position:static}
+}
+@media(max-width:480px){.edition{display:none}.top{padding-block:.6rem}.steps button{font-size:.82rem;padding-inline:.35rem}.nav .btn{padding-inline:.85rem}}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Langsung ke konten</a>
+<header class="top"><div class="brand">MOMENT.</div><div class="topright"><div class="small muted edition">Edisi 2027</div><div class="langs" role="group" aria-label="Bahasa"><button type="button" lang="id" data-lang="id" aria-label="ID, Bahasa Indonesia">ID</button><button type="button" lang="en" data-lang="en" aria-label="EN, English">EN</button></div></div></header>
+<nav class="steps" aria-label="Langkah pemesanan"><ol>
+  <li><button type="button" data-go="dates">1. Tanggal</button></li>
+  <li><button type="button" data-go="design">2. Desain</button></li>
+  <li><button type="button" data-go="order">3. Pesanan</button></li>
+</ol></nav>
+<noscript><p style="padding:2rem">Prototipe ini membutuhkan JavaScript.</p></noscript>
+<div id="live" class="sr" role="status"></div>
+
+<main id="content" tabindex="-1">
+<section data-step="dates" hidden>
+  <div class="intro"><h1 tabindex="-1">Mulai dari yang berarti.</h1><p class="muted">Tambahkan ulang tahun, hari jadi, dan rencana yang ingin Anda cetak di kalender 2027.</p></div>
+  <div class="dates">
+    <form id="addform" class="addform" novalidate>
+      <h2>Tambah tanggal</h2>
+      <div class="field"><label for="ename">Nama acara</label><input id="ename" maxlength="28" autocomplete="off" aria-describedby="ename-h ename-e"><p class="hint" id="ename-h">Maksimal 28 karakter agar muat di halaman.</p><p class="err" id="ename-e"></p></div>
+      <div class="field"><label for="edate">Tanggal di tahun 2027</label><input id="edate" type="date" min="2027-01-01" max="2027-12-31" aria-describedby="edate-e"><p class="err" id="edate-e"></p></div>
+      <button class="btn primary">Tambah tanggal</button>
+    </form>
+    <div>
+      <h2 id="dcount" tabindex="-1"></h2>
+      <ul class="datelist" id="datelist"></ul>
+      <div class="empty" id="dempty"><p>Belum ada tanggal. Tambahkan tanggal pertama Anda, atau muat empat contoh untuk melihat hasil cetaknya.</p><button type="button" class="btn" id="examples">Muat contoh tanggal</button></div>
+    </div>
+  </div>
+  <div class="nav"><button type="button" class="btn primary" data-go="design">Pilih desain</button></div>
+</section>
+
+<section data-step="design" hidden>
+  <div class="intro"><h1 tabindex="-1">Kalender Anda, gaya Anda.</h1><p class="muted">Pilih tema, lalu lihat pratinjau setiap format sebelum menambahkannya ke pesanan.</p></div>
+  <div class="design">
+    <div class="pv">
+      <div class="pvhead"><div><h2 id="pvname"></h2><p class="small muted" id="pvspec"></p></div><button type="button" class="btn" id="enlarge">Perbesar</button></div>
+      <div class="stage" id="stage"></div>
+      <div class="pvbar" id="monthbar"><button type="button" class="btn" id="prev" aria-label="Bulan sebelumnya">&lsaquo;</button><select id="month" aria-label="Bulan yang ditampilkan"></select><button type="button" class="btn" id="next" aria-label="Bulan berikutnya">&rsaquo;</button></div>
+      <p class="hint" id="pvnote"></p>
+      <p class="warn" id="softness"></p>
+    </div>
+    <div>
+      <fieldset class="group"><legend><h2>Tema</h2></legend><div class="themes" id="themes"></div></fieldset>
+      <section class="group" aria-labelledby="photo-h"><h2 id="photo-h">Foto</h2>
+        <p class="hint">Opsional. Foto Anda menggantikan gambar tema, sedangkan warna tema tetap. Foto disimpan di browser ini dan tidak diunggah.</p>
+        <div id="photorows"></div>
+        <input type="file" id="photofile" accept="image/jpeg,image/png,image/webp" aria-label="File foto" hidden>
+        <p class="err" id="photo-e" role="alert"></p>
+        <p class="hint" id="photo-months"></p>
+        <div class="position" id="position" hidden>
+          <div><label for="posx">Geser foto ke kiri atau kanan</label><input type="range" id="posx" min="0" max="100"></div>
+          <div><label for="posy">Geser foto ke atas atau bawah</label><input type="range" id="posy" min="0" max="100"></div>
+        </div>
+      </section>
+      <fieldset class="group" id="holidaybox"><legend><h2>Hari libur</h2></legend>
+        <label class="check"><input type="checkbox" id="opt-holidays">Hari libur nasional</label>
+        <label class="check"><input type="checkbox" id="opt-leave">Cuti bersama</label>
+        <p class="hint">Sumber: SKB 3 Menteri, 15 September 2026. Tanggal Idul Fitri dan Idul Adha ditetapkan lewat Keputusan Menteri Agama, jadi masih bisa berubah.</p>
+      </fieldset>
+      <fieldset class="group"><legend><h2>Format yang dipesan</h2></legend><p class="err" id="format-e" role="alert"></p><ul class="formats" id="formats"></ul><div class="running"><span>Subtotal</span><span id="running"></span></div></fieldset>
+    </div>
+  </div>
+  <div class="nav"><button type="button" class="btn" data-go="dates">Kembali</button><button type="button" class="btn primary" data-go="order">Lanjut ke pesanan</button></div>
+</section>
+
+<section data-step="order" hidden>
+  <div class="intro"><h1 tabindex="-1">Kirim ke mana?</h1><p class="muted">Semua kolom wajib diisi.</p></div>
+  <form id="orderform" novalidate>
+    <div class="errbox" id="errbox" role="alert" hidden></div>
+    <div class="order">
+      <div>
+        <fieldset class="group"><legend><h2>Kontak</h2></legend><div class="fields two">
+          <div class="field wide"><label for="name">Nama lengkap</label><input id="name" autocomplete="name" aria-describedby="name-e"><p class="err" id="name-e"></p></div>
+          <div class="field"><label for="phone">Nomor telepon</label><input id="phone" type="tel" autocomplete="tel" aria-describedby="phone-h phone-e"><p class="hint" id="phone-h">Diawali 0 atau +62</p><p class="err" id="phone-e"></p></div>
+          <div class="field"><label for="email">Alamat email</label><input id="email" type="email" autocomplete="email" aria-describedby="email-e"><p class="err" id="email-e"></p></div>
+        </div></fieldset>
+        <fieldset class="group"><legend><h2>Alamat pengiriman</h2></legend><div class="fields two">
+          <div class="field wide"><label for="address">Jalan, gedung, dan nomor rumah</label><textarea id="address" rows="2" autocomplete="street-address" aria-describedby="address-e"></textarea><p class="err" id="address-e"></p></div>
+          <div class="field"><label for="city">Kota atau kabupaten</label><input id="city" autocomplete="address-level2" aria-describedby="city-e"><p class="err" id="city-e"></p></div>
+          <div class="field"><label for="postal">Kode pos</label><input id="postal" inputmode="numeric" maxlength="5" autocomplete="postal-code" aria-describedby="postal-e"><p class="err" id="postal-e"></p></div>
+        </div></fieldset>
+        <fieldset class="group" id="shipping"><legend><h2>Pengiriman</h2></legend></fieldset>
+        <fieldset class="group" id="payment"><legend><h2>Pembayaran</h2></legend></fieldset>
+      </div>
+      <aside class="summary" aria-label="Ringkasan pesanan"><h2>Ringkasan pesanan</h2><dl class="rows" id="summary"></dl><p class="hint">Hanya prototipe. Pesanan dan pembayaran tidak akan diproses.</p></aside>
+    </div>
+    <div class="nav"><button type="button" class="btn" data-go="design">Kembali</button><button class="btn primary">Buat pesanan</button></div>
+  </form>
+</section>
+
+<section data-step="done" class="done" hidden>
+  <h1 tabindex="-1">Pesanan Anda selesai.</h1>
+  <p class="muted" style="margin-top:.5rem">Ini konfirmasi prototipe. Tidak ada biaya yang ditagih dan tidak ada barang yang dikirim.</p>
+  <div class="summary"><h2>Pilihan Anda</h2><dl class="rows" id="receipt"></dl></div>
+  <button type="button" class="btn primary" id="again">Desain kalender lain</button>
+</section>
+</main>
+<footer class="small muted">MOMENT 2027. Beri ruang untuk setiap momen.</footer>
+
+<dialog id="zoom" aria-labelledby="zoomtitle"><div class="dhead"><h2 id="zoomtitle"></h2><button type="button" class="btn" id="closezoom">Tutup</button></div><div class="dscroll" id="zoombody" tabindex="0" role="region" aria-label="Kalender diperbesar"></div></dialog>
+
+<script>
+(() => {
+'use strict';
+const YEAR = 2027, MAX_QTY = 20;
+const MONTHS = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const THEMES = {
+  minimal:  {name:'Minimalis Lembut',     bg:'#eee9df', ink:'#4a4b42', mid:'#cfc6b4'},
+  botanical:{name:'Botani Modern', bg:'#dfe8dc', ink:'#3f5139', mid:'#a9bfa1'},
+  memories: {name:'Kenangan Keluarga',  bg:'#eadbcd', ink:'#654c3e', mid:'#cda98c'},
+  playful:  {name:'Momen Ceria',  bg:'#f4e0d2', ink:'#7a4534', mid:'#e3a583'},
+  ramadan:  {name:'Ramadan & Idul Fitri',    bg:'#dce5dc', ink:'#38513f', mid:'#9db5a2'},
+  travel:   {name:'Jurnal Perjalanan',   bg:'#e9e1d1', ink:'#5b5036', mid:'#c4b083'}
+};
+/* pages: 12 = one page per month, 1 = the whole year on a single sheet.
+   cm: printed width of what the preview shows (the book shows a two-page spread). */
+const FORMATS = {
+  wall:    {name:'Kalender Dinding',     make:'Jilid spiral, digantung di dinding', size:'A3, 29,7 × 42 cm', cm:29.7, price:189000, pages:12},
+  desk:    {name:'Kalender Meja',     make:'Berdiri di meja, halaman dibalik',  size:'21 × 15 cm',       cm:21, price:129000, pages:12},
+  poster:  {name:'Kalender Poster',   make:'Cetak satu lembar untuk dinding',         size:'A2, 42 × 59,4 cm', cm:42, price:149000, pages:1},
+  book:    {name:'Kalender Buku',     make:'Buku berjilid, dua halaman per bulan',  size:'A5, 14,8 × 21 cm', cm:29.6, price:219000, pages:12},
+  magnetic:{name:'Kalender Magnet', make:'Lembar magnet untuk kulkas',   size:'A4, 21 × 29,7 cm', cm:21, price:99000,  pages:1}
+};
+/* Official 2027 list: joint decree no. 1205, 3 and 2 of 2026, signed 15 September 2026.
+   https://jdih.kemnaker.go.id/asset/data_puu/2026skb003.pdf
+   Each row: month, days, name. */
+const HOLIDAYS = [
+  [1,[1],'Tahun Baru 2027 Masehi'], [1,[5],'Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah'],
+  [2,[6],'Tahun Baru Imlek 2578 Kongzili'],
+  [3,[8],'Hari Suci Nyepi (Tahun Baru Saka 1949)'], [3,[10,11],'Idul Fitri 1448 Hijriah'], [3,[26],'Wafat Yesus Kristus'], [3,[28],'Kebangkitan Yesus Kristus (Paskah)'],
+  [5,[1],'Hari Buruh Internasional'], [5,[6],'Kenaikan Yesus Kristus'], [5,[17],'Idul Adha 1448 Hijriah'], [5,[20],'Hari Raya Waisak 2571 BE'],
+  [6,[1],'Hari Lahir Pancasila'], [6,[6],'1 Muharam Tahun Baru Islam 1449 Hijriah'],
+  [8,[15],'Maulid Nabi Muhammad S.A.W.'], [8,[17],'Proklamasi Kemerdekaan'],
+  [12,[25],'Kelahiran Yesus Kristus'], [12,[26],'Isra Mikraj Nabi Muhammad S.A.W. 1449 Hijriah']
+];
+const LEAVE = [[2,[5]], [3,[9,12,15,25]], [5,[18,19]], [12,[24]]];
+const SHIPPING = {regular:{name:'Pengiriman reguler',note:'3 sampai 5 hari kerja',price:15000}, express:{name:'Pengiriman ekspres',note:'1 sampai 2 hari kerja',price:25000}};
+const PAYMENT = {bank:{name:'Transfer bank'}, ewallet:{name:'E-wallet'}, qris:{name:'QRIS'}};
+const EXAMPLES = [['Ulang Tahun Ibu','2027-01-12'],['Hari Jadi','2027-02-14'],['Kumpul Keluarga','2027-04-21'],['Ulang Tahun Ayah','2027-06-02']];
+const FIELDS = {
+  name:   v => v ? '' : 'Isi nama lengkap penerima.',
+  phone:  v => !v ? 'Isi nomor telepon.' : /^(\+?62|0)\d{8,12}$/.test(v.replace(/[\s()-]/g,'')) ? '' : 'Isi nomor yang valid, misalnya 0812 0000 0000.',
+  email:  v => !v ? 'Isi alamat email.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Isi email yang valid, misalnya nama@example.com.',
+  address:v => v ? '' : 'Isi alamat pengiriman.',
+  city:   v => v ? '' : 'Isi kota atau kabupaten.',
+  postal: v => /^\d{5}$/.test(v) ? '' : 'Isi kode pos 5 digit.'
+};
+
+/* Languages. Source strings are Indonesian; EN maps each one to English.
+   Both columns must stay unique, because switching back reads the map in reverse. */
+let lang = 'id';
+const EN = {
+  "MOMENT: kalender personal 2027 (prototipe)": "MOMENT: personalised 2027 calendars (prototype)",
+  "Langsung ke konten": "Skip to content",
+  "Edisi 2027": "2027 edition",
+  "Bahasa": "Language",
+  "Langkah pemesanan": "Order steps",
+  "1. Tanggal": "1. Dates",
+  "2. Desain": "2. Design",
+  "3. Pesanan": "3. Order",
+  "Mulai dari yang berarti.": "Start with what matters.",
+  "Tambahkan ulang tahun, hari jadi, dan rencana yang ingin Anda cetak di kalender 2027.": "Add the birthdays, anniversaries and plans you want printed in your 2027 calendar.",
+  "Tambah tanggal": "Add date",
+  "Nama acara": "Event name",
+  "Maksimal 28 karakter agar muat di halaman.": "Up to 28 characters, so it fits on the page.",
+  "Tanggal di tahun 2027": "Date in 2027",
+  "Tanggal Anda": "Your dates",
+  "Belum ada tanggal. Tambahkan tanggal pertama Anda, atau muat empat contoh untuk melihat hasil cetaknya.": "Nothing added yet. Add your first date, or load four examples to see how they print.",
+  "Muat contoh tanggal": "Load example dates",
+  "Pilih desain": "Choose a design",
+  "Kalender Anda, gaya Anda.": "Your calendar, your style.",
+  "Pilih tema, lalu lihat pratinjau setiap format sebelum menambahkannya ke pesanan.": "Pick a theme, then preview any format before adding it to your order.",
+  "Perbesar": "Enlarge",
+  "Bulan sebelumnya": "Previous month",
+  "Bulan yang ditampilkan": "Month shown",
+  "Bulan berikutnya": "Next month",
+  "Tema": "Theme",
+  "Foto": "Photos",
+  "Opsional. Foto Anda menggantikan gambar tema, sedangkan warna tema tetap. Foto disimpan di browser ini dan tidak diunggah.": "Optional. Your photo replaces the theme artwork and the theme colours stay. Photos are kept in this browser and are not uploaded.",
+  "File foto": "Photo file",
+  "Geser foto ke kiri atau kanan": "Move photo left or right",
+  "Geser foto ke atas atau bawah": "Move photo up or down",
+  "Hari libur": "Holidays",
+  "Hari libur nasional": "National holidays",
+  "Cuti bersama": "Collective leave",
+  "Sumber: SKB 3 Menteri, 15 September 2026. Tanggal Idul Fitri dan Idul Adha ditetapkan lewat Keputusan Menteri Agama, jadi masih bisa berubah.": "Source: Indonesian joint ministerial decree, 15 September 2026. Eid al-Fitr and Eid al-Adha are set by the Minister of Religious Affairs, so those dates may still change.",
+  "Format yang dipesan": "Formats to order",
+  "Lanjut ke pesanan": "Continue to order",
+  "Kembali": "Back",
+  "Kirim ke mana?": "Where should we send it?",
+  "Semua kolom wajib diisi.": "All fields are required.",
+  "Kontak": "Contact",
+  "Nama lengkap": "Full name",
+  "Nomor telepon": "Phone number",
+  "Diawali 0 atau +62": "Starts with 0 or +62",
+  "Alamat email": "Email address",
+  "Alamat pengiriman": "Delivery address",
+  "Jalan, gedung, dan nomor rumah": "Street, building and house number",
+  "Kota atau kabupaten": "City or regency",
+  "Kode pos": "Postal code",
+  "Pengiriman": "Shipping",
+  "Pembayaran": "Payment",
+  "Ringkasan pesanan": "Order summary",
+  "Hanya prototipe. Pesanan dan pembayaran tidak akan diproses.": "Prototype only. No order or payment will be processed.",
+  "Buat pesanan": "Place order",
+  "Pesanan Anda selesai.": "Your order is complete.",
+  "Ini konfirmasi prototipe. Tidak ada biaya yang ditagih dan tidak ada barang yang dikirim.": "This is a prototype confirmation. Nothing was charged and nothing will be shipped.",
+  "Pilihan Anda": "What you chose",
+  "Desain kalender lain": "Design another calendar",
+  "MOMENT 2027. Beri ruang untuk setiap momen.": "MOMENT 2027. Make room for moments.",
+  "Tutup": "Close",
+  "Kalender diperbesar": "Enlarged calendar",
+  "Januari": "January",
+  "Februari": "February",
+  "Maret": "March",
+  "Mei": "May",
+  "Juni": "June",
+  "Juli": "July",
+  "Agustus": "August",
+  "Oktober": "October",
+  "Desember": "December",
+  "MSSRKJS": "SMTWTFS",
+  "Minimalis Lembut": "Soft Minimal",
+  "Botani Modern": "Modern Botanical",
+  "Kenangan Keluarga": "Family Memories",
+  "Momen Ceria": "Playful Moments",
+  "Ramadan & Idul Fitri": "Ramadan & Eid",
+  "Jurnal Perjalanan": "Travel Journal",
+  "Kalender Dinding": "Wall Calendar",
+  "Kalender Meja": "Desk Calendar",
+  "Kalender Poster": "Poster Calendar",
+  "Kalender Buku": "Calendar Book",
+  "Kalender Magnet": "Magnetic Calendar",
+  "Jilid spiral, digantung di dinding": "Spiral bound, hangs on the wall",
+  "Berdiri di meja, halaman dibalik": "Standing tent, pages flip over",
+  "Cetak satu lembar untuk dinding": "Flat print for the wall",
+  "Buku berjilid, dua halaman per bulan": "Bound book, one spread a month",
+  "Lembar magnet untuk kulkas": "Magnetic sheet for the fridge",
+  "A3, 29,7 × 42 cm": "A3, 29.7 × 42 cm",
+  "A2, 42 × 59,4 cm": "A2, 42 × 59.4 cm",
+  "A5, 14,8 × 21 cm": "A5, 14.8 × 21 cm",
+  "A4, 21 × 29,7 cm": "A4, 21 × 29.7 cm",
+  "Pengiriman reguler": "Regular delivery",
+  "3 sampai 5 hari kerja": "3 to 5 business days",
+  "Pengiriman ekspres": "Express delivery",
+  "1 sampai 2 hari kerja": "1 to 2 business days",
+  "Transfer bank": "Bank transfer",
+  "Ulang Tahun Ibu": "Mom's Birthday",
+  "Hari Jadi": "Anniversary",
+  "Kumpul Keluarga": "Family Gathering",
+  "Ulang Tahun Ayah": "Dad's Birthday",
+  "Tahun Baru 2027 Masehi": "New Year's Day 2027",
+  "Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah": "Isra and Mi'raj of the Prophet Muhammad 1448 AH",
+  "Isra Mikraj Nabi Muhammad S.A.W. 1449 Hijriah": "Isra and Mi'raj of the Prophet Muhammad 1449 AH",
+  "Tahun Baru Imlek 2578 Kongzili": "Chinese New Year 2578 Kongzili",
+  "Hari Suci Nyepi (Tahun Baru Saka 1949)": "Nyepi, Day of Silence (Saka New Year 1949)",
+  "Idul Fitri 1448 Hijriah": "Eid al-Fitr 1448 AH",
+  "Wafat Yesus Kristus": "Good Friday",
+  "Kebangkitan Yesus Kristus (Paskah)": "Easter Sunday",
+  "Hari Buruh Internasional": "International Labour Day",
+  "Kenaikan Yesus Kristus": "Ascension Day",
+  "Idul Adha 1448 Hijriah": "Eid al-Adha 1448 AH",
+  "Hari Raya Waisak 2571 BE": "Vesak Day 2571 BE",
+  "Hari Lahir Pancasila": "Pancasila Day",
+  "1 Muharam Tahun Baru Islam 1449 Hijriah": "Islamic New Year 1449 AH",
+  "Maulid Nabi Muhammad S.A.W.": "Birthday of the Prophet Muhammad",
+  "Proklamasi Kemerdekaan": "Independence Day",
+  "Kelahiran Yesus Kristus": "Christmas Day",
+  "Isi nama lengkap penerima.": "Enter the recipient's full name.",
+  "Isi nomor telepon.": "Enter a phone number.",
+  "Isi nomor yang valid, misalnya 0812 0000 0000.": "Enter a valid number, such as 0812 0000 0000.",
+  "Isi alamat email.": "Enter an email address.",
+  "Isi email yang valid, misalnya nama@example.com.": "Enter a valid email, such as name@example.com.",
+  "Isi alamat pengiriman.": "Enter the delivery address.",
+  "Isi kota atau kabupaten.": "Enter a city or regency.",
+  "Isi kode pos 5 digit.": "Enter the 5-digit postal code.",
+  "Browser ini tidak bisa menyimpan foto, jadi foto akan hilang setelah halaman dimuat ulang.": "This browser could not save the photo, so it will be gone after a refresh.",
+  "Pilih foto JPG, PNG, atau WebP.": "Choose a JPG, PNG or WebP photo.",
+  "Pilih foto yang lebih kecil dari 30 MB.": "Choose a photo smaller than 30 MB.",
+  "Foto ini tidak bisa dibuka. Coba simpan sebagai JPG dulu.": "This photo could not be opened. Try saving it as a JPG first.",
+  "Semua halaman": "All pages",
+  "Tidak ada": "None",
+  "Tanggal penting": "Dates to keep",
+  "Tidak ada acara bulan ini": "No events this month",
+  "Hapus": "Remove",
+  "Ke-12 bulan dicetak di satu lembar.": "All 12 months are printed on one sheet.",
+  "12 halaman bulanan.": "12 monthly pages.",
+  "Proporsi sesuai ukuran produk. Detail cetak akhir bisa berbeda.": "Proportions match the product size. Final print details may vary.",
+  "Sedang dilihat": "Previewing",
+  "Lihat": "Preview",
+  "Menyiapkan foto": "Preparing photo",
+  "Ganti": "Replace",
+  "Tambah foto": "Add photo",
+  "Format satu lembar memakai foto untuk semua halaman.": "Single-sheet formats use the photo for all pages.",
+  "Tanggal personal": "Personal dates",
+  "Setahun penuh di satu lembar.": "Full year on one sheet.",
+  "Foto dihapus.": "Photo removed.",
+  "Menyiapkan foto.": "Preparing photo.",
+  "Foto ditambahkan.": "Photo added.",
+  "Isi nama untuk tanggal ini.": "Enter a name for this date.",
+  "Pilih tanggal lengkap.": "Choose a full date.",
+  "Pilih tanggal di tahun 2027.": "Choose a date in 2027.",
+  "Tanggal ini sudah ditambahkan.": "You already added this one.",
+  "Empat contoh tanggal ditambahkan.": "Four example dates added.",
+  "Pilih minimal satu format untuk melanjutkan.": "Select at least one format to continue."
+};
+const tr = text => lang === 'en' ? EN[text] ?? text : text;
+const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+const MSG = {
+  id: {
+    dates:n => `${n} tanggal ditambahkan`, removed:x => `${x} dihapus.`, added:x => `${x} ditambahkan.`, more:n => `+${n} lainnya`,
+    months:n => `${n} bulan`, allPlus:n => `Semua halaman, plus ${n} bulan`, only:m => `Khusus ${m}`, own:list => `Bulan dengan foto sendiri: ${list}.`,
+    fields:n => `${n} kolom perlu diperbaiki.`, remove:(x,d) => `Hapus ${x}, ${d}`, removePhoto:w => `Hapus foto, ${w}`,
+    fewer:f => `Kurangi ${f}`, plus:f => `Tambah ${f}`, qty:(f,q) => `${f}, jumlah ${q}.`, showing:f => `Menampilkan ${f}.`,
+    soft:(f,size) => `Foto ini mungkin terlihat kurang tajam di ${f} (${size}). Gunakan foto yang lebih besar jika ada.`,
+    alt:(f,theme,when,photo) => `${f}, tema ${theme}, ${when || 'seluruh tahun 2027'}${photo ? ', dengan foto Anda' : ''}.`,
+    marked:list => list ? `Tanggal ditandai: ${list}.` : 'Tidak ada tanggal yang ditandai.', switched:'Bahasa Indonesia dipilih.'
+  },
+  en: {
+    dates:n => `${many(n,'date','dates')} added`, removed:x => `${x} removed.`, added:x => `${x} added.`, more:n => `+${n} more`,
+    months:n => many(n,'month','months'), allPlus:n => `All pages, plus ${many(n,'month','months')}`, only:m => `${m} only`, own:list => `Months with their own photo: ${list}.`,
+    fields:n => `${many(n,'field needs','fields need')} attention.`, remove:(x,d) => `Remove ${x}, ${d}`, removePhoto:w => `Remove photo, ${w}`,
+    fewer:f => `Fewer ${f}`, plus:f => `More ${f}`, qty:(f,q) => `${f}, quantity ${q}.`, showing:f => `Previewing ${f}.`,
+    soft:(f,size) => `This photo may look soft on the ${f} (${size}). Use a larger one if you have it.`,
+    alt:(f,theme,when,photo) => `${f}, ${theme} theme, ${when || 'all of 2027'}${photo ? ', with your photo' : ''}.`,
+    marked:list => list ? `Marked dates: ${list}.` : 'No marked dates.', switched:'English selected.'
+  }
+};
+const msg = (key, ...values) => MSG[lang][key](...values);
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
+const button = (text, label, fn) => { const b = el('button','btn',text); b.type = 'button'; if (label) b.setAttribute('aria-label',label); b.onclick = fn; return b; };
+const money = n => 'Rp ' + n.toLocaleString(lang === 'en' ? 'en-US' : 'id-ID');
+const say = text => { $('live').textContent = ''; setTimeout(() => $('live').textContent = text, 50); };
+const validDate = d => { if (!/^2027-\d\d-\d\d$/.test(d)) return false; const x = new Date(d + 'T00:00:00Z'); return !isNaN(x) && x.toISOString().slice(0,10) === d; };
+const partsOf = e => ({m:+e.date.slice(5,7)-1, d:+e.date.slice(8)});
+const shortDate = e => { const p = partsOf(e); return p.d + ' ' + MONTHS[p.m].slice(0,3); };
+
+/* State. The design is kept between visits; contact details only for this tab. */
+const fresh = () => ({events:[], theme:'minimal', qty:{wall:1}, active:'wall', month:0, shipping:'regular', payment:'bank', holidays:true, leave:false});
+const read = (store, key) => { try { return JSON.parse(window[store].getItem(key)) || {}; } catch { return {}; } };
+const write = (store, key, value) => { try { window[store].setItem(key, JSON.stringify(value)); } catch { /* Storage can be blocked; the page still works. */ } };
+function restore(raw) {
+  const s = fresh(), own = (o,k) => Object.prototype.hasOwnProperty.call(o,k);
+  if (Array.isArray(raw.events)) s.events = raw.events.filter(e => e && typeof e.name === 'string' && e.name.trim() && validDate(e.date)).map(e => ({name:e.name.slice(0,28), date:e.date}));
+  if (own(THEMES,raw.theme)) s.theme = raw.theme;
+  if (own(FORMATS,raw.active)) s.active = raw.active;
+  if (own(SHIPPING,raw.shipping)) s.shipping = raw.shipping;
+  if (own(PAYMENT,raw.payment)) s.payment = raw.payment;
+  for (const k of ['holidays','leave']) if (typeof raw[k] === 'boolean') s[k] = raw[k];
+  if (Number.isInteger(raw.month) && raw.month >= 0 && raw.month < 12) s.month = raw.month;
+  if (raw.qty && typeof raw.qty === 'object') { s.qty = {}; for (const id in FORMATS) if (Number.isInteger(raw.qty[id]) && raw.qty[id] > 0) s.qty[id] = Math.min(raw.qty[id], MAX_QTY); }
+  return s;
+}
+let state = restore(read('localStorage','moment-design'));
+let placed = false;
+const save = () => write('localStorage','moment-design',state);
+const chosen = () => Object.keys(FORMATS).filter(id => state.qty[id]);
+const subtotal = () => chosen().reduce((sum,id) => sum + FORMATS[id].price * state.qty[id], 0);
+const eventsIn = m => state.events.filter(e => partsOf(e).m === m);
+
+/* Theme artwork: placeholder drawings built only from the constants above. */
+function art(id) {
+  const {bg,ink,mid} = THEMES[id];
+  const leaf = (x,y,r) => `<path d="M0 0C14-14 14-36 0-52C-14-36-14-14 0 0Z" transform="translate(${x} ${y}) rotate(${r})"/>`;
+  const draw = {
+    minimal:`<circle cx="132" cy="52" r="30" fill="${bg}"/><path d="M0 92Q60 62 110 88T200 78V120H0Z" fill="${ink}" opacity=".55"/>`,
+    botanical:`<g fill="${ink}">${leaf(100,118,0)}${leaf(100,104,48)}${leaf(100,104,-48)}${leaf(100,78,32)}${leaf(100,78,-32)}</g><g fill="${bg}">${leaf(36,124,-14)}${leaf(164,124,14)}${leaf(56,130,20)}${leaf(144,130,-20)}</g>`,
+    memories:`<g stroke="${ink}" stroke-width="2"><rect x="38" y="28" width="52" height="66" fill="${bg}" transform="rotate(-7 64 61)"/><rect x="108" y="22" width="58" height="72" fill="${bg}" transform="rotate(5 137 58)"/></g><g fill="${ink}" opacity=".6"><circle cx="64" cy="54" r="10"/><path d="M46 84a18 18 0 0 1 36-4Z"/><circle cx="128" cy="50" r="9"/><circle cx="147" cy="54" r="7"/><path d="M112 80a16 16 0 0 1 48 4Z"/></g>`,
+    playful:`<circle cx="48" cy="40" r="22" fill="${ink}"/><rect x="92" y="54" width="40" height="40" rx="4" fill="${bg}" transform="rotate(18 112 74)"/><path d="M146 48L172 22L184 58Z" fill="${ink}"/><path d="M18 96q14-18 28 0t28 0" fill="none" stroke="${bg}" stroke-width="7" stroke-linecap="round"/><circle cx="160" cy="92" r="9" fill="${bg}"/>`,
+    ramadan:`<path d="M52 120V66Q52 28 100 8Q148 28 148 66V120Z" fill="${ink}"/><path d="M112 38a24 24 0 1 0 8 40a20 20 0 1 1-8-40Z" fill="${bg}"/><path d="M0 120V84Q0 64 20 54Q40 64 40 84V120ZM160 120V84Q160 64 180 54Q200 64 200 84V120Z" fill="${bg}" opacity=".7"/>`,
+    travel:`<circle cx="122" cy="26" r="13" fill="${bg}"/><path d="M0 120V96L40 66L62 90L98 38L142 92L164 70L200 104V120Z" fill="${ink}"/><path d="M98 38L85 57L97 53L112 55Z" fill="${bg}" stroke="${bg}"/>`
+  };
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 200 120'); svg.setAttribute('preserveAspectRatio','xMidYMid slice'); svg.setAttribute('class','art'); svg.setAttribute('aria-hidden','true');
+  svg.innerHTML = `<rect width="200" height="120" fill="${mid}"/>` + draw[id];
+  return svg;
+}
+
+/* Photos: key 'all' covers every page, keys '0' to '11' override one month.
+   IndexedDB holds them because localStorage is too small for images. */
+const photos = {}, PHOTO_KEYS = ['all',...MONTHS.map((_,i) => String(i))];
+const MAX_MB = 30, KEEP_PX = 3000, MIN_DPI = 150;
+const photoStore = (mode, run) => new Promise((resolve,reject) => {
+  const open = indexedDB.open('moment',1);
+  open.onupgradeneeded = () => open.result.createObjectStore('photos');
+  open.onerror = () => reject(open.error);
+  open.onsuccess = () => {
+    const db = open.result, tx = db.transaction('photos',mode), req = run(tx.objectStore('photos'));
+    tx.oncomplete = () => { db.close(); resolve(req.result); };
+    tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+  };
+});
+const isYear = () => FORMATS[state.active].pages === 1;
+const photoKey = () => !isYear() && photos[state.month] ? String(state.month) : photos.all ? 'all' : null;
+async function keepPhoto(key) {
+  const {blob,w,h,x,y} = photos[key];
+  try { await photoStore('readwrite', st => st.put({blob,w,h,x,y},key)); }
+  catch { $('photo-e').textContent = tr('Browser ini tidak bisa menyimpan foto, jadi foto akan hilang setelah halaman dimuat ulang.'); }
+}
+function setPhoto(key, data) {
+  if (photos[key]) URL.revokeObjectURL(photos[key].url);
+  if (data) photos[key] = {...data, url:URL.createObjectURL(data.blob)}; else delete photos[key];
+}
+async function preparePhoto(file) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error(tr('Pilih foto JPG, PNG, atau WebP.'));
+  if (file.size > MAX_MB * 1048576) throw new Error(tr(`Pilih foto yang lebih kecil dari ${MAX_MB} MB.`));
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, KEEP_PX / Math.max(bmp.width,bmp.height));
+    const c = document.createElement('canvas'), w = c.width = Math.max(1,Math.round(bmp.width*k)), h = c.height = Math.max(1,Math.round(bmp.height*k));
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,w,h); g.drawImage(bmp,0,0,w,h);
+    const out = {w:bmp.width,h:bmp.height,x:50,y:50}; bmp.close();
+    out.blob = await new Promise((ok,no) => c.toBlob(b => b ? ok(b) : no(),'image/jpeg',.9));
+    return out;
+  } catch { throw new Error(tr('Foto ini tidak bisa dibuka. Coba simpan sebagai JPG dulu.')); }
+}
+function photoImage(key) {
+  const p = photos[key], img = el('img');
+  img.src = p.url; img.alt = ''; img.width = p.w; img.height = p.h; img.style.objectPosition = `${p.x}% ${p.y}%`;
+  return img;
+}
+function picture() {
+  const key = photoKey(); if (!key) return art(state.theme);
+  const img = photoImage(key); img.className = 'art'; return img;
+}
+function photoSummary() {
+  const n = Object.keys(photos).filter(k => k !== 'all').length;
+  return photos.all ? (n ? msg('allPlus',n) : tr('Semua halaman')) : n ? msg('months',n) : tr('Tidak ada');
+}
+
+const holidaysIn = m => state.holidays ? HOLIDAYS.filter(h => m === null || h[0] === m+1) : [];
+const leaveIn = m => state.leave ? LEAVE.filter(h => m === null || h[0] === m+1) : [];
+/* Month m, or the whole year when m is null. */
+function holidayNotes(m) {
+  const when = h => m === null ? ' ' + MONTHS[h[0]-1].slice(0,3) : '', out = [];
+  const list = holidaysIn(m), leave = leaveIn(m);
+  if (list.length) out.push(list.map(h => [h[1].join('-') + when(h), h[2]]));
+  if (leave.length) out.push([[tr('Cuti bersama'), leave.map(h => h[1].join(', ') + when(h)).join('; ')]]);
+  return out;
+}
+function holidayText(m) {
+  const lines = holidayNotes(m); if (!lines.length) return [];
+  return [el('div','hols', ...lines.map(line => {
+    const row = el('div');
+    line.forEach(([date,name],i) => row.append(i ? ' · ' : '', el('b','',date), ' ' + name));
+    return row;
+  }))];
+}
+
+function monthGrid(m) {
+  const grid = el('div','cal'), marked = new Set(eventsIn(m).map(e => partsOf(e).d));
+  const off = new Set(holidaysIn(m).flatMap(h => h[1])), leave = new Set(leaveIn(m).flatMap(h => h[1]));
+  for (const d of tr('MSSRKJS')) grid.append(el('b','',d));
+  for (let i = new Date(YEAR,m,1).getDay(); i--;) grid.append(el('span'));
+  for (let d = 1, last = new Date(YEAR,m+1,0).getDate(); d <= last; d++) {
+    const day = marked.has(d) ? el('i','',String(d)) : String(d);
+    grid.append(el('span', off.has(d) ? 'hol' : '', leave.has(d) ? el('em','',day) : day));
+  }
+  return grid;
+}
+function heading(m, year) { const h = el('div','mname',MONTHS[m]); if (year) h.append(el('small','',String(YEAR))); return h; }
+function names(list, limit, withMonth) {
+  const box = el('div','names');
+  const shown = list.length > limit ? list.slice(0,limit-1) : list;
+  for (const e of shown) box.append(el('div','', el('b','', withMonth ? shortDate(e) : String(partsOf(e).d)), el('span','',e.name)));
+  if (shown.length < list.length) box.append(el('div','', msg('more',list.length - shown.length)));
+  return box;
+}
+function product() {
+  const id = state.active, m = state.month, t = THEMES[state.theme], own = eventsIn(m);
+  const root = el('div','product ' + id + (FORMATS[id].pages === 1 ? ' year' : '') + (photoKey() ? ' has-photo' : ''));
+  root.style.setProperty('--p-bg',t.bg); root.style.setProperty('--p-ink',t.ink);
+  const sheet = el('div','sheet');
+  if (FORMATS[id].pages === 1) {
+    const months = el('div','months');
+    MONTHS.forEach((_,i) => months.append(el('div','',heading(i),monthGrid(i))));
+    const pad = el('div','pad', el('div','big',String(YEAR)), months);
+    if (state.events.length) pad.append(names(state.events,12,true));
+    pad.append(...holidayText(null));
+    sheet.append(picture(),pad); root.append(sheet);
+  } else if (id === 'book') {
+    const left = el('div','pad',el('div','mname',tr('Tanggal penting')));
+    left.append(own.length ? names(own,6) : el('div','names',tr('Tidak ada acara bulan ini')));
+    sheet.append(el('div','page',picture(),left), el('div','page',el('div','pad',heading(m,true),monthGrid(m),...holidayText(m)))); root.append(sheet);
+  } else {
+    const pad = el('div','pad',heading(m,true),monthGrid(m));
+    if (own.length) pad.append(names(own, id === 'wall' ? 6 : 4));
+    pad.append(...holidayText(m));
+    sheet.append(picture(),pad); root.append(el('div','coil'),sheet);
+    if (id === 'desk') root.append(el('div','stand'));
+  }
+  const listed = FORMATS[id].pages === 1 ? state.events : own;
+  root.setAttribute('role','img');
+  const year = FORMATS[id].pages === 1;
+  const spoken = holidayNotes(year ? null : m).map(line => (line[0][0] === tr('Cuti bersama') ? '' : tr('Hari libur') + ': ') + line.map(x => x.join(' ')).join(', ') + '.');
+  root.setAttribute('aria-label', [msg('alt', FORMATS[id].name, t.name, year ? '' : `${MONTHS[m]} ${YEAR}`, photoKey()), msg('marked', listed.map(e => `${shortDate(e)} ${e.name}`).join(', ')), ...spoken].join(' '));
+  return root;
+}
+
+function showDates() {
+  const n = state.events.length;
+  $('dcount').textContent = n ? msg('dates',n) : tr('Tanggal Anda');
+  $('dempty').hidden = n > 0;
+  $('datelist').replaceChildren(...state.events.map((e,i) => {
+    const p = partsOf(e);
+    return el('li','', el('div','d',el('small','',MONTHS[p.m].slice(0,3)),String(p.d)), el('div','n',e.name), button(tr('Hapus'),msg('remove',e.name,shortDate(e)),() => {
+      state.events.splice(i,1); save(); showDates(); say(msg('removed',e.name));
+      const left = $('datelist').querySelectorAll('button'); (left[Math.min(i,left.length-1)] || $('dcount')).focus();
+    }));
+  }));
+}
+function showPreview() {
+  const f = FORMATS[state.active], year = f.pages === 1;
+  $('pvname').textContent = f.name; $('pvspec').textContent = `${f.make}. ${f.size}.`;
+  $('stage').replaceChildren(product());
+  $('monthbar').hidden = year; $('month').value = state.month;
+  $('prev').disabled = state.month === 0; $('next').disabled = state.month === 11;
+  $('pvnote').textContent = tr(year ? 'Ke-12 bulan dicetak di satu lembar.' : '12 halaman bulanan.') + ' ' + tr('Proporsi sesuai ukuran produk. Detail cetak akhir bisa berbeda.');
+  document.querySelectorAll('[data-preview]').forEach(b => { const on = b.dataset.preview === state.active; b.setAttribute('aria-pressed',on); b.textContent = tr(on ? 'Sedang dilihat' : 'Lihat'); });
+  $('opt-holidays').checked = state.holidays; $('opt-leave').checked = state.leave;
+  showPhotos();
+}
+let photoBusy = null;
+const rowKey = i => i ? String(state.month) : 'all';
+function showPhotos() {
+  photoRows.forEach((row,i) => {
+    const key = rowKey(i), has = !!photos[key], where = i ? MONTHS[state.month] : tr('Semua halaman').toLowerCase();
+    row.root.hidden = i === 1 && isYear();
+    row.title.textContent = i ? msg('only',MONTHS[state.month]) : tr('Semua halaman');
+    row.thumb.replaceChildren(...(has ? [photoImage(key)] : []));
+    row.pick.textContent = tr(photoBusy === key ? 'Menyiapkan foto' : has ? 'Ganti' : 'Tambah foto');
+    row.pick.setAttribute('aria-label', `${row.pick.textContent}, ${where}`);
+    row.pick.disabled = photoBusy !== null; row.remove.hidden = !has;
+    row.remove.setAttribute('aria-label', msg('removePhoto',where));
+  });
+  const own = MONTHS.filter((_,i) => photos[i]);
+  $('photo-months').textContent = !own.length ? '' : isYear() ? tr('Format satu lembar memakai foto untuk semua halaman.') : msg('own',own.join(', '));
+  const key = photoKey(); $('position').hidden = !key;
+  const shown = document.querySelector('#stage img.art');
+  if (key && shown && shown.offsetHeight) {
+    const p = photos[key], a = shown.getBoundingClientRect(), spare = (p.w / p.h) / (a.width / a.height);
+    /* Only the cropped direction can move, so only that slider is offered. */
+    $('posx').value = p.x; $('posy').value = p.y;
+    $('posx').parentElement.hidden = spare < 1.01; $('posy').parentElement.hidden = spare > .99;
+  }
+  showSoftness();
+}
+/* Estimates print sharpness from the visible crop and the real product width. */
+function showSoftness() {
+  const key = photoKey(), img = document.querySelector('#stage img.art'); let text = '';
+  if (key && img && img.offsetWidth) {
+    const a = img.getBoundingClientRect(), sheet = img.closest('.sheet').getBoundingClientRect(), p = photos[key], f = FORMATS[state.active];
+    const dpi = Math.min(p.w, p.h * a.width / a.height) / (a.width / sheet.width * f.cm / 2.54);
+    if (dpi < MIN_DPI) text = msg('soft',f.name,f.size);
+  }
+  $('softness').textContent = text;
+}
+function showQuantities() {
+  for (const id in FORMATS) {
+    const q = state.qty[id] || 0, row = $('row-'+id);
+    row.querySelector('input').checked = q > 0;
+    row.querySelector('.qty').hidden = !q;
+    row.querySelector('output').textContent = q;
+    const [less,more] = row.querySelectorAll('.qty button'); less.disabled = q <= 1; more.disabled = q >= MAX_QTY;
+  }
+  $('running').textContent = money(subtotal());
+  if (chosen().length) $('format-e').textContent = '';
+}
+function fillSummary(box) {
+  const row = (a,b,cls) => el('div',cls||'',el('dt','',a),el('dd','',b));
+  const ship = SHIPPING[state.shipping], n = state.events.length;
+  box.replaceChildren(...chosen().map(id => row(`${FORMATS[id].name} × ${state.qty[id]}`, money(FORMATS[id].price * state.qty[id]))),
+    row(tr('Tema'),THEMES[state.theme].name,'rule'), row(tr('Foto'),photoSummary()), row(tr('Hari libur'), [state.holidays && tr('Hari libur nasional'), state.leave && tr('Cuti bersama')].filter(Boolean).join(', ') || tr('Tidak ada')), row(tr('Tanggal personal'), n ? String(n) : tr('Tidak ada')),
+    row('Subtotal',money(subtotal()),'rule'), row(ship.name,money(ship.price)), row(tr('Pembayaran'),PAYMENT[state.payment].name),
+    row('Total',money(subtotal()+ship.price),'total'));
+}
+
+/* Texts that combine data and words; run again whenever the language changes. */
+const relabel = [];
+/* Controls are built once and then updated, so keyboard focus is never lost. */
+for (const id in THEMES) {
+  const input = el('input'); Object.assign(input,{type:'radio',name:'theme',value:id,checked:id === state.theme});
+  input.onchange = () => { state.theme = id; save(); showPreview(); };
+  $('themes').append(el('label','',input,art(id),el('span','',THEMES[id].name)));
+}
+let photoTarget = 'all';
+const photoRows = [0,1].map(i => {
+  const row = {root:el('div','photo'), title:el('b'), thumb:el('div','thumb')};
+  row.pick = button('',null,() => { photoTarget = rowKey(i); $('photofile').value = ''; $('photofile').click(); });
+  row.remove = button('Hapus',null,async () => {
+    const key = rowKey(i); setPhoto(key,null); $('photo-e').textContent = ''; showPreview(); row.pick.focus(); say(tr('Foto dihapus.'));
+    try { await photoStore('readwrite', st => st.delete(key)); } catch { /* It was never saved. */ }
+  });
+  row.root.append(row.thumb,row.title,el('div','act',row.pick,row.remove)); $('photorows').append(row.root);
+  return row;
+});
+$('photofile').onchange = async () => {
+  const file = $('photofile').files[0], key = photoTarget; if (!file) return;
+  photoBusy = key; $('photo-e').textContent = ''; showPhotos(); say(tr('Menyiapkan foto.'));
+  let error = '';
+  try { setPhoto(key, await preparePhoto(file)); } catch (e) { error = e.message; }
+  photoBusy = null; showPreview(); fillSummary($('summary'));
+  if (error) $('photo-e').textContent = error; else { say(tr('Foto ditambahkan.')); await keepPhoto(key); }
+  if (document.activeElement === document.body) photoRows[key === 'all' ? 0 : 1].pick.focus();
+};
+for (const axis of ['x','y']) {
+  $('pos'+axis).oninput = e => { const p = photos[photoKey()]; p[axis] = +e.target.value; document.querySelector('#stage img.art').style.objectPosition = `${p.x}% ${p.y}%`; };
+  $('pos'+axis).onchange = () => keepPhoto(photoKey());
+}
+for (const id in FORMATS) {
+  const f = FORMATS[id], box = el('input'), label = el('label','',f.name), view = button('Lihat',null,() => { state.active = id; save(); showPreview(); say(msg('showing',f.name)); });
+  Object.assign(box,{type:'checkbox',id:'f-'+id}); label.htmlFor = box.id; view.dataset.preview = id;
+  view.setAttribute('aria-describedby',box.id+'-n'); label.id = box.id+'-n';
+  box.onchange = () => { if (box.checked) { state.qty[id] = 1; state.active = id; showPreview(); } else delete state.qty[id]; save(); showQuantities(); };
+  const step = by => () => { state.qty[id] = Math.min(MAX_QTY,Math.max(1,state.qty[id]+by)); save(); showQuantities(); say(msg('qty',f.name,state.qty[id])); };
+  const qty = el('div','qty',button('−',null,step(-1)),el('output'),button('+',null,step(1)));
+  const price = el('span','price'), spec = el('p','spec small muted'), [less,,more] = qty.children;
+  relabel.push(() => {
+    price.textContent = money(f.price); spec.textContent = `${f.size}. ${tr(f.pages === 1 ? 'Setahun penuh di satu lembar.' : '12 halaman bulanan.')}`;
+    less.setAttribute('aria-label',msg('fewer',f.name)); more.setAttribute('aria-label',msg('plus',f.name));
+  });
+  const li = el('li','',box,label,price,spec,el('div','act',view,qty));
+  li.id = 'row-'+id; $('formats').append(li);
+}
+for (const [group,options] of [['shipping',SHIPPING],['payment',PAYMENT]]) for (const id in options) {
+  const o = options[id], input = el('input'); Object.assign(input,{type:'radio',name:group,value:id,checked:id === state[group]});
+  input.onchange = () => { state[group] = id; save(); fillSummary($('summary')); };
+  const text = el('span','',o.name); if (o.note) text.append(el('small','',o.note));
+  const label = el('label','radio',input,text); if (o.price) { const b = el('b'); relabel.push(() => b.textContent = money(o.price)); label.append(b); } $(group).append(label);
+}
+MONTHS.forEach((_,i) => $('month').append(new Option('',i)));
+relabel.push(() => MONTHS.forEach((m,i) => $('month').options[i].text = `${m} ${YEAR}`));
+const setMonth = m => {
+  state.month = Math.min(11,Math.max(0,m)); save(); showPreview(); say(`${MONTHS[state.month]} ${YEAR}`);
+  if (document.activeElement === document.body || document.activeElement.disabled) $('month').focus();
+};
+$('month').onchange = e => setMonth(+e.target.value);
+$('prev').onclick = () => setMonth(state.month-1); $('next').onclick = () => setMonth(state.month+1);
+$('enlarge').onclick = () => { $('zoomtitle').textContent = FORMATS[state.active].name; $('zoombody').replaceChildren(product()); $('zoom').showModal(); };
+$('closezoom').onclick = () => $('zoom').close();
+$('zoom').onclick = e => { if (e.target === $('zoom')) $('zoom').close(); };
+
+for (const k of ['holidays','leave']) $('opt-'+k).onchange = e => { state[k] = e.target.checked; save(); showPreview(); };
+
+const setError = (id,text) => { $(id+'-e').textContent = tr(text); text ? $(id).setAttribute('aria-invalid','true') : $(id).removeAttribute('aria-invalid'); return !text; };
+$('addform').onsubmit = ev => {
+  ev.preventDefault();
+  const name = $('ename').value.trim(), date = $('edate').value;
+  const a = setError('ename', name ? '' : 'Isi nama untuk tanggal ini.');
+  const b = setError('edate', !date ? 'Pilih tanggal lengkap.' : !validDate(date) ? 'Pilih tanggal di tahun 2027.' : state.events.some(e => e.date === date && e.name === name) ? 'Tanggal ini sudah ditambahkan.' : '');
+  if (!a || !b) { $(a ? 'edate' : 'ename').focus(); return; }
+  state.events.push({name,date}); state.events.sort((x,y) => x.date.localeCompare(y.date)); state.month = +date.slice(5,7)-1;
+  save(); showDates(); say(msg('added',name)); $('addform').reset(); $('ename').focus();
+};
+for (const id of ['ename','edate']) $(id).oninput = () => setError(id,'');
+$('examples').onclick = () => { state.events = EXAMPLES.map(([name,date]) => ({name,date})); state.month = 0; save(); showDates(); say(tr('Empat contoh tanggal ditambahkan.')); $('dcount').focus(); };
+
+const customer = read('sessionStorage','moment-contact');
+for (const id in FIELDS) {
+  if (typeof customer[id] === 'string') $(id).value = customer[id];
+  $(id).oninput = () => { customer[id] = $(id).value; write('sessionStorage','moment-contact',customer); if ($(id).hasAttribute('aria-invalid')) setError(id,FIELDS[id]($(id).value.trim())); };
+  $(id).onblur = () => { const v = $(id).value.trim(); if (v) setError(id,FIELDS[id](v)); };
+}
+let errorCount = 0;
+$('orderform').onsubmit = ev => {
+  ev.preventDefault();
+  const bad = Object.keys(FIELDS).filter(id => !setError(id,FIELDS[id]($(id).value.trim())));
+  $('errbox').hidden = !bad.length; errorCount = bad.length;
+  if (bad.length) { $('errbox').textContent = msg('fields',errorCount); $(bad[0]).focus(); return; }
+  fillSummary($('receipt')); placed = true; go('done');
+  try { sessionStorage.removeItem('moment-contact'); } catch { /* Nothing stored. */ }
+  for (const id in FIELDS) { $(id).value = ''; delete customer[id]; }
+};
+$('again').onclick = () => {
+  state = {...fresh(), events:state.events}; placed = false; save();
+  for (const g of ['theme','shipping','payment']) document.querySelector(`input[name=${g}][value=${state[g]}]`).checked = true;
+  go('design');
+};
+
+/* Steps live in the URL hash, so the browser Back button works. */
+const STEPS = ['dates','design','order','done'];
+function go(step) { if (location.hash === '#'+step) show(true); else location.hash = step; }
+function show(moveFocus) {
+  let step = location.hash.slice(1);
+  if (!STEPS.includes(step) || (step === 'done' && !placed)) step = 'dates';
+  const blocked = step === 'order' && !chosen().length;
+  if (blocked) { step = 'design'; history.replaceState(null,'','#design'); }
+  if (step !== 'done') placed = false;
+  document.querySelectorAll('[data-step]').forEach(s => s.hidden = s.dataset.step !== step);
+  document.querySelectorAll('.steps button').forEach(b => b.dataset.go === step ? b.setAttribute('aria-current','step') : b.removeAttribute('aria-current'));
+  showDates(); showPreview(); showQuantities(); fillSummary($('summary'));
+  if (blocked) { $('format-e').textContent = tr('Pilih minimal satu format untuk melanjutkan.'); $('f-wall').focus(); return; }
+  scrollTo(0,0);
+  if (moveFocus) document.querySelector(`[data-step=${step}] h1`).focus({preventScroll:true});
+}
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+document.querySelector('.skip').onclick = e => { e.preventDefault(); $('content').focus(); };
+addEventListener('hashchange',() => show(true));
+
+function setLanguage(next) {
+  if (next !== lang) {
+    const map = next === 'en' ? EN : Object.fromEntries(Object.entries(EN).map(([a,b]) => [b,a]));
+    const swap = text => Object.hasOwn(map,text) ? map[text] : text;
+    lang = next;
+    MONTHS.forEach((m,i) => MONTHS[i] = swap(m));
+    HOLIDAYS.forEach(h => h[2] = swap(h[2]));
+    for (const group of [THEMES,FORMATS,SHIPPING,PAYMENT]) for (const item of Object.values(group)) for (const k of ['name','make','size','note']) if (item[k]) item[k] = swap(item[k]);
+    /* Untouched example dates follow the language; anything the user typed stays as typed. */
+    for (const x of EXAMPLES) { const e = state.events.find(e => e.name === x[0] && e.date === x[1]); x[0] = swap(x[0]); if (e) e.name = x[0]; }
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) { const n = walk.currentNode, text = n.data.trim(); if (text && n.parentNode.nodeName !== 'SCRIPT' && Object.hasOwn(map,text)) n.data = n.data.replace(text, () => map[text]); }
+    document.querySelectorAll('[aria-label]').forEach(n => n.setAttribute('aria-label',swap(n.getAttribute('aria-label'))));
+    document.title = swap(document.title); document.documentElement.lang = lang; save();
+  }
+  relabel.forEach(run => run());
+  document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed',b.dataset.lang === lang));
+  showDates(); showPreview(); showQuantities(); fillSummary($('summary')); if (placed) fillSummary($('receipt'));
+  if (errorCount) $('errbox').textContent = msg('fields',errorCount);
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { setLanguage(b.dataset.lang); write('localStorage','moment-lang',lang); say(MSG[lang].switched); });
+setLanguage(read('localStorage','moment-lang') === 'en' ? 'en' : 'id');
+show(false);
+photoStore('readonly', st => { const all = {}; for (const k of PHOTO_KEYS) st.get(k).onsuccess = e => { if (e.target.result) all[k] = e.target.result; }; return {result:all}; })
+  .then(all => { for (const k in all) if (!photos[k] && all[k].blob instanceof Blob) setPhoto(k,all[k]); showPreview(); fillSummary($('summary')); })
+  .catch(() => { /* No saved photos available; the theme artwork is shown. */ });
+})();
+</script>
+</body>
+</html>
