@@ -1,5 +1,5 @@
 /* Shortcuts: arrows between months, letters for the main actions, and each action naming its key on hover. */
-import { browser, url, errs, ok, checkAxe, openMonth, addPhotos, finish, out } from './helpers.mjs';
+import { browser, url, errs, ok, checkAxe, openMonth, addPhotos, loggedIn, finish, out } from './helpers.mjs';
 
 const events = [{ name: 'Kumpul Keluarga', date: '2027-04-21' }];
 const mk = async (width = 1200, height = 850, now) => {
@@ -118,7 +118,9 @@ async function letters() {
   await p.keyboard.type('tes b?');
   ok('letters in a field are just letters', (await p.inputValue('#ename')) === 'tes b?' && (await p.isHidden('#keys')));
   await p.fill('#ename', '');
-  await press(p, 'Escape', 'e');
+  await press(p, 'Escape');
+  await loggedIn(p);
+  await press(p, 'e');
   await p.waitForSelector('#print', { state: 'visible' });
   ok('E opens Export', true);
   await press(p, 'Escape', 'Control+e', 'Meta+t');
@@ -185,6 +187,7 @@ async function rings() {
   await look('month, after a date');
   await press(p, 'm', 'Escape');
   await look('month list closed');
+  await loggedIn(p);
   await press(p, 'e');
   await p.waitForSelector('#print[open]');
   await look('save');

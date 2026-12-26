@@ -133,6 +133,8 @@ const people = async () => {
   await p.click('#sharebody button:text-is("Keluar")');
   await p.click('#sharebody .step button:text-is("Keluar")');
   await p.waitForSelector('#sharesheet', { state: 'hidden' });
+  await loggedIn(p);
+  await p.reload();
   await stick();
   ok('after logging out it is asked again, so the next person uses their own account', asked === 2, asked);
   await c.close();

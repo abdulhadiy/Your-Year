@@ -281,6 +281,85 @@ const keyboard = async () => {
   await p.context().close();
 };
 
+/* The keyboard comes only when the field is tapped, and leaves with a tap beside it. */
+const typing = async () => {
+  const p = await mk(),
+    has = () => p.evaluate(() => document.activeElement.id);
+  await p.tap('#add');
+  ok('a new event opens without the keyboard', (await has()) === 'notetitle', await has());
+  await p.tap('#ename');
+  ok('a tap on the field opens it', (await has()) === 'ename');
+  await p.fill('#ename', 'Arisan RT');
+  await p.tap('#notetitle');
+  ok('a tap beside the field closes it, and the text stays', (await has()) !== 'ename' && (await p.inputValue('#ename')) === 'Arisan RT');
+  await p.tap('#ename');
+  await p.tap('#picknext');
+  ok('so does choosing a date', (await has()) !== 'ename' && (await isOpen(p, '#note')));
+  await p.tap('#ename');
+  await p.tap('#savenote');
+  await shut(p, '#note');
+  ok('saving works right from the field', /Arisan RT/.test(await saved(p)), await saved(p));
+  await p.tap('#add');
+  await p.tap('#savenote');
+  ok('a name that is missing brings the field back', (await has()) === 'ename' && (await p.isVisible('#ename-e')));
+  await p.context().close();
+};
+
+/* The calendar has room, no text in it can be chosen, and the list is only there with something in it. */
+const calm = async () => {
+  for (const [w, h] of [
+    [390, 664],
+    [360, 740],
+    [320, 568],
+  ]) {
+    const p = await mk(w, h);
+    const r = await p.evaluate(() => {
+      const nums = [...document.querySelectorAll('.tiny')].map(t =>
+        [...t.querySelectorAll('.days .num')].map(n => {
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          return range.getBoundingClientRect();
+        }),
+      );
+      let gap = 99;
+      for (const list of nums)
+        list.forEach((a, i) => {
+          const b = list[i + 1];
+          if (b && Math.abs(a.top - b.top) < 2) gap = Math.min(gap, b.left - a.right);
+        });
+      return {
+        gap,
+        columns: new Set([...document.querySelectorAll('.tiny')].map(t => Math.round(t.getBoundingClientRect().left))).size,
+        size: parseFloat(getComputedStyle(document.querySelector('.days .num')).fontSize),
+        wide: document.documentElement.scrollWidth <= innerWidth,
+        choose: ['.days .num', '.mname', '#datelist li', '.brand']
+          .map(q => getComputedStyle(document.querySelector(q)).webkitUserSelect)
+          .join(),
+      };
+    });
+    ok(
+      `${w}px: two months in a row, and room between the numbers`,
+      r.columns === 2 && r.gap >= (w < 360 ? 2 : 5) && r.size >= 12 && r.wide,
+      JSON.stringify(r),
+    );
+    ok(`${w}px: no text of the calendar can be chosen`, /^(none,?)+$/.test(r.choose), r.choose);
+    await p.context().close();
+  }
+  const e = await mk(390, 664, { events: [], login: false, more: {} });
+  await e.evaluate(() => localStorage.setItem('moment-seen', '{"begin":true}'));
+  await e.reload();
+  ok(
+    'without events there is no list and no empty card',
+    (await e.isHidden('#side')) && (await e.isHidden('#nodates')) && (await e.isVisible('#add')),
+  );
+  await e.tap('#add');
+  await e.fill('#ename', 'Pertama');
+  await e.tap('#savenote');
+  await e.waitForSelector('#datelist li');
+  ok('the list comes with the first event', await e.isVisible('#side'));
+  await e.context().close();
+};
+
 const small = async () => {
   const p = await mk(320, 568);
   await p.tap('#share');
@@ -295,5 +374,5 @@ const small = async () => {
   await p.context().close();
 };
 
-await Promise.all([add, pull, month, search, side, keyboard, small].map(f => f().catch(e => ok(f.name, false, e.message))));
+await Promise.all([add, pull, month, search, side, keyboard, typing, calm, small].map(f => f().catch(e => ok(f.name, false, e.message))));
 await finish();

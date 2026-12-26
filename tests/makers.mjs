@@ -354,9 +354,9 @@ const exporting = async () => {
   const { open, w } = await mk();
   const v = await open('#lihat=' + LOOK);
   await v.keyboard.press('e');
-  await v.click('[data-format=mini]');
   ok('export asks to log in', (await v.innerText('#sharetitle')) === 'Login' && /export/.test(await body(v)));
-  const [file] = await Promise.all([v.waitForEvent('download', { timeout: 20000 }), logIn(v, 'sari@contoh.id', 'Sari')]);
+  await logIn(v, 'sari@contoh.id', 'Sari');
+  const [file] = await Promise.all([v.waitForEvent('download', { timeout: 20000 }), v.click('[data-format=mini]')]);
   ok('and then runs, without sending a request', /\.pdf$/.test(file.suggestedFilename()) && !(await rani(w)).asks.length);
 };
 

@@ -45,6 +45,8 @@ async function round(name) {
 ok('starts in Indonesian', (await p.getAttribute('html', 'lang')) === 'id' && (await p.innerText('#printout')) === 'Export');
 await round('empty year');
 await addFour(p);
+/* The sheet empties itself just after it closed. */
+await p.waitForFunction(() => !document.querySelector('#notetitle').textContent);
 await round('year with examples');
 await openMonth(p, 2);
 await round('a month');

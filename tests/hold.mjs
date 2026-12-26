@@ -31,7 +31,7 @@ async function mouse() {
   await p.click('#deletenote');
   ok(
     'a short press deletes nothing and explains',
-    /^Tahan, [12] detik lagi$/.test(await words(p)) && (await count(p)) === 2 && !(await p.isVisible('#ask')),
+    (await words(p)) === 'Tahan selama 2 detik' && (await count(p)) === 2 && !(await p.isVisible('#ask')),
   );
   await p.waitForTimeout(1300);
   ok('and then says again what it does', (await words(p)) === 'Hapus acara');
@@ -59,7 +59,7 @@ async function mouse() {
   await p.waitForTimeout(1000);
   const half = await full(p),
     text = await words(p);
-  ok('the fill follows the time', half > 35 && half < 75 && /^Tahan, [12] detik lagi$/.test(text), `${half} ${text}`);
+  ok('the fill follows the time', half > 35 && half < 75 && text === 'Tahan selama 2 detik', `${half} ${text}`);
   await checkAxe(p, 'axe while holding');
   await p.mouse.move(5, 5);
   await p.waitForTimeout(400);
@@ -113,7 +113,11 @@ async function assistive() {
   const early = await full(p);
   await p.waitForTimeout(900);
   const later = await full(p);
-  ok('less motion: the fill goes in two steps', early === 0 && later > 45 && later < 55, `${early} ${later}`);
+  ok(
+    'less motion: the fill runs as evenly, never in steps',
+    early > 8 && early < 45 && later > early + 25 && later < 95,
+    `${early} ${later}`,
+  );
   await p.mouse.up();
   await p.evaluate(() => document.querySelector('#deletenote').click());
   ok('a press without holding, as from a screen reader, asks first', (await p.isVisible('#ask')) && (await count(p)) === 2);
@@ -121,5 +125,42 @@ async function assistive() {
   ok('and yes deletes it', (await count(p)) === 1);
 }
 
-await Promise.all([mouse(), keyboard(), assistive()]);
+/* A finger, with less motion: no jump in the fill, and the sheet leaves instead of being gone at once. */
+async function smooth() {
+  for (const reducedMotion of ['reduce', 'no-preference']) {
+    const p = await open({ viewport: { width: 390, height: 664 }, reducedMotion });
+    await p.evaluate(() => {
+      const full = document.querySelector('#deletenote .full'),
+        note = document.querySelector('#note'),
+        seen = (window.seen = { fill: [], leaving: 0, texts: new Set() });
+      const look = () => {
+        if (!note.open) return void (seen.end = true);
+        const now = 100 - parseFloat(getComputedStyle(full).clipPath.split(' ')[1] || 0);
+        seen.fill.push([performance.now(), now]);
+        if (now > 0) seen.texts.add(document.querySelector('#deletenote .holdtext').innerText);
+        const s = getComputedStyle(note);
+        if (+s.opacity < 1 || s.transform !== 'none') seen.leaving++;
+        requestAnimationFrame(look);
+      };
+      look();
+    });
+    await p.hover('#deletenote');
+    await p.mouse.down();
+    await p.waitForFunction(() => window.seen.end);
+    await p.mouse.up();
+    const r = await p.evaluate(() => {
+      const f = seen.fill.filter(x => x[1] > 0);
+      /* How far the fill is from where the time says it should be, so a busy computer that skips a frame does not count. */
+      const [t0, v0] = f[0],
+        off = f.filter(x => x[1] < 100).map(([t, v]) => Math.abs(v - v0 - (t - t0) / 20));
+      return { off: Math.max(...off), full: f.filter(x => x[1] === 100).length, leaving: seen.leaving, texts: [...seen.texts] };
+    });
+    ok(`${reducedMotion}: the fill is always where the time is`, r.off < 6, JSON.stringify(r));
+    ok(`${reducedMotion}: it stays full while the sheet leaves`, r.full > 2 && r.leaving > 2, JSON.stringify(r));
+    ok(`${reducedMotion}: the words do not change on the way`, r.texts.join() === 'Tahan selama 2 detik', r.texts.join());
+    ok(`${reducedMotion}: and one event is gone`, (await count(p)) === 1 && !(await p.isVisible('#ask')) && (await p.isHidden('#note')));
+  }
+}
+
+await Promise.all([mouse(), keyboard(), assistive(), smooth()]);
 await finish();

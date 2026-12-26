@@ -164,7 +164,7 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 | `first.mjs` | Kunjungan pertama: panduan tiga langkah, satu per satu, melewati langkah, dan hilangnya setelah selesai atau ditutup |
 | `depth.mjs` | Kontras teks diukur dari piksel asli, dengan cahaya dan bayangan menyala, gelap dan terang; tombol yang ditekan masuk ke dalam |
 | `toast.mjs` | Pesan status setiap tindakan, acara di lembar tanggal, dan letak pesan dan tombol Tambah acara di berbagai lebar layar |
-| `hold.mjs` | Hapus acara dengan menahan tombol 2 detik: mouse, keyboard, pembaca layar, dan gerak dikurangi |
+| `hold.mjs` | Hapus acara dengan menahan tombol 2 detik: mouse, keyboard, pembaca layar, serta isian yang rata dan lembar yang turun, juga dengan gerak dikurangi |
 | `refresh.mjs` | Klik logo: kilau, skeleton, data dibaca ulang, dan tidak ada yang hilang |
 | `share.mjs` | Login yang dibatalkan dan ditolak, link lihat yang mengikuti kalender, link yang mati, export setelah login, akun, dua perangkat dan dua orang di satu browser, dua bahasa, dan lebar 320 sampai 700px |
 | `guest.mjs` | Kalender yang sama untuk pemilik, teman, dan pemegang link, foto di ketiganya, kalender sendiri, undangan lihat dan edit untuk satu akun Google, minta akses edit, bahasa di kepala halaman, dan lebar 320 sampai 900px |
@@ -177,7 +177,7 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 | `server.mjs` | Server lokal: siapa yang boleh menulis, alur ke aplikasi kalender dengan tiruan, dan pembuatan aplikasi kecilnya |
 | `rights.mjs` | Server akun tanpa halaman: setiap hal yang tidak boleh dilakukan pemegang link, teman, akun lain, dan situs lain, juga data yang tidak boleh terlihat |
 | `flows.mjs` | Alur yang saling bertemu: dua tab, tombol Kembali saat jendela terbuka, lembar Export yang ditutup saat masih bekerja, ganti pengguna, dan data tersimpan yang rusak |
-| `phone.mjs` | Semua alur dengan sentuhan: menambah, mengubah, menghapus, foto, cari, lembar yang ditarik turun, geser bulan, keyboard layar, ponsel mendatar, dan ponsel 320px |
+| `phone.mjs` | Semua alur dengan sentuhan: menambah, mengubah, menghapus, foto, cari, lembar yang ditarik turun, geser bulan, keyboard layar yang membuka dan menutup, jarak antarangka kalender, ponsel mendatar, dan ponsel 320px |
 
 Tangkapan layar tersimpan di `test-output/`, yang tidak ikut ke Git.
 

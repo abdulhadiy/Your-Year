@@ -40,8 +40,8 @@ Sejak permintaan 24 Desember 2026 semua komponen meniru material iOS 26. Isi ada
 | Urutan kepala halaman: cari, Export, Share, teman yang aktif, akun | Pemilik produk memintanya. Export dan Share setara, masing-masing dengan ikon dan kata. Di bawah 960px tinggal ikonnya, dan namanya tetap dibacakan. |
 | Export terbagi menjadi Digital lalu Fisik | Pemilik produk memintanya. Keduanya dipakai untuk hal yang berbeda, dan kalender di perangkat ada paling atas. |
 | Hasil Export muncul sebagai pop-up dengan tombol buka dan Mengerti | Pemilik produk memintanya, menggantikan teks di bawah pilihan. Pop-up menunggu sampai dijawab, jadi peringatan foto kecil tidak terlewat. Kemajuan dan kegagalan tetap tertulis di lembarnya. |
-| Google Calendar menjadi pilihan sendiri di Digital | Pemilik produk memilihnya. Tujuannya akun Google, bukan perangkat, jadi sama di semua sistem. Login yoryer dilewati, karena jendela Google sudah menanyakan akunnya dan dua login berturut-turut membingungkan. Tidak ditampilkan selama Client ID belum ada, supaya tidak ada pilihan yang gagal. |
-| Export meminta login setelah formatnya dipilih | Pemilik produk memintanya. Orang melihat dulu apa yang akan didapat, dan setelah login pilihannya langsung berjalan tanpa diulang. |
+| Google Calendar menjadi pilihan sendiri di Digital | Pemilik produk memilihnya. Tujuannya akun Google, bukan perangkat, jadi sama di semua sistem. Login yoryer sudah dilakukan sebelum pilihannya terbuka; jendela Google hanya meminta izin kalendernya. Tidak ditampilkan selama Client ID belum ada, supaya tidak ada pilihan yang gagal. |
+| Export meminta login dulu, baru menampilkan pilihannya | Pemilik produk memintanya pada 26 Desember 2026, menggantikan login setelah format dipilih. Setelah login pilihannya langsung terbuka. Sama di ponsel dan desktop. |
 | Akun dan bahasa di satu tombol bulat di ujung kanan | Pemilik produk memintanya. Isinya inisial setelah login dan ikon orang sebelum login, jadi bahasa selalu bisa diganti tanpa akun. Sebelum login tombol ini langsung membuka lembar Login, tanpa lembar Akun di antaranya (permintaan pemilik produk). Halaman lihat dan undangan tanpa login tidak punya akun, jadi di sana pilihan EN dan ID berdiri langsung di kepala halaman. Bahasa tidak punya pintasan. |
 | Teman yang sedang mengubah berupa inisial di samping akun | Pemilik produk memintanya. Paling banyak tiga lingkaran, lalu +N. Di ponsel berupa angka di tombol akun, dan namanya ada di dalam akun. |
 | Pencarian berupa tombol berbentuk kolom di tengah kepala halaman, dengan tanda `/` | Pemilik produk memintanya. Lembarnya terbuka tepat di atas kolom itu, dengan tinggi dan garis tengah yang sama. Di bawah 760px kolomnya menjadi ikon, karena tidak muat di tengah. |
@@ -93,6 +93,10 @@ Sejak permintaan 24 Desember 2026 semua komponen meniru material iOS 26. Isi ada
 | Tanggal dipilih di kalender kecil di dalam lembar | Sama dengan Kalender di iPhone, dan tampilannya tidak bergantung pada browser. |
 | Semua foto bulan itu, kecil, di samping namanya | Terlihat bulan mana yang punya foto dan berapa, tanpa ikon tambahan. |
 | Di ponsel, setiap bulan kecil adalah satu tombol | Tanggalnya terlalu kecil untuk disentuh. Tanggal ditandai setelah bulannya dibuka. |
+| Di ponsel, dua bulan sebaris langsung di atas halaman, tanpa kartu | Pemilik produk meminta kalender yang lebih bersih dan lega. Dengan tiga kolom angkanya hanya 10px dan saling menempel. Sekarang 12px dengan jarak di antaranya. Akibatnya setahun perlu digulir. |
+| Di ponsel, daftar acara baru ada setelah berisi | Pemilik produk memintanya. Kartu kosong di bawah kalender hanya menambah gulungan. |
+| Di layar sentuh, papan ketik muncul saat kolomnya diketuk dan menutup saat bagian lain diketuk | Pemilik produk memintanya. Papan ketik yang langsung terbuka menutupi isi tanggalnya. |
+| Isian tombol tahan selalu berjalan rata, juga dengan Kurangi Gerakan | Gerakannya menunjukkan sisa waktu. Dibuat dua langkah, isiannya terlihat macet. Setelah penuh, lembarnya turun, atau memudar dengan Kurangi Gerakan. |
 | Font sistem, jadi San Francisco di perangkat Apple | Sama dengan iOS dan tidak perlu diunduh. Judul 700, nama bagian 600. |
 | Nama acara satu baris di dalam tanggal, dan yang tidak muat dihitung di baris terakhir | Tinggi baris tetap supaya kalender muat satu layar. Nama lengkapnya muncul saat tanggalnya disorot atau diklik. |
 
@@ -112,7 +116,7 @@ Diperiksa pada 24 Desember 2026 dari panduan Apple dan gambar layar di Mobbin. A
 
 | Perilaku Apple | Di yoryer 27 |
 |---|---|
-| iPhone menampilkan [12 bulan kecil dalam 3 kolom](https://mobbin.com/screens/55a61658-8003-4a0f-9595-3ecd393a3dca), tanpa nama hari | Sama di ponsel. Di bawah 375px jadi 2 kolom supaya angkanya terbaca. |
+| iPhone menampilkan [12 bulan kecil dalam 3 kolom](https://mobbin.com/screens/55a61658-8003-4a0f-9595-3ecd393a3dca), tanpa nama hari | 2 kolom di ponsel supaya angkanya terbaca dan tidak menempel. |
 | Tampilan bulan di iPhone punya [tombol kembali bertulisan tahunnya](https://mobbin.com/screens/4880f84d-5442-4b56-bd34-7a3a609dcdad) | Ikon panah di sebelah judul bulan, tanpa tulisan tahun, atas permintaan pemilik produk. |
 | Di Mac, [klik dua kali nama bulan](https://support.apple.com/en-sg/guide/calendar/icl1010/mac) di tampilan tahun membuka bulannya | Sekali klik, karena di halaman web klik ganda jarang dicoba orang |
 | Di Mac, [klik dua kali sebuah hari](https://support.apple.com/guide/calendar/add-modify-or-delete-events-icalwr13-events/mac) di tampilan bulan membuat acara | Sekali klik membuka lembar acara untuk tanggal itu |

@@ -382,6 +382,12 @@ for (const [w, h] of [
       m => [`[data-photo="${m}"] svg`, '#yearbox img'].map(s => document.querySelector(s)?.getBoundingClientRect().height),
       m,
     );
+    /* On a phone it stands at the end of the row, over the last day of the week. */
+    const end = await y.evaluate(m => {
+      const right = q => document.querySelector(q).getBoundingClientRect().right;
+      return right(`[data-month="${m}"]`) - right(`[data-photo="${m}"] svg`);
+    }, m);
+    if (w < 600) return gap > 9 && end >= 0 && end <= 4 && a <= 22 ? '' : `${m}: ${gap} ${end} ${a}`;
     return gap >= 1 && gap <= 9 && (!b || a === b) ? '' : `${m}: ${gap} ${a} ${b}`;
   };
   const minis = m => y.locator(`[data-month="${m}"] img`).count();
@@ -395,7 +401,7 @@ for (const [w, h] of [
   const near = [await behind(4), await behind(8)];
   await add(4, [big, tall]);
   near.push(await behind(4));
-  ok(`${at}: the empty place is as large as a photo and right behind the name or the last one`, !near.join(''), near.join(' | '));
+  ok(`${at}: the empty place is behind the name or the last photo, on a phone at the end of the row`, !near.join(''), near.join(' | '));
   ok(
     `${at}: photos land in that month, the year stays`,
     (await minis(4)) === 2 && (await y.locator('#yearbox img').count()) === 2 && (await y.isVisible('#yearbox')),

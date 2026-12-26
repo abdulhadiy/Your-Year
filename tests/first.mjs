@@ -124,10 +124,10 @@ ok('and so can the last step', (await s.isHidden('#guide')) && (await s.evaluate
 
 const x = await mk(375, 812);
 await x.click('#guideno');
-ok('the guide can be hidden', (await x.isHidden('#guide')) && (await x.isVisible('#nodates')));
+ok('the guide can be hidden', (await x.isHidden('#guide')) && (await x.isHidden('#side')));
 ok('focus goes on', await x.evaluate(() => document.activeElement.id === 'add'));
 await x.reload();
-ok('and stays hidden', (await x.isHidden('#guide')) && (await x.isVisible('#nodates')));
+ok('and stays hidden', (await x.isHidden('#guide')) && (await x.isHidden('#side')));
 
 const q = await mk(1280, 720, { events: [{ name: 'Lama', date: '2027-03-04' }] });
 ok('no guide for whoever already has events', await q.isHidden('#guide'));

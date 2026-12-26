@@ -124,7 +124,7 @@ const owner = async () => {
   await checkAxe(v, 'axe view page');
   await v.click('#closeshare');
   await v.keyboard.press('e');
-  await v.waitForSelector('#print[open]');
+  await v.waitForSelector('#sharesheet[open] #google');
   await v.keyboard.press('Escape');
   await v.keyboard.press('s');
   ok('the shortcuts work there too', await v.isVisible('#sharesheet[open] [data-step=open]'));
@@ -188,25 +188,25 @@ const accountTest = async () => {
   await p.click('#share');
   ok('logging in to share has no language row', !(await p.locator('#sharebody [data-lang]').count()));
   await p.keyboard.press('Escape');
-  await p.click('#printout');
-  await p.waitForSelector('[data-format=device]');
   ok(
     'nobody is logged in: a person instead of initials',
     (await p.getAttribute('#me', 'aria-label')) === 'Akun dan bahasa' && !(await p.innerText('#me')),
   );
-  await p.click('[data-format=mini]');
+  await p.click('#printout');
   ok(
-    'a choice in export asks to log in first',
-    (await title(p)) === 'Login' && /export langsung berjalan/.test(await p.innerText('#sharebody')),
+    'export asks to log in first',
+    (await title(p)) === 'Login' && /pilihan export langsung terbuka/.test(await p.innerText('#sharebody')),
   );
   ok('and only then', (await p.isHidden('#print')) && !(await session(p)));
   await checkAxe(p, 'axe login for export');
-  await p.click('#shareback');
+  await p.click('#closeshare');
+  ok('closing it leaves everything as it was', (await p.isHidden('#print')) && (await p.isHidden('#sharesheet')));
+  await p.click('#printout');
+  await logIn(p, 'rani@contoh.id', 'Rani Puspa');
   await p.waitForSelector('[data-format=device]');
-  ok('back leads to the choices', await p.isHidden('#sharesheet'));
-  await p.click('[data-format=device]');
-  const [file] = await Promise.all([p.waitForEvent('download'), logIn(p, 'rani@contoh.id', 'Rani Puspa')]);
-  ok('after logging in the choice runs by itself', /\.ics$/.test(file.suggestedFilename()) && (await session(p)) === 'rani@contoh.id');
+  ok('after logging in the choices open by themselves', (await p.isHidden('#sharesheet')) && (await session(p)) === 'rani@contoh.id');
+  const [file] = await Promise.all([p.waitForEvent('download'), p.click('[data-format=device]')]);
+  ok('and a choice runs at once', /\.ics$/.test(file.suggestedFilename()));
   ok('and its result is there', (await p.isVisible('#done')) && /diunduh/.test(await p.innerText('#donetitle')));
   await p.click('#donesave');
   const [pdf] = await Promise.all([p.waitForEvent('download'), p.click('[data-format=mini]')]);

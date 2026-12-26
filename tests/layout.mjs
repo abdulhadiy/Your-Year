@@ -211,8 +211,9 @@ async function phone() {
   const p = await mk(375, 812, { hasTouch: true, isMobile: true }, () => (localStorage['moment-seen'] ??= '{"begin":true}'));
   const box = await p.locator('#yearbox').boundingBox();
   ok(
-    'the whole year fits one screen, each month one button and one for photos',
-    box.y + box.height < 812 - 72 &&
+    'two months in a row, each month one button and one for photos',
+    box.width === 343 &&
+      box.height < 1400 &&
       (await p.locator('#yearbox button.month').count()) === 12 &&
       (await p.locator('#yearbox button').count()) === 24 &&
       (await p.locator('#yearbox [data-date]').count()) === 0,

@@ -60,7 +60,7 @@ async function messages() {
   await p.click('#photodelete');
   ok(
     'one press on Hapus foto only asks to hold',
-    (await p.locator('.more').count()) === 2 && /^Tahan, [12] detik lagi$/.test(await p.innerText('#photodelete .holdtext')),
+    (await p.locator('.more').count()) === 2 && (await p.innerText('#photodelete .holdtext')) === 'Tahan selama 2 detik',
   );
   await p.waitForTimeout(1300);
   ok('let go early, the button for a photo says Hapus foto again', (await p.innerText('#photodelete .holdtext')) === 'Hapus foto');

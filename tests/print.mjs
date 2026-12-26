@@ -472,14 +472,13 @@ async function google() {
     return { note, done };
   };
   ok('nothing is sent before the sheet opens', !outside.length, outside.join());
-  answer = 'no';
   await p.click('#printout');
-  await p.click('[data-format=google]');
-  await p.waitForFunction(
-    () => document.querySelector('#printnote').textContent.includes('dibatalkan') || document.querySelector('#sharesheet').open,
+  ok(
+    'logging in comes before the choices, also for Google Calendar',
+    (await p.isVisible('#sharesheet')) && (await p.isHidden('#print')) && !calls.length,
   );
-  ok('Google asks who it is itself: no login of ours first', (await p.isHidden('#sharesheet')) && !calls.length);
-  await p.click('#closeprint');
+  await p.click('#closeshare');
+  answer = 'no';
   let r = await stick();
   ok('permission refused: nothing added', r.note.startsWith('Izin Google dibatalkan') && !r.done && !calls.length, r.note);
   answer = 'unticked';
