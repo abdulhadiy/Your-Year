@@ -2270,7 +2270,7 @@ $('photofile').onchange = async () => {
   if (added.length) { const guide = view === 'month' && key === photoKey() ? startCoach(first) : ''; const text = msg('photosAdded',added.length,MONTHS[m]); showToast(text); say([text,guide].filter(Boolean).join(' ')); await keepPhotos(key); }
 };
 function removePhoto(key,i) {
-  endCoach(); const [gone] = photos[key].splice(i,1); URL.revokeObjectURL(gone.url);
+  endCoach(); const [gone] = photos[key].splice(i,1); if (!guest) binned([...binnedIds(),gone.id]); URL.revokeObjectURL(gone.url);
   photoErrors = []; showMonth(); toast(T('Foto dihapus.'),'bin'); focusPhoto(Math.min(i,photos[key].length-1));
   keepPhotos(key);
 }
@@ -2861,7 +2861,11 @@ async function arrived(goal) {
 /* The own calendar is kept in this browser, so it also works offline and without an account. moment-synced is what browser and account last synced on:
    what differs from it here was changed here, and what differs from it on the server was changed elsewhere. */
 const synced = () => { const x = read('localStorage','moment-synced'); return {mail:x.mail ?? null, events:Array.isArray(x.events) ? x.events : [], photos:x.photos ?? {}}; };
-const agree = more => write('localStorage','moment-synced',{...synced(),...more}), forget = () => { take({}); write('localStorage','moment-synced',{}); };
+const agree = more => write('localStorage','moment-synced',{...synced(),...more}), forget = () => { take({}); write('localStorage','moment-synced',{}); binned([]); };
+/* A photo leaves the account only when somebody here pressed Delete. Those photos are written down until the account knows; a photo that is
+   missing for any other reason, such as a browser that cleaned up its storage, is fetched from the account again. */
+const binnedIds = () => { const {ids} = read('localStorage','moment-binned'); return Array.isArray(ids) ? ids : []; }, binned = ids => write('localStorage','moment-binned',{ids});
+const agreedPhotos = (k, was = synced()) => { const known = new Set([...listOf(k).map(p => p.id),...binnedIds()]); return (was.photos[k] ?? []).filter(p => known.has(p.id)); };
 const without = (list, others) => { const there = new Set(others.map(keyOf)); return list.filter(e => !there.has(keyOf(e))); };
 /* Takes over what the server has, with what was changed here since base on top. */
 function settle(base = synced().events) {
@@ -2872,7 +2876,7 @@ function settle(base = synced().events) {
   $('nosave').hidden = write('localStorage','moment-design',state);
 }
 /* The calendar belongs to the account, not to the browser. So it leaves together with the account, once nothing is only here. */
-const allThere = was => !!was.mail && !without(state.events,was.events).length && !without(was.events,state.events).length && PHOTO_KEYS.every(k => shapeOf(listOf(k)) === JSON.stringify(was.photos[k] ?? []));
+const allThere = was => !!was.mail && !without(state.events,was.events).length && !without(was.events,state.events).length && PHOTO_KEYS.every(k => shapeOf(listOf(k)) === JSON.stringify(agreedPhotos(k,was)));
 function dropHere() { state.events = []; for (const k of PHOTO_KEYS) if (listOf(k).length) { delete photos[k]; storePhotos(k); } }
 function clearHere() { forget(); dropHere(); save(); }
 /* The login ended somewhere else, or after 90 days. What is only here waits for the next login. */
@@ -2939,7 +2943,7 @@ function syncPhotos() {
     do {
       matchMore = false;
       for (const k of PHOTO_KEYS) {
-        const base = synced().photos[k] ?? [], mine = shapeOf(listOf(k)); if (!account()) return false;
+        const base = agreedPhotos(k), mine = shapeOf(listOf(k)); if (!account()) return false;
         if (mine !== JSON.stringify(base)) { await storePhotos(k); if (await sendPhotos(k,base.map(p => p.id))) return false; if (shapeOf(listOf(k)) !== mine) { matchMore = true; } }
         const theirs = account()?.photos[k] ?? [], now = shapeOf(theirs);
         if (now !== shapeOf(listOf(k)) && !matchMore) {
@@ -2951,6 +2955,7 @@ function syncPhotos() {
         if (!matchMore) agree({photos:{...synced().photos,[k]:JSON.parse(now)}});
       }
     } while (matchMore);
+    const left = new Set(Object.values(synced().photos).flatMap(l => l.map(p => p.id))); binned(binnedIds().filter(id => left.has(id)));
     return true;
   })().finally(() => { matching = null; });
 }
@@ -3402,6 +3407,8 @@ async function refresh(to) {
 }
 $('home').onclick = () => refresh();
 
+/* The same for events: a calendar that is gone from this browser is not one that was emptied. */
+if (!guest && synced().mail && !Array.isArray(read('localStorage','moment-design').events)) agree({events:[]});
 save(); show(false); if (guest?.arrived) setTimeout(() => toast(msg('isIn',guest.owner))); else if (!guest) pull(true).then(got => { if (got) hear(); });
 const readPhotos = () => guest ? Promise.all(Object.entries(guest.link && !guest.out && sharedAccount(mirror)?.photos || {}).map(async ([k,list]) => [k,await getPhotos(list)])).then(Object.fromEntries) : photoStore('readonly', st => { const all = {}; for (const k of PHOTO_KEYS) st.get(k).onsuccess = e => { if (e.target.result) all[k] = e.target.result; }; return {result:all}; })
   /* Copied to memory: Safari drops a stored photo's data once its entry is overwritten, so the month could not be saved again. */

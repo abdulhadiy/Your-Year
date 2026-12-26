@@ -543,6 +543,83 @@ const devices = async () => {
 };
 
 /* What is seldom needed, and reporting a bug from there. */
+/* A browser that lost its copy gets it back from the account. Only pressing Delete takes something out of the account. */
+const lost = async () => {
+  const { c, open, w } = await mk();
+  const p = await open(),
+    there = async () => (await w.accounts())['rani@contoh.id'],
+    count = async () => (await there()).photos[1]?.length ?? 0,
+    seen = n => p.waitForFunction(n => document.querySelectorAll('#stage .photos img').length === n, n),
+    forget = ids =>
+      p.evaluate(
+        ids =>
+          new Promise(done => {
+            const q = indexedDB.open('moment', 1);
+            q.onsuccess = () => {
+              const t = q.result.transaction('photos', 'readwrite'),
+                st = t.objectStore('photos');
+              if (ids)
+                st.get('1').onsuccess = e =>
+                  st.put(
+                    e.target.result.filter((_, i) => !ids.includes(i)),
+                    '1',
+                  );
+              else st.clear();
+              t.oncomplete = () => (q.result.close(), done());
+            };
+          }),
+        ids,
+      );
+  await p.click('#me');
+  await logIn(p);
+  await p.waitForSelector('#sharesheet', { state: 'hidden' });
+  await p.click('#yearbox [data-month="1"]');
+  const file = Buffer.from(
+    await p.evaluate(() => {
+      const k = Object.assign(document.createElement('canvas'), { width: 300, height: 200 });
+      k.getContext('2d').fillRect(0, 0, 300, 200);
+      return k.toDataURL('image/jpeg').split(',')[1];
+    }),
+    'base64',
+  );
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.click('#photoempty')]);
+  await chooser.setFiles(['a.jpg', 'b.jpg'].map(name => ({ name, mimeType: 'image/jpeg', buffer: file })));
+  ok('two photos are in the account', await soon(async () => (await count()) === 2));
+  await p.waitForTimeout(500);
+  for (const [name, ids] of [
+    ['all photos', null],
+    ['one of two photos', [0]],
+  ]) {
+    await forget(ids);
+    await p.reload();
+    await seen(2);
+    await p.waitForTimeout(800);
+    ok(`${name} lost by the browser: back from the account, where nothing is deleted`, (await count()) === 2, await count());
+  }
+  await p.evaluate(() => localStorage.removeItem('moment-design'));
+  await p.reload();
+  ok('events lost by the browser come back too', await soon(async () => (await design(p)).events.length === 3));
+  await p.waitForTimeout(500);
+  ok('and stay in the account', (await there()).events.length === 3);
+
+  /* Deleted without internet, then closed: that is still a deletion. */
+  await p.route('**/api/do*', r => r.abort());
+  await p.click('#stage .more');
+  await p.hover('#photodelete');
+  await p.mouse.down();
+  await p.waitForTimeout(2150);
+  await p.mouse.up();
+  await seen(1);
+  await p.waitForTimeout(400);
+  ok('not in the account yet', (await count()) === 2);
+  await p.unroute('**/api/do*');
+  await p.reload();
+  ok('a photo deleted offline leaves the account later', await soon(async () => (await count()) === 1), await count());
+  await p.waitForTimeout(500);
+  ok('and stays away', (await p.locator('#stage .photos img').count()) === 1 && (await count()) === 1);
+  await c.close();
+};
+
 const rest = async () => {
   const w = newWorld({ post: true }),
     { c, open } = await mk({ w });
@@ -632,9 +709,13 @@ const rest = async () => {
 
 /* Apart from each other, so they can run at the same time. */
 await Promise.all(
-  [owner(), accountTest(), small(), words(), devices(), rest()].map((x, i) =>
+  [owner(), accountTest(), small(), words(), devices(), rest(), lost()].map((x, i) =>
     x.catch(e =>
-      ok(['owner', 'account', 'small', 'words', 'devices', 'rest'][i] + ' ran to the end', false, (e.stack ?? e.message).slice(0, 1500)),
+      ok(
+        ['owner', 'account', 'small', 'words', 'devices', 'rest', 'lost'][i] + ' ran to the end',
+        false,
+        (e.stack ?? e.message).slice(0, 1500),
+      ),
     ),
   ),
 );

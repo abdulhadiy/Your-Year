@@ -170,7 +170,7 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 | `toast.mjs` | Pesan status setiap tindakan, acara di lembar tanggal, dan letak pesan dan tombol Tambah acara di berbagai lebar layar |
 | `hold.mjs` | Hapus acara dengan menahan tombol 2 detik: mouse, keyboard, pembaca layar, serta isian yang rata dan lembar yang turun, juga dengan gerak dikurangi |
 | `refresh.mjs` | Klik logo: kilau, skeleton, data dibaca ulang, dan tidak ada yang hilang |
-| `share.mjs` | Login yang dibatalkan dan ditolak, undangan lihat yang mengikuti kalender, undangan yang dimatikan, export setelah login, akun, dua perangkat dan dua orang di satu browser, dua bahasa, dan lebar 320 sampai 700px |
+| `share.mjs` | Login yang dibatalkan dan ditolak, undangan lihat yang mengikuti kalender, undangan yang dimatikan, export setelah login, akun, dua perangkat dan dua orang di satu browser, foto dan acara yang hilang dari browser lalu kembali dari akun, dua bahasa, dan lebar 320 sampai 700px |
 | `guest.mjs` | Kalender yang sama untuk pemilik, teman yang mengedit, dan teman yang hanya melihat, foto di ketiganya, kalender sendiri, undangan lihat dan edit untuk satu akun Google, minta akses edit, bahasa di kepala halaman, dan lebar 320 sampai 900px |
 | `search.mjs` | Pencarian: pintasan, hasil menurut nama, teman, bulan, dan tanggal, pilihan dengan keyboard, tanpa hasil, dan lebar 320 sampai 960px |
 | `together.mjs` | Edit bareng: undangan untuk satu email, perubahan dari dua sisi, catatan perubahan, siapa yang sedang mengubah, mengeluarkan dan meninggalkan, dua bahasa, dan lebar 320 sampai 700px |
