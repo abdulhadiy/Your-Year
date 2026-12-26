@@ -266,9 +266,18 @@ export const loggedIn = p =>
     for (let i = 0; i < 200 && had('moment-synced').mail !== mail; i++) await new Promise(next => setTimeout(next, 25));
   }, `tes${++people}@contoh.id`);
 
+/* What is seldom needed is closed in the account sheet: the language, the maker, a bug, logging out, deleting. */
+export async function openMore(p) {
+  if ((await p.getAttribute('.etc > button', 'aria-expanded')) === 'false') await p.click('.etc > button');
+  await p.waitForFunction(() => {
+    const e = document.querySelector('#etc');
+    return !e.hidden && !e.getAnimations().length;
+  });
+}
 /* The language is in the sheet behind the button in the corner. */
 export async function setLang(p, to) {
   await p.click('#me');
+  await openMore(p);
   await p.click(`[data-lang=${to}]`);
   await p.waitForFunction(x => document.documentElement.lang === x && !('loading' in document.documentElement.dataset), to);
 }

@@ -109,7 +109,8 @@ Arah visual, token, dan komponen ada di [DESIGN.md](DESIGN.md).
 - Kalender bulanan dengan tanggal pengguna, hari libur, cuti bersama, dan saran libur panjang.
 - Sampai 4 foto di setiap bulan yang selalu disusun otomatis. Bulan tanpa foto menampilkan tempat foto yang bisa diklik. Tombol titik tiga di setiap foto berisi Tambah foto, Jadikan foto pertama, dan Hapus foto. Hapus foto perlu ditahan 2 detik, sama seperti Hapus acara, dan tidak bisa dibatalkan. Foto bisa digeser langsung di kalender (di ponsel, ketuk dulu) atau dengan tombol panah. Saat foto pertama ditambahkan, foto itu bergerak sedikit dan menampilkan petunjuknya. Petunjuk ini hanya muncul sekali. Di tampilan tahun, semua foto sebuah bulan tampil kecil di samping namanya.
 - Hari libur nasional dan cuti bersama 2027, dengan angka tebal. Tanggal pengguna berupa lingkaran penuh, dan libur panjang berlatar abu-abu.
-- Teks awalnya berbahasa Indonesia. Pilihan bahasa di tombol akun mengubah semuanya ke bahasa Inggris, juga file cetak dan acara di kalender.
+- Laporkan bug di bagian Lainnya mengirim tulisan bebas ke email pembuat lewat Resend, paling banyak 5 per akun, 10 tanpa login, dan 20 semuanya dalam sehari.
+- Teks awalnya berbahasa Indonesia. Pilihan bahasa di tombol akun, bagian Lainnya, mengubah semuanya ke bahasa Inggris, juga file cetak dan acara di kalender.
 
 Tanpa login, tanggal dan foto hanya disimpan di browser pengguna. Setelah login, keduanya juga disimpan di akun, dengan foto diperkecil sampai 2000 piksel. `server.mjs` hanya bisa dibuka dari komputer itu sendiri, dan hanya halaman ini yang boleh memintanya menulis ke Kalender. Kalau pengguna memilih Google Calendar, nama dan tanggal acaranya dikirim ke Google, tanpa foto. Penjelasan untuk pengguna ada di `privasi.html`.
 

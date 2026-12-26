@@ -1,5 +1,5 @@
 /* Shortcuts: arrows between months, letters for the main actions, and each action naming its key on hover. */
-import { browser, url, errs, ok, checkAxe, openMonth, addPhotos, loggedIn, finish, out } from './helpers.mjs';
+import { browser, url, errs, ok, checkAxe, openMonth, addPhotos, loggedIn, finish, out, openMore } from './helpers.mjs';
 
 const events = [{ name: 'Kumpul Keluarga', date: '2027-04-21' }];
 const mk = async (width = 1200, height = 850, now) => {
@@ -28,7 +28,7 @@ const focused = p =>
 async function account() {
   const p = await mk();
   await press(p, 'a');
-  ok('a: opens the account, with the language', await p.isVisible('#sharesheet .langrow'));
+  ok('a: opens the account, with the rest closed', (await p.isVisible('.etc > button')) && (await p.isHidden('.langrow')));
   await press(p, 'Escape', 't');
   await p.waitForSelector('#note[open]');
   await p.fill('#ename', '');
@@ -231,6 +231,7 @@ async function hints() {
   ok('search', (await tip('#search')) === 'Cari acara /', await p.innerText('#tip'));
   ok('share', (await tip('#share')) === 'Share kalender S', await p.innerText('#tip'));
   await p.click('#me');
+  await openMore(p);
   ok(
     'the language has no key',
     /Bahasa\s+EN\s+ID/.test(await p.innerText('.langrow')) && (await p.locator('.langrow kbd,.langrow [aria-keyshortcuts]').count()) === 0,

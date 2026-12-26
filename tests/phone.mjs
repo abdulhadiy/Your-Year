@@ -43,6 +43,7 @@ const mk = async (width = 390, height = 664, { hash = '', events = EVENTS, login
   return p;
 };
 const top = (p, id) => p.evaluate(id => document.querySelector(id).getBoundingClientRect().top, id);
+const box = (p, id) => p.evaluate(id => document.querySelector(id).getBoundingClientRect().toJSON(), id);
 const isOpen = (p, id) => p.evaluate(id => document.querySelector(id).open, id);
 const saved = p =>
   p.evaluate(() =>
@@ -263,6 +264,7 @@ const keyboard = async () => {
     ['account', '#me', '#sharebody input', '#sharesheet'],
   ]) {
     await p.tap(button);
+    await p.tap(field);
     await type(364);
     const [sheet, input] = await p.evaluate(s => s.map(x => document.querySelector(x).getBoundingClientRect().toJSON()), [id, field]);
     ok(
@@ -270,6 +272,13 @@ const keyboard = async () => {
       Math.abs(sheet.bottom - 364) < 1 && sheet.top >= 0 && input.bottom < 364,
       JSON.stringify([sheet.top, sheet.bottom, input.bottom]),
     );
+    /* Safari can keep the old size after the keyboard has gone. */
+    await type(596);
+    ok(`${name}: a size that is left behind leaves no gap`, Math.abs((await box(p, id)).bottom - 664) < 1);
+    await type(364);
+    await p.evaluate(() => document.activeElement.blur());
+    await p.waitForTimeout(60);
+    ok(`${name}: nor does a keyboard that went without a word`, Math.abs((await box(p, id)).bottom - 664) < 1);
     await type(664);
     ok(
       `${name}: and comes down with it`,
@@ -360,6 +369,40 @@ const calm = async () => {
   await e.context().close();
 };
 
+/* The logo and the buttons stay at the top, the main button fills its row, and the sheet with its dates is whole. */
+const frame = async () => {
+  for (const [w, h] of [
+    [393, 658],
+    [375, 553],
+    [320, 568],
+  ]) {
+    const p = await mk(w, h, { hash: '#2027-01' });
+    for (const at of ['month', 'year']) {
+      if (at === 'year') await p.tap('#back');
+      await p.waitForTimeout(100);
+      await p.evaluate(() => scrollTo(0, 400));
+      const [bar, add] = [await box(p, '.top'), await box(p, '#add')],
+        left = at === 'month' ? (await box(p, '#next')).right + 8 : 16;
+      ok(`${w}px, ${at}: the header stays at the top`, bar.top === 0 && bar.height === 66 && (await box(p, '#me')).top >= 0);
+      ok(
+        `${w}px, ${at}: the main button takes the rest of its row`,
+        Math.abs(add.left - left) < 1 && Math.abs(add.right - (w - 16)) < 1,
+        JSON.stringify([add.left, left, add.right]),
+      );
+    }
+    await p.tap('#add');
+    if (await p.isHidden('#picker')) await p.tap('#edate');
+    await p.waitForTimeout(100);
+    const [sheet, save] = [await box(p, '#note'), await box(p, '#savenote')];
+    ok(
+      `${w}px: with the dates open the sheet reaches the bottom and its button is whole`,
+      Math.abs(sheet.bottom - h) < 1 && sheet.top >= 0 && save.bottom <= h - 8 && save.top > sheet.top,
+      JSON.stringify([sheet.top, sheet.bottom, save.top, save.bottom]),
+    );
+    await p.context().close();
+  }
+};
+
 const small = async () => {
   const p = await mk(320, 568);
   await p.tap('#share');
@@ -374,5 +417,7 @@ const small = async () => {
   await p.context().close();
 };
 
-await Promise.all([add, pull, month, search, side, keyboard, typing, calm, small].map(f => f().catch(e => ok(f.name, false, e.message))));
+await Promise.all(
+  [add, pull, month, search, side, keyboard, typing, calm, frame, small].map(f => f().catch(e => ok(f.name, false, e.message))),
+);
 await finish();

@@ -1,5 +1,5 @@
 /* Sharing: log in, share a view, export, and the account. Whoever opens a link has a browser of their own. */
-import { addPhotos, newWorld, visit, soon, settled, logIn, url, errs, ok, checkAxe, finish, out } from './helpers.mjs';
+import { addPhotos, newWorld, visit, soon, settled, logIn, url, errs, ok, checkAxe, finish, out, openMore } from './helpers.mjs';
 
 const EVENTS = [
   { name: 'Ulang Tahun Ibu', date: '2027-01-12' },
@@ -44,7 +44,7 @@ const mk = async ({ width = 1280, height = 800, events = EVENTS, w = newWorld(),
 const session = p => p.evaluate(() => JSON.parse(localStorage['moment-account'] || '{}').session?.email);
 const design = p => p.evaluate(() => JSON.parse(localStorage['moment-design'] || '{}'));
 const title = p => p.innerText('#sharetitle');
-const press = (p, text) => p.click(`#sharebody button:text-is("${text}")`);
+const press = (p, text) => p.click(`#sharebody button:text-is("${text}"), #etc button:has(> span:text-is("${text}"))`);
 /* The link for anyone is one of two ways to let others look. */
 const anyone = async p => {
   if (await p.locator('#sharebody :is(button:text-is("Link untuk siapa saja"),button:text-is("Link for anyone"),.row.wide)').count())
@@ -87,6 +87,12 @@ const owner = async () => {
   ok('then the choices are there', (await title(p)) === 'Share' && (await p.locator('[data-step]').count()) === 2);
   await checkAxe(p, 'axe share');
   await p.click('[data-step=look]');
+  ok(
+    'the invitation to look marks what is allowed and what is not',
+    /Bisa melihat\s+Semua acara dan foto\s+Tidak bisa mengubah\s+Teman bisa meminta akses edit/.test(await p.innerText('.facts')) &&
+      (await p.locator('.facts .can').count()) === 2 &&
+      (await p.locator('.facts .not').count()) === 1,
+  );
   await anyone(p);
   ok('the events are in the account', await soon(async () => (await w.accounts())['rani@contoh.id'].events.length === 3));
 
@@ -177,6 +183,7 @@ const accountTest = async () => {
   const { c, open, w } = await mk();
   const p = await open();
   await p.click('#me');
+  await openMore(p);
   ok(
     'the account button leads straight to logging in, with the language',
     (await title(p)) === 'Login' && (await p.isHidden('#shareback')) && (await p.locator('#sharebody [data-lang]').count()) === 2,
@@ -224,6 +231,7 @@ const accountTest = async () => {
   ok('the account is no longer in the share sheet', !(await p.innerText('#sharebody')).includes('rani@contoh.id'));
   await p.keyboard.press('Escape');
   await p.click('#me');
+  await openMore(p);
   await checkAxe(p, 'axe account');
   await p.fill('#myname', 'Rani P');
   await go(p);
@@ -263,6 +271,7 @@ const accountTest = async () => {
   ok('logging in again joins both, without doubles', joined.join() === 'Arisan,Baru,Rahasia,Ulang Tahun Ibu', joined.join());
   await p.keyboard.press('Escape');
   await p.click('#me');
+  await openMore(p);
   ok('nothing about it below the button', !/yang hilang/.test(await p.innerText('#sharebody')));
   await p.hover('#sharebody .hold');
   await p.waitForSelector('#why:popover-open');
@@ -384,6 +393,7 @@ const words = async () => {
   }
   await p.keyboard.press('Escape');
   await p.click('#me');
+  await openMore(p);
   text += await p.innerText('#sharesheet');
   await press(p, 'Log out');
   text += await p.innerText('#sharesheet');
@@ -440,6 +450,7 @@ const devices = async () => {
   await soon(async () => (await w.accounts())['rani@contoh.id'].events.some(e => e.name === 'Sementara itu'));
   ok('without internet the calendar goes on', (await p.innerText('#datelist')).includes('Tanpa internet'));
   await p.click('#me');
+  await openMore(p);
   await press(p, 'Keluar');
   await p.click('.tick >> nth=1');
   await hold(p, 'Keluar dan hapus');
@@ -455,6 +466,7 @@ const devices = async () => {
 
   /* The next person on this computer gets their own calendar, not Rani's. */
   await p.click('#me');
+  await openMore(p);
   await press(p, 'Keluar');
   await p.click('#sharebody .step button:text-is("Keluar")');
   await p.waitForSelector('#sharesheet', { state: 'hidden' });
@@ -472,11 +484,66 @@ const devices = async () => {
   await c.close();
 };
 
+/* What is seldom needed, and reporting a bug from there. */
+const rest = async () => {
+  const w = newWorld({ post: true }),
+    { c, open } = await mk({ w });
+  const p = await open(),
+    head = '.etc > button';
+  await p.click('#share');
+  await logIn(p, 'rani@contoh.id', 'Rani');
+  await p.keyboard.press('Escape');
+  await p.click('#me');
+  ok('the rest of the account is closed at first', (await p.getAttribute(head, 'aria-expanded')) === 'false' && (await p.isHidden('#etc')));
+  await p.focus(head);
+  await p.keyboard.press('Enter');
+  await openMore(p);
+  ok(
+    'opened, in this order',
+    /^Bahasa\s+EN\s+ID\s+Lihat pembuat\s+abdulhadiy\.com[^]*Laporkan bug\s+Keluar\s+Hapus akun/.test(await p.innerText('#etc')),
+    await p.innerText('#etc'),
+  );
+  const maker = await p.locator('#etc a').evaluate(a => [a.href, a.target, a.rel].join());
+  ok('the maker opens in a tab of its own', maker === 'https://abdulhadiy.com/,_blank,noopener', maker);
+  await checkAxe(p, 'axe account, opened');
+  await p.click(head);
+  await p.waitForSelector('#etc', { state: 'hidden' });
+  ok('and closed again', (await p.getAttribute(head, 'aria-expanded')) === 'false');
+  await openMore(p);
+  await press(p, 'Laporkan bug');
+  await go(p);
+  ok('an empty report is not sent', (await p.innerText('#bugtext-e')) === 'Tulis dulu apa yang terjadi.' && !w.mails.length);
+  await checkAxe(p, 'axe report');
+  await p.fill('#bugtext', 'Tombol <b>export</b> diam.\nSaya pakai Safari.');
+  w.fail = true;
+  await go(p);
+  await p.waitForSelector('#sharenote:not([hidden])');
+  ok(
+    'a failure says where to write, and the text stays',
+    /belum terkirim.*abdulhadiy8@gmail\.com/.test(await p.innerText('#sharenote')) && (await p.inputValue('#bugtext')).startsWith('Tombol'),
+  );
+  w.fail = false;
+  await p.click('#shareback');
+  ok('going back finds the rest still open', await p.isVisible('#etc'));
+  await p.click('#etc button:has-text("Laporkan bug")');
+  ok('and the text is kept', (await p.inputValue('#bugtext')).startsWith('Tombol'));
+  await go(p);
+  await p.waitForSelector('#toast:popover-open');
+  const [m] = w.mails;
+  ok('sent, and said so', w.mails.length === 1 && /Laporan terkirim/.test(await p.innerText('#toast')) && (await title(p)) === 'Akun');
+  ok('to the maker, answered to the writer', m.to === 'abdulhadiy8@gmail.com' && m.reply_to === 'rani@contoh.id' && !m.html);
+  ok('with the text and no events', m.text.startsWith('Tombol <b>export</b> diam.\nSaya pakai Safari.') && !/Arisan|Rahasia/.test(m.text));
+  await p.keyboard.press('Escape');
+  await p.click('#me');
+  ok('closed again the next time', await p.isHidden('#etc'));
+  await c.close();
+};
+
 /* Apart from each other, so they can run at the same time. */
 await Promise.all(
-  [owner(), accountTest(), small(), words(), devices()].map((x, i) =>
+  [owner(), accountTest(), small(), words(), devices(), rest()].map((x, i) =>
     x.catch(e =>
-      ok(['owner', 'account', 'small', 'words', 'devices'][i] + ' ran to the end', false, (e.stack ?? e.message).slice(0, 1500)),
+      ok(['owner', 'account', 'small', 'words', 'devices', 'rest'][i] + ' ran to the end', false, (e.stack ?? e.message).slice(0, 1500)),
     ),
   ),
 );

@@ -1,5 +1,19 @@
 /* Switching EN and ID on every screen: nothing untranslated, nothing lost, the same text after switching back. */
-import { browser, url, source, errs, ok, openMonth, openPrint, calendarFile, checkAxe, finish, setLang, addFour } from './helpers.mjs';
+import {
+  browser,
+  url,
+  source,
+  errs,
+  ok,
+  openMonth,
+  openPrint,
+  calendarFile,
+  checkAxe,
+  finish,
+  setLang,
+  addFour,
+  openMore,
+} from './helpers.mjs';
 
 const EN = eval('({' + source.split('const EN = {')[1].split('\n};')[0] + '})');
 const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
@@ -51,6 +65,7 @@ await openMonth(p, 2);
 await round('a month');
 await L('en');
 await p.click('#me');
+await openMore(p);
 ok(
   'the choice is marked, for the eye and for assistive technology',
   (await p.getAttribute('[data-lang=en]', 'aria-pressed')) === 'true' &&
@@ -132,6 +147,7 @@ for (const w of [320, 375]) {
     }));
   const before = await now();
   await q.click('#me');
+  await openMore(q);
   await q.click('[data-lang=en]');
   const during = await now();
   await q.waitForTimeout(500);

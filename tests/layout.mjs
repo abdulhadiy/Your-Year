@@ -403,7 +403,9 @@ async function heading() {
         const row = document.querySelectorAll('#datelist section')[m].querySelectorAll('button')[1],
           head = row.closest('section').querySelector('h3');
         const line = () =>
-          inside ? box.getBoundingClientRect().top : getComputedStyle(document.querySelector('.top')).position === 'sticky' ? 70 : 0;
+          inside
+            ? box.getBoundingClientRect().top
+            : parseFloat(getComputedStyle(document.querySelector('.mine')).getPropertyValue('--listtop'));
         /* The first scroll makes the heading stick, which moves the line. */
         for (let i = 0; i < 3; i++) (inside ? box : window).scrollBy(0, row.getBoundingClientRect().top - line() - 10);
         await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));

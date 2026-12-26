@@ -478,6 +478,35 @@ ok('nor of the account', !JSON.stringify(await w.accounts()).includes('rani@'));
   ok('and the old ones are gone', (await m.db.query('select * from mails')).rows.length === 1);
   await m.db.query(`insert into mails (id, sender, receiver) select gen_random_uuid(), i::text, i::text from generate_series(1, 89) i`);
   ok('and one limit for everyone', (await send(rani, { kind: 'team', id: c.id })).status === 429);
+  /* A bug: with or without an account, and never so many that invitations have no room. */
+  await m.db.query('delete from mails');
+  const bug = (who, body, more) => who.ask('POST', 'bug', { body: { text: 'Tidak jalan', ...body }, ...more }),
+    stranger = person(HOME, m),
+    before = m.mails.length;
+  ok(
+    'a bug without words is refused',
+    (await bug(rani, { text: ' \n ' })).status === 400 && (await bug(rani, { text: 'x'.repeat(2001) })).status === 400,
+  );
+  ok('and one from another site', (await bug(rani, {}, { headers: { origin: 'https://evil.test' } })).status === 403);
+  ok('the server without email says no', (await person().ask('POST', 'bug', { body: { text: 'x' } })).status === 404);
+  ok('a bug without an account goes', (await bug(stranger, { to: 'x@evil.test', screen: 'evil\nBcc: x' })).status === 200);
+  const note = m.mails.at(-1);
+  ok(
+    'to the maker whatever is sent along',
+    note.to === 'abdulhadiy8@gmail.com' && !note.reply_to && !/evil|Bcc/.test(JSON.stringify(note)),
+  );
+  const bugs = await Promise.all(Array.from({ length: 7 }, () => bug(rani)));
+  ok(
+    'five a day for one person, also at once',
+    bugs.filter(r => r.status === 200).length === 5 && bugs.every(r => [200, 429].includes(r.status)),
+  );
+  const strangers = await Promise.all(Array.from({ length: 12 }, () => bug(person(HOME, m))));
+  ok('ten a day from people without an account', strangers.filter(r => r.status === 200).length === 9, m.mails.length - before);
+  await m.db.query(`update mails set receiver = $1`, [sha('bug')]);
+  await m.db.query(`insert into mails (id, sender, receiver) select gen_random_uuid(), i::text, $1 from generate_series(1, 5) i`, [
+    sha('bug'),
+  ]);
+  ok('and twenty in all, so invitations keep their room', (await bug(dimas)).status === 429);
   ok('no address in that table', !JSON.stringify((await m.db.query('select * from mails')).rows).includes('@'));
   await m.db.query('delete from mails');
   await m.change('rani@contoh.id', d => void (d.team[1].until = 1));

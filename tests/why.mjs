@@ -1,5 +1,5 @@
 /* What a button takes away with it: on hover, on keyboard focus, and while it is held on a phone. */
-import { crowd, errs, ok, checkAxe, finish, out } from './helpers.mjs';
+import { crowd, errs, ok, checkAxe, finish, out, openMore } from './helpers.mjs';
 
 const RANI = 'rani@contoh.id',
   LOOK = 'lihat'.padEnd(22, 'x'),
@@ -44,12 +44,13 @@ const place = p =>
 
 /* Every button of this kind has it, and nothing is left in the sheet itself. */
 const STEPS = [
-  ['delete the account', async p => p.click('#me'), /1 acara dan 1 link/],
+  ['delete the account', async p => (await p.click('#me'), openMore(p)), /1 acara dan 1 link/],
   [
     'log out and delete',
     async p => {
       await p.click('#me');
-      await p.click('#sharebody button:text-is("Keluar")');
+      await openMore(p);
+      await p.click('#etc button:has-text("Keluar")');
       await p.click('#sharebody .tick >> nth=1');
     },
     /1 acara dihapus dari browser ini/,
@@ -65,7 +66,7 @@ const STEPS = [
   ],
   ['remove a friend', async p => friend(p, 'Dimas'), /Aksesnya langsung berhenti\. Acara yang sudah ditambahkan tetap ada/],
   ['take back an invitation', async p => friend(p, 'budi@contoh.id'), /linknya tidak bisa dibuka lagi/],
-  ['leave a calendar', async p => p.click('#me'), /tidak bisa lagi mengedit/, false, '#bareng=' + EDIT],
+  ['leave a calendar', async p => (await p.click('#me'), openMore(p)), /tidak bisa lagi mengedit/, false, '#bareng=' + EDIT],
 ];
 const friend = async (p, name) => {
   await p.click('#share');
@@ -95,6 +96,7 @@ const every = async ([name, go, said, more, hash]) => {
 const keys = async () => {
   const p = await mk({ colorScheme: 'dark', lang: 'en' });
   await p.click('#me');
+  await openMore(p);
   for (let i = 0; i < 20 && !(await p.evaluate(() => document.activeElement.matches('.hold'))); i++) await p.keyboard.press('Tab');
   await p.waitForSelector('#why:popover-open');
   ok(
@@ -109,6 +111,7 @@ const keys = async () => {
   await p.keyboard.press('Escape');
   ok('and then the sheet', await p.isHidden('#sharesheet'));
   await p.click('#me');
+  await openMore(p);
   await p.evaluate(() => document.querySelector('#sharebody .hold').click());
   ok('pressed without holding, the question says it too', /1 event and 1 link/.test(await p.innerText('#ask')));
   await p.context().close();
@@ -116,6 +119,7 @@ const keys = async () => {
 const over = async () => {
   const p = await mk();
   await p.click('#me');
+  await openMore(p);
   await p.hover(hold);
   await p.waitForSelector('#why:popover-open');
   await p.hover('#why');
@@ -131,6 +135,7 @@ const over = async () => {
 const touch = async width => {
   const p = await mk({ width, height: 700, hasTouch: true, isMobile: true });
   await p.tap('#me');
+  await openMore(p);
   await p.locator(hold).scrollIntoViewIfNeeded();
   await p.waitForTimeout(100);
   await p.tap(hold);

@@ -16,6 +16,22 @@ export const resend =
     return r.ok;
   };
 
+/* A bug that someone reports. Plain text, and answering it goes to whoever wrote, when they were logged in. */
+export const bugReport = ({ text, me, screen, view, lang, browser }) => ({
+  to: 'abdulhadiy8@gmail.com',
+  from: 'yoryer 27 <laporan@yoryer27.abdulhadiy.com>',
+  subject: `Laporan bug yoryer 27${me ? ` dari ${plainName(me.name)}` : ''}`,
+  ...(me && { reply_to: me.email }),
+  text: [
+    text,
+    [
+      `Dari: ${me ? `${plainName(me.name)}, ${me.email}` : 'tanpa login'}`,
+      `Tampilan: ${view}, ${screen}, bahasa ${lang}`,
+      `Browser: ${browser}`,
+    ].join('\n'),
+  ].join('\n\n---\n'),
+});
+
 const TEXT = {
   id: {
     team: name => `${name} mengajak Anda mengisi kalender 2027 bersama`,

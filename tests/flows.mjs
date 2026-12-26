@@ -1,5 +1,5 @@
 /* Flows that cross each other: two tabs, the Back button over an open window, closing a sheet that is still busy, another person on the same computer. */
-import { browser, url, errs, ok, loggedIn, openMonth, openPrint, finish } from './helpers.mjs';
+import { browser, url, errs, ok, loggedIn, openMonth, openPrint, finish, openMore } from './helpers.mjs';
 
 const mk = async ({ events = [], width = 1280, height = 800, path = '', ...rest } = {}) => {
   const c = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', ...rest });
@@ -130,7 +130,8 @@ const people = async () => {
   await stick();
   ok('the permission of Google is asked once', asked === 1, asked);
   await p.click('#me');
-  await p.click('#sharebody button:text-is("Keluar")');
+  await openMore(p);
+  await p.click('#etc button:has-text("Keluar")');
   await p.click('#sharebody .step button:text-is("Keluar")');
   await p.waitForSelector('#sharesheet', { state: 'hidden' });
   await loggedIn(p);

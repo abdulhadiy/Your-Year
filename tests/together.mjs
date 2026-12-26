@@ -1,5 +1,5 @@
 /* Editing together: the owner invites an address, the friend logs in and changes the same calendar. Owner and friends each have a browser of their own. */
-import { newWorld, visit, settled, soon, logIn, url, errs, ok, checkAxe, finish, out } from './helpers.mjs';
+import { newWorld, visit, settled, soon, logIn, url, errs, ok, checkAxe, finish, out, openMore } from './helpers.mjs';
 
 const EVENTS = [
   { name: 'Ulang Tahun Ibu', date: '2027-01-12' },
@@ -57,7 +57,7 @@ const rani = async w => (await w.accounts())[RANI];
 const design = p => p.evaluate(() => JSON.parse(localStorage['moment-design']));
 const list = p => p.innerText('#datelist');
 const body = p => p.innerText('#sharebody');
-const press = (p, text) => p.click(`#sharebody button:text-is("${text}")`);
+const press = (p, text) => p.click(`#sharebody button:text-is("${text}"), #etc button:has(> span:text-is("${text}"))`);
 const go = p => p.click('#sharebody [type=submit]');
 const until = (p, id, text, there = true) =>
   p.waitForFunction(([id, text, there]) => document.querySelector(id).innerText.includes(text) === there, [id, text, there]);
@@ -96,7 +96,9 @@ const together = async () => {
   await p.click('[data-step=team]');
   ok(
     'it says that nothing is approved first',
-    /melihat semua acara dan foto, dan bisa menambah, mengubah, atau menghapusnya tanpa persetujuan/.test(await body(p)),
+    /Bisa melihat\s+Semua acara dan foto\s+Bisa mengubah\s+Tambah, ubah, dan hapus tanpa persetujuan Anda/.test(await body(p)) &&
+      (await p.locator('.facts .can').count()) === 2 &&
+      !(await p.locator('.facts .not').count()),
   );
   await checkAxe(p, 'axe invite');
   await shot(p, 'invite');
@@ -311,6 +313,7 @@ const people = async () => {
   ok('it works in a month too', /Piknik/.test(await g.innerText('#stage')) && /#bareng=[\w-]{22}\/2027-04$/.test(g.url()));
   await g.goBack();
   await g.click('#me');
+  await openMore(g);
   await checkAxe(g, 'axe me');
   await shot(g, 'me');
   await press(g, 'Keluar');
@@ -318,6 +321,7 @@ const people = async () => {
   ok('logged out: nothing to see', (await g.isVisible('#join')) && !(await g.innerText('body')).includes('Futsal'));
   await enter(g, DIMAS, null);
   await g.click('#me');
+  await openMore(g);
   await holdOn(g, '#sharebody .hold');
   await g.waitForSelector('#gone:not([hidden])');
   ok('leaving takes one friend out', (await rani(w)).team.map(m => m.name).join() === 'Sari' && (await list(p)).includes('Futsal'));
@@ -337,6 +341,7 @@ const people = async () => {
 
   /* No account, no shared calendar. */
   await p.click('#me');
+  await openMore(p);
   await holdOn(p, '#sharebody .hold');
   await h.waitForSelector('#gone:not([hidden])');
   ok('without the account of the owner it is over', true);

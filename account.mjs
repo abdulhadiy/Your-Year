@@ -2,7 +2,7 @@
    handle() takes a web Request and gives a Response, so the same code runs on Vercel (api/index.mjs), on this computer (server.mjs) and in the tests. */
 import { createHash, createPublicKey, randomBytes, randomUUID, verify } from 'node:crypto';
 import { prepare } from './db.mjs';
-import { invitation } from './mail.mjs';
+import { bugReport, invitation } from './mail.mjs';
 
 /* Public by nature: the page has the same one. */
 export const GOOGLE_CLIENT_ID = '666931964448-b1u9q6jdb5jf4acr66mo52ea6t32cdpj.apps.googleusercontent.com';
@@ -14,6 +14,8 @@ const DAY = 864e5,
 const MAX = { team: 10, log: 50, asks: 20, events: 1000, photos: 4, json: 300_000, photo: 4_000_000 };
 /* Invitations by email in one day: from one person, to one address, and from everyone, which is just below what Resend sends for free. */
 const MAILS = { from: 20, to: 3, all: 90 };
+/* Reports of a bug in one day: from one person, from everyone who is not logged in, and in all, so that invitations keep their room. */
+const BUGS = { from: 5, out: 10, all: 20 };
 const LISTS = ['team', 'viewers', 'asks'];
 
 export const SCHEMA = [
@@ -598,6 +600,41 @@ export function makeHandler({ db, google, mail }) {
         }
         return json(await stateFor(q, '', me));
       });
+    },
+    /* A bug, sent to the maker. Also without an account, because logging in can be what is broken. Nothing of it is kept here but the count. */
+    async 'POST bug'(request) {
+      if (!mail) no(404, 'gone');
+      const body = await readJson(request),
+        text = typeof body.text === 'string' ? body.text.replace(/[^\P{C}\n\t]/gu, '').trim() : '';
+      if (!text || text.length > 2000) no(400, 'wrong');
+      const id = randomUUID(),
+        me = await db.transaction(async q => {
+          const me = await sessionOf(q, request);
+          await q(`select pg_advisory_xact_lock(28)`);
+          await q(`delete from mails where at < now() - interval '1 day'`);
+          const sender = hash('bug ' + (me?.email ?? '')),
+            receiver = hash('bug'),
+            { rows } = await q(
+              `select count(*)::int as sent, count(*) filter (where receiver = $2)::int as all, count(*) filter (where sender = $1)::int as from from mails`,
+              [sender, receiver],
+            );
+          if (rows[0].sent >= MAILS.all || rows[0].all >= BUGS.all || rows[0].from >= (me ? BUGS.from : BUGS.out)) no(429, 'often');
+          await q(`insert into mails (id, sender, receiver) values ($1, $2, $3)`, [id, sender, receiver]);
+          return me;
+        });
+      const letter = bugReport({
+        text,
+        me,
+        screen: /^\d{1,5}x\d{1,5}$/.test(body.screen) ? body.screen : 'tidak diketahui',
+        view: body.view === 'month' ? 'bulan' : 'tahun',
+        lang: body.lang === 'en' ? 'Inggris' : 'Indonesia',
+        browser: (request.headers.get('user-agent') ?? 'tidak diketahui').slice(0, 300),
+      });
+      if (!(await mail({ id, ...letter }))) {
+        await db.query(`delete from mails where id = $1`, [id]);
+        no(502, 'mail');
+      }
+      return json({ sent: true });
     },
     async 'POST name'(request, link) {
       const name = fit((await readJson(request)).name ?? '');

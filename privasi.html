@@ -41,7 +41,7 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 <li>nama yang Anda pilih, alamat email, dan nomor pengenal akun Google;</li>
 <li>nama dan tanggal acara, serta foto yang Anda tambahkan;</li>
 <li>alamat email teman yang Anda undang, link yang Anda buat, dan permintaan akses edit;</li>
-<li>sidik (hash) alamat pengirim dan penerima undangan, selama sekitar 24 jam, untuk membatasi jumlah email;</li>
+<li>sidik (hash) alamat pengirim dan penerima undangan, dan sidik (hash) pengirim laporan bug, selama sekitar 24 jam, untuk membatasi jumlah email;</li>
 <li>50 perubahan terakhir dari teman yang mengedit, dan waktu terakhir seseorang mengubah kalender;</li>
 <li>kalau Anda memasukkan kalender ke aplikasi Kalender atau Outlook: alamat rahasia yang dibaca aplikasi itu, beserta hari libur dan saran libur panjangnya;</li>
 <li>tanda bahwa Anda sedang login, selama 90 hari atau sampai Anda keluar.</li>
@@ -60,10 +60,10 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 <li>Pemilik kalender melihat nama dan email Anda kalau Anda menerima undangannya atau meminta akses edit.</li>
 </ul>
 <p>Link bisa dimatikan dan teman bisa dikeluarkan kapan saja. Orang yang sudah menyimpan atau memotret isinya tetap punya salinannya.</p>
-<p>Isi server kami disimpan oleh Vercel (situs) dan Neon (database). Undangan dikirim lewat Resend, yang menerima alamat email teman Anda, nama Anda, dan link undangannya. Mereka memprosesnya untuk menjalankan layanan ini, dan servernya bisa berada di luar Indonesia. Pengelola bisa mengakses database kalau perlu untuk memperbaiki masalah.</p>
+<p>Isi server kami disimpan oleh Vercel (situs) dan Neon (database). Undangan dikirim lewat Resend, yang menerima alamat email teman Anda, nama Anda, dan link undangannya. Laporan bug juga lewat Resend ke email pengelola: isinya tulisan Anda, jenis browser, ukuran layar, dan, kalau Anda sudah login, nama dan email Anda. Isi kalender tidak ikut. Laporan itu tidak disimpan di database. Mereka memprosesnya untuk menjalankan layanan ini, dan servernya bisa berada di luar Indonesia. Pengelola bisa mengakses database kalau perlu untuk memperbaiki masalah.</p>
 
 <h2>Menghapus data</h2>
-<p>Buka akun lewat inisial nama Anda di kanan atas, lalu tahan "Hapus akun". Akun, acara, foto, dan link Anda langsung terhapus dari database, dan email Anda keluar dari kalender orang lain. Acara yang pernah Anda tambahkan ke kalender orang lain tetap ada di sana dengan nama Anda. Salinan cadangan di Neon hilang sesuai jangka waktu cadangan mereka. Kalender di browser Anda tetap ada sampai Anda menghapusnya.</p>
+<p>Buka akun lewat inisial nama Anda di kanan atas, buka "Lainnya", lalu tahan "Hapus akun". Akun, acara, foto, dan link Anda langsung terhapus dari database, dan email Anda keluar dari kalender orang lain. Acara yang pernah Anda tambahkan ke kalender orang lain tetap ada di sana dengan nama Anda. Salinan cadangan di Neon hilang sesuai jangka waktu cadangan mereka. Kalender di browser Anda tetap ada sampai Anda menghapusnya.</p>
 
 <h2>Data orang lain dan anak-anak</h2>
 <p>Kalender bisa berisi nama, ulang tahun, dan foto orang lain, termasuk anak. Masukkan dan bagikan hanya kalau Anda berhak melakukannya. yoryer 27 tidak ditujukan untuk dipakai sendiri oleh anak di bawah 18 tahun.</p>
@@ -86,7 +86,7 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 <li>the name you choose, your email address and your Google account ID;</li>
 <li>event names and dates, and the photos you add;</li>
 <li>the email addresses of friends you invite, the links you create, and requests to edit;</li>
-<li>a fingerprint (hash) of the addresses an invitation goes from and to, for about 24 hours, to limit the number of emails;</li>
+<li>a fingerprint (hash) of the addresses an invitation goes from and to, and of who sends a bug report, for about 24 hours, to limit the number of emails;</li>
 <li>the last 50 changes by friends who edit, and when someone last changed the calendar;</li>
 <li>if you put the calendar in your Calendar app or Outlook: the secret address that app reads, with its holidays and suggested long breaks;</li>
 <li>a sign that you are logged in, for 90 days or until you log out.</li>
@@ -105,10 +105,10 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 <li>The owner of a calendar sees your name and email address if you accept their invitation or ask to edit.</li>
 </ul>
 <p>You can turn a link off or remove a friend at any time. Anyone who already saved or took a picture of the content keeps their copy.</p>
-<p>Our server data is stored by Vercel (the site) and Neon (the database). Invitations are sent through Resend, which receives your friend's email address, your name and the invitation link. They process it to run this service, and their servers may be outside Indonesia. The person who runs yoryer 27 can access the database when needed to fix a problem.</p>
+<p>Our server data is stored by Vercel (the site) and Neon (the database). Invitations are sent through Resend, which receives your friend's email address, your name and the invitation link. Bug reports also go through Resend, to the email of the person who runs yoryer 27: what you wrote, your browser type, your screen size and, if you are logged in, your name and email address. Your calendar is not included. The report is not stored in the database. They process it to run this service, and their servers may be outside Indonesia. The person who runs yoryer 27 can access the database when needed to fix a problem.</p>
 
 <h2>Deleting your data</h2>
-<p>Open your account through your initials at the top right, then hold "Delete account". Your account, events, photos and links are deleted from the database at once, and your email address is removed from other people's calendars. Events you added to someone else's calendar stay there with your name. Backup copies at Neon disappear after their retention period. The calendar in your browser stays until you delete it.</p>
+<p>Open your account through your initials at the top right, open "More", then hold "Delete account". Your account, events, photos and links are deleted from the database at once, and your email address is removed from other people's calendars. Events you added to someone else's calendar stay there with your name. Backup copies at Neon disappear after their retention period. The calendar in your browser stays until you delete it.</p>
 
 <h2>Other people's data and children</h2>
 <p>A calendar can hold names, birthdays and photos of other people, including children. Only add and share them if you have the right to. yoryer 27 is not meant to be used by children under 18 on their own.</p>

@@ -25,10 +25,29 @@ async function hover() {
   await p.hover(day('2027-04-21'));
   ok(
     'hover lists the events and the break',
-    (await tip()).replace(/\n+/g, '|') === 'Kumpul Keluarga|Arisan|Libur panjang 17-21 April',
+    (await tip()).replace(/\n+/g, '|') ===
+      'Kumpul Keluarga|Arisan|Ambil cuti di tanggal ini|Libur panjang 5 hari|17-21 April, cuti tanggal 19-21',
     await tip(),
   );
   await checkAxe(p, 'axe hover');
+  await p.hover(day('2027-04-20'));
+  await p.waitForFunction(() => /Ambil cuti/.test(document.querySelector('#tip').innerText));
+  ok(
+    'a leave day says what taking it gives, and what for',
+    (await tip())
+      .replace(/\n+/g, '|')
+      .startsWith('Ambil cuti di tanggal ini|Libur panjang 5 hari|17-21 April, cuti tanggal 19-21|Karena Kumpul Keluarga dan Arisan'),
+    await tip(),
+  );
+  await p.hover(day('2027-08-17'));
+  await p.waitForFunction(() => /Proklamasi/.test(document.querySelector('#tip').innerText));
+  ok(
+    'a holiday says how long a break it makes',
+    /^Proklamasi Kemerdekaan[^|]*\|Libur panjang 4 hari\|14-17 Agustus, cuti tanggal 16/.test((await tip()).replace(/\n+/g, '|')),
+    await tip(),
+  );
+  await p.hover(day('2027-04-21'));
+  await p.waitForFunction(() => /^Kumpul/.test(document.querySelector('#tip').innerText));
   const box = await p.locator('#tip').boundingBox();
   await p.mouse.move(box.x + box.width / 2, box.y + box.height - 6, { steps: 6 });
   await p.waitForTimeout(300);

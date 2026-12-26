@@ -1,5 +1,5 @@
 /* What was just done is shown for a moment, and the events on a date and the main button say what they are. */
-import { browser, url, errs, ok, checkAxe, addPhotos, holdDelete, openMonth, shortPress, finish, addFour } from './helpers.mjs';
+import { browser, url, errs, ok, checkAxe, addPhotos, holdDelete, openMonth, shortPress, finish, addFour, openMore } from './helpers.mjs';
 
 const mk = async (width, height, events = [], options = {}) => {
   const c = await browser.newContext({ viewport: { width, height }, ...options });
@@ -84,6 +84,7 @@ async function messages() {
   await p.click('#home');
   await says(p, 'Kalender sudah dimuat ulang.');
   await p.click('#me');
+  await openMore(p);
   await p.click('[data-lang=en]');
   await says(p, 'Language changed to English.');
 }

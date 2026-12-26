@@ -1,5 +1,5 @@
 /* The same calendar for everyone: the owner, an invited friend, and someone with a link who can only look. Also photos behind a link, a calendar of one's own, and asking to edit. */
-import { crowd, logIn, soon, errs, ok, checkAxe, addPhotos, finish, out } from './helpers.mjs';
+import { crowd, logIn, soon, errs, ok, checkAxe, addPhotos, finish, out, openMore } from './helpers.mjs';
 
 const EVENTS = [
   { name: 'Ulang Tahun Ibu', date: '2027-01-12' },
@@ -30,7 +30,7 @@ const rani = async w => (await w.accounts())[RANI];
 const who = p => p.evaluate(() => JSON.parse(localStorage['moment-account'] ?? '{}').session?.email);
 const design = p => p.evaluate(() => JSON.parse(localStorage['moment-design']));
 const body = p => p.innerText('#sharebody');
-const press = (p, text) => p.click(`#sharebody button:text-is("${text}")`);
+const press = (p, text) => p.click(`#sharebody button:text-is("${text}"), #etc button:has(> span:text-is("${text}"))`);
 const go = p => p.click('#sharebody [type=submit]');
 const own = p =>
   p.waitForFunction(
@@ -284,6 +284,7 @@ const mine = async () => {
   ok('its link shows its own events and photos', /Wisuda/.test(await list(w)) && !/Arisan/.test(await list(w)));
   await v.keyboard.press('Escape');
   await v.click('#me');
+  await openMore(v);
   await shot(v, 'account-delete');
   await v.hover('#sharebody .hold');
   await v.mouse.down();
@@ -375,6 +376,7 @@ const invited = async () => {
       ok('and they can edit', await soon(async () => (await rani(all)).events.some(e => e.name === 'Futsal' && e.from === 'Budi')));
     }
     await g.click('#me');
+    await openMore(g);
     ok(
       kind + ': the language is in the account',
       (await g.isHidden('#headlang')) && (await g.locator('#sharebody [data-lang]').count()) === 2,
@@ -574,6 +576,7 @@ const small = async () => {
       await g.click('#shareback');
       await g.click('#closeshare');
       await g.click('#me');
+      await openMore(g);
       await fits(g, 'friend-account');
       await press(g, 'Keluar');
       await g.waitForSelector('#join:not([hidden])');
