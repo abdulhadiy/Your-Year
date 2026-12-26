@@ -1,5 +1,5 @@
 /* Showing only the events of some people, in a calendar several people fill in. And who can only look has to ask its owner before anything can be changed. */
-import { browser, url, errs, ok, checkAxe, finish, out } from './helpers.mjs';
+import { crowd, logIn, soon, errs, ok, checkAxe, finish, out } from './helpers.mjs';
 
 const EVENTS = [
   { name: 'Ulang Tahun Ibu', date: '2027-01-12' },
@@ -20,36 +20,20 @@ const friend = (id, name, token) => ({
   joined: Date.now() - 1e6,
 });
 const TEAM = [friend('d', 'Dimas', EDIT), friend('b', 'Budi', 'budi'.padEnd(22, 'x'))];
-const mk = async ({ width = 1280, height = 800, team = TEAM, events = EVENTS, ...rest } = {}) => {
-  const c = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', ...rest });
-  await c.addInitScript(
-    s => {
-      if (localStorage.seeded) return;
-      localStorage.seeded = 1;
-      for (const k in s) localStorage[k] = JSON.stringify(s[k]);
+const mk = ({ width = 1280, height = 800, team = TEAM, events = EVENTS, ...rest } = {}) =>
+  crowd({
+    accounts: {
+      [RANI]: { name: 'Rani', events, view: { token: LOOK, made: Date.now(), until: Date.now() + 1e9 }, team },
+      ...Object.fromEntries(TEAM.map(m => [m.email, { name: m.name }])),
     },
-    {
-      'moment-lang': { lang: 'id' },
-      'moment-seen': { begin: true, move: true },
-      'moment-design': { events, month: 0 },
-      'moment-share': {
-        session: { email: RANI, at: Date.now() },
-        accounts: {
-          [RANI]: { name: 'Rani', events, view: { token: LOOK, made: Date.now(), until: Date.now() + 1e9 }, team, log: [], asks: [] },
-          ...Object.fromEntries(TEAM.map(m => [m.email, { name: m.name, events: [], view: null }])),
-        },
-      },
-    },
-  );
-  const open = async (hash = '') => {
-    const p = await c.newPage();
-    p.setDefaultTimeout(8000);
-    p.on('pageerror', e => errs.push(e.message));
-    await p.goto(url + hash);
-    return p;
-  };
-  return { c, open };
-};
+    owner: RANI,
+    people: { ['#bareng=' + EDIT]: 'dimas@contoh.id' },
+    seeds: { 'moment-lang': { lang: 'id' }, 'moment-seen': { begin: true, move: true } },
+    errs,
+    viewport: { width, height },
+    reducedMotion: 'reduce',
+    ...rest,
+  });
 const shot = (p, name) => p.waitForTimeout(300).then(() => p.screenshot({ path: `${out}/${name}.png` }));
 const names = p => p.evaluate(() => [...document.querySelectorAll('#datelist .n')].map(e => e.textContent).join());
 /* Which chip is on, and what the one with the menu says. */
@@ -68,12 +52,12 @@ const ticked = p =>
       .map(i => i.closest('label').querySelector('span:not(.face)').textContent)
       .join(),
   );
-const rani = p => p.evaluate(mail => JSON.parse(localStorage['moment-share']).accounts[mail], RANI);
+const rani = async w => (await w.accounts())[RANI];
 const body = p => p.innerText('#sharebody');
 const press = (p, text) => p.click(`#sharebody button:text-is("${text}")`);
 
 const owner = async () => {
-  const { open } = await mk();
+  const { open, w } = await mk();
   const p = await open();
   ok('starts with everyone', (await label(p)) === 'Semua orang' && (await names(p)).split(',').length === 5);
   ok('two chips', (await p.innerText('#allgo')) === 'Semua orang' && (await p.innerText('#makername')) === 'Orang');
@@ -165,7 +149,7 @@ const owner = async () => {
   await p.evaluate(() => (location.hash = '#2027'));
   await p.waitForSelector('#datelist li');
   ok('and it stays for the year', (await names(p)) === 'Reuni');
-  const kept = (await rani(p)).events.length;
+  const kept = (await rani(w)).events.length;
   ok('nothing was removed', kept === 6, String(kept));
   await p.reload();
   ok('a refresh shows everyone again', (await label(p)) === 'Semua orang');
@@ -301,10 +285,10 @@ const stays = () => Promise.all([sticky(1280, 800), sticky(1440, 500), sticky(80
 
 /* No way around asking, and the request goes to the owner. */
 const looking = async () => {
-  const { open } = await mk();
+  const { open, w } = await mk();
   const p = await open(),
     v = await open('#lihat=' + LOOK);
-  const before = JSON.stringify((await rani(v)).events);
+  const before = JSON.stringify((await rani(w)).events);
   await v.keyboard.press('t');
   ok('T asks', !(await v.evaluate(() => document.querySelector('#note').open)) && /Rani akan melihat/.test(await body(v)));
   await v.keyboard.press('Escape');
@@ -338,21 +322,16 @@ const looking = async () => {
   await v.keyboard.press('Escape');
   await v.click('#add');
   await press(v, 'Kirim permintaan');
-  await v.fill('#mail', 'sari@contoh.id');
-  await v.click('#sharebody [type=submit]');
-  await v.fill('#code', await v.innerText('.proto b'));
-  await v.click('#sharebody [type=submit]');
-  await v.fill('#myname', 'Sari');
-  await v.click('#sharebody [type=submit]');
+  await logIn(v, 'sari@contoh.id', 'Sari');
   await v.waitForFunction(() => document.querySelector('#add').innerText === 'Permintaan terkirim');
-  const asks = (await rani(v)).asks;
+  const asks = (await rani(w)).asks;
   ok(
     'the request is with the owner',
-    asks.length === 1 && asks[0].email === 'sari@contoh.id' && !(await rani(v)).team.some(m => m.name === 'Sari'),
+    asks.length === 1 && asks[0].email === 'sari@contoh.id' && !(await rani(w)).team.some(m => m.name === 'Sari'),
   );
   ok(
     'until then nothing can be edited',
-    !/Edit kalender ini/.test(await v.innerText('body')) && JSON.stringify((await rani(v)).events) === before,
+    !/Edit kalender ini/.test(await v.innerText('body')) && JSON.stringify((await rani(w)).events) === before,
   );
   await v.keyboard.press('Escape');
   await p.bringToFront();
@@ -367,30 +346,22 @@ const looking = async () => {
   await v.click('#yearbox [data-date="2027-04-13"]');
   await v.fill('#ename', 'Dari Sari');
   await v.click('#savenote');
-  ok(
-    'after a yes it can',
-    (await rani(v)).events.some(e => e.name === 'Dari Sari' && e.from === 'Sari'),
-  );
+  ok('after a yes it can', await soon(async () => (await rani(w)).events.some(e => e.name === 'Dari Sari' && e.from === 'Sari')));
 };
 
 /* Export works for who only looks, after logging in. */
 const exporting = async () => {
-  const { open } = await mk();
+  const { open, w } = await mk();
   const v = await open('#lihat=' + LOOK);
   await v.keyboard.press('e');
   await v.click('[data-format=mini]');
   ok('export asks to log in', (await v.innerText('#sharetitle')) === 'Login' && /export/.test(await body(v)));
-  await v.fill('#mail', 'sari@contoh.id');
-  await v.click('#sharebody [type=submit]');
-  await v.fill('#code', await v.innerText('.proto b'));
-  await v.click('#sharebody [type=submit]');
-  await v.fill('#myname', 'Sari');
-  const [file] = await Promise.all([v.waitForEvent('download', { timeout: 20000 }), v.click('#sharebody [type=submit]')]);
-  ok('and then runs, without sending a request', /\.pdf$/.test(file.suggestedFilename()) && !(await rani(v)).asks.length);
+  const [file] = await Promise.all([v.waitForEvent('download', { timeout: 20000 }), logIn(v, 'sari@contoh.id', 'Sari')]);
+  ok('and then runs, without sending a request', /\.pdf$/.test(file.suggestedFilename()) && !(await rani(w)).asks.length);
 };
 
 const parts = { stays, exporting, owner, others, small, looking };
 await Promise.all(
-  Object.entries(parts).map(([name, run]) => run().catch(e => ok(name + ' ran to the end', false, e.message.slice(0, 500)))),
+  Object.entries(parts).map(([name, run]) => run().catch(e => ok(name + ' ran to the end', false, (e.stack ?? e.message).slice(0, 900)))),
 );
 await finish();

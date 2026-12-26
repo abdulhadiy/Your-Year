@@ -1,7 +1,7 @@
 # Share dan login: spesifikasi alur
 
 Date: 2026-12-25
-Status: disetujui 2026-12-25. Prototipe tahap 1 ada di `index.html`, tanpa server dan tanpa login sungguhan
+Status: disetujui 2026-12-25. Sejak 2026-12-26 memakai server (`account.mjs`) dan login Google sungguhan
 Surfaces: multi-screen-ui
 
 Satu dokumen untuk produk dan UX. Gaya visual mengikuti [DESIGN.md](../../../DESIGN.md).
@@ -250,12 +250,16 @@ Diminta pemilik produk pada 25 Desember 2026, setelah mencoba tahap 1. Prototipe
 - Pemilik bisa mengeluarkan teman, dan teman bisa meninggalkan kalender. Aksesnya berhenti saat itu juga, acaranya tetap ada.
 - Foto ikut: teman bisa menambah, menggeser, dan menghapusnya.
 
-Yang harus berubah saat ada server:
+Setelah ada server (2026-12-26). Kalau bagian lain dokumen ini berbeda, yang di sini berlaku:
 
-- Hak akses diperiksa di server pada setiap permintaan, dan email undangan benar-benar dikirim.
-- Login teman di prototipe hanya berlaku di satu tab, supaya dua orang bisa dicoba di satu browser.
-- Acara dikenali dari nama dan tanggal. Server perlu nomor tetap untuk setiap acara.
-- Kalau pemilik keluar lalu login lagi dari browser yang masih menyimpan kalender, acara yang sementara itu dihapus atau diganti teman bisa muncul kembali, karena kedua daftar digabung.
+- Login hanya dengan Google. Login dengan kode email disembunyikan sampai ada pengirim email, jadi kode dan batas percobaannya belum dibuat.
+- Undangan tidak dikirim lewat email. Pemilik menyalin linknya, dan teman login dengan akun Google yang memakai email yang diundang. Membuka link saja tidak login.
+- Satu browser punya satu orang yang login, bukan satu per tab. Sesinya 90 hari dan di server hanya disimpan sebagai hash.
+- Token link disimpan apa adanya, karena pemilik harus bisa menyalinnya lagi. Token itu dihapus saat link dimatikan.
+- Hak akses diperiksa di server pada setiap permintaan, dan setiap perubahan mengunci kalendernya dulu, jadi dua perubahan bersamaan tidak saling menimpa.
+- Acara tetap dikenali dari nama dan tanggal. Browser mengingat isi terakhir yang disepakati dengan server, jadi acara yang dihapus teman tidak muncul lagi setelah login ulang.
+- Foto di akun paling panjang 2000 piksel. Browser yang mengunggahnya tetap menyimpan versi yang lebih besar untuk cetak.
+- Pemegang link untuk siapa saja melihat nama teman yang ikut mengedit, karena daftar acara menyebut pembuatnya. Email dan catatan perubahan tidak dikirim ke sana.
 
 ## Pembanding
 
@@ -271,6 +275,6 @@ Yang harus berubah saat ada server:
 1. Semua fitur selain Share dan Export berjalan tanpa akun, dan tidak ada acara yang dikirim ke server yoryer sebelum login.
 2. Alur 1 sampai 7, termasuk jalan gagalnya, punya tes.
 3. Tes server membuktikan setiap "Tidak" di tabel hak akses ditolak, termasuk dengan link yang sudah mati.
-4. Data yang dikirim ke S6 hanya berisi nama pemilik, nama dan tanggal acara, dan foto, tanpa nama teman, email, dan catatan perubahan.
+4. Data yang dikirim ke S6 hanya berisi nama pemilik, nama dan tanggal acara, foto, dan nama teman yang ikut mengedit, tanpa email dan catatan perubahan.
 5. Simpanan browser versi sekarang terbuka tanpa kehilangan acara.
 6. Teks tersedia dalam dua bahasa, dan axe tidak menemukan pelanggaran.

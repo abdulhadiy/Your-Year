@@ -1,0 +1,301 @@
+/* The server on its own: who may do what, whatever a page or a script sends. Every no of the table in the specification is here. */
+import { randomUUID } from 'node:crypto';
+import { newWorld, googleSays, ok, finish } from './helpers.mjs';
+import { askGoogle, makeHandler } from '../account.mjs';
+
+const HOME = 'http://test';
+const w = newWorld();
+/* Someone with their own cookies. */
+const person = (home = HOME) => {
+  let jar = '';
+  const ask = async (method, path, { link, body, headers, raw, ...more } = {}) => {
+    const q = new URLSearchParams({ ...(link && { link }), ...more }),
+      r = await w.handle(
+        new Request(`${home}/api/${path}?${q}`, {
+          method,
+          headers: { origin: home, ...(jar && { cookie: jar }), ...(body && { 'content-type': 'application/json' }), ...headers },
+          body: raw ?? (body && JSON.stringify(body)),
+        }),
+      ),
+      set = r.headers.get('set-cookie');
+    if (set) jar = set.split(';')[0].endsWith('=') ? '' : set.split(';')[0];
+    const type = r.headers.get('content-type');
+    return {
+      status: r.status,
+      set,
+      data: type === 'application/json' ? await r.json() : r.status === 204 ? null : await r.arrayBuffer(),
+      headers: r.headers,
+    };
+  };
+  return {
+    ask,
+    login: (mail, name) => ask('POST', 'login', { body: { pass: `${mail}|${name}` } }),
+    act: (what, more = {}, link) => ask('POST', 'do', { link, body: { what, ...more } }),
+    state: link => ask('GET', 'state', { link }).then(r => r.data),
+    cookie: () => jar,
+  };
+};
+const E1 = { name: 'Arisan', date: '2027-06-02' },
+  E2 = { name: 'Rahasia', date: '2027-02-14' };
+const rani = person(),
+  dimas = person(),
+  sari = person(),
+  other = person(),
+  nobody = person();
+
+/* Logging in. */
+const first = await rani.login('rani@contoh.id', 'Rani');
+ok('logging in makes an account', first.status === 200 && first.data.fresh && first.data.me.name === 'Rani' && first.data.role === 'owner');
+ok('the cookie is out of reach of scripts and other sites', /HttpOnly/.test(first.set) && /SameSite=Lax/.test(first.set));
+const safe = await person('https://test').login('aman@contoh.id', 'Aman');
+ok('on https it is a secure one, for this host only', /^__Host-yoryer=[\w-]{43}; Path=\/;.*; Secure$/.test(safe.set), safe.set);
+ok('the account itself is not in the answer', !JSON.stringify(first.data).includes('sub') && !JSON.stringify(first.data).includes('hash'));
+{
+  const { rows } = await w.db.query('select hash from sessions');
+  ok(
+    'the session is only kept as a hash',
+    rows.every(r => /^[\da-f]{64}$/.test(r.hash) && !rani.cookie().includes(r.hash)),
+  );
+}
+ok('a pass Google does not know is refused', (await nobody.ask('POST', 'login', { body: { pass: 'x' } })).status === 401);
+ok('something else than a pass too', (await nobody.ask('POST', 'login', { body: { pass: 5 } })).status === 400);
+ok(
+  'a made-up session is nobody',
+  (await nobody.ask('GET', 'state', { headers: { cookie: 'yoryer=' + 'a'.repeat(43) } })).data.role === 'none',
+);
+
+/* Only this site may change something. */
+for (const [name, headers] of [
+  ['another site', { origin: 'https://jahat.example' }],
+  ['a site without a name', { origin: 'null' }],
+])
+  ok(`${name} cannot change anything`, (await rani.ask('POST', 'do', { body: { what: 'events', add: [E1] }, headers })).status === 403);
+ok('nor a form', (await rani.ask('POST', 'do', { raw: '{"what":"events"}', headers: { 'content-type': 'text/plain' } })).status === 415);
+ok('unknown things do not exist', (await rani.act('constructor')).status === 400 && (await rani.ask('GET', 'nope')).status === 404);
+
+/* The own calendar. */
+await rani.act('events', { add: [E1, E2] });
+ok('events are kept', (await rani.state()).calendar.events.map(e => e.name).join() === 'Rahasia,Arisan');
+for (const bad of [
+  { name: '', date: '2027-01-01' },
+  { name: 'x', date: '2028-01-01' },
+  { name: 'x', date: '2027-02-30' },
+  { name: 5, date: '2027-01-01' },
+  null,
+])
+  ok('refused: ' + JSON.stringify(bad), (await rani.act('events', { add: [bad] })).status === 400);
+ok(
+  'at most 1000 events',
+  (await rani.act('events', { add: Array.from({ length: 1001 }, (_, i) => ({ name: 'n' + i, date: '2027-01-01' })) })).status === 400,
+);
+ok(
+  'nobody can put in a friend who does not exist',
+  !(await rani.act('events', { add: [{ name: 'P', date: '2027-01-02', by: 'm:palsu' }] })).data.calendar.events.some(e => e.by),
+);
+await rani.act('events', { cut: [{ name: 'P', date: '2027-01-02' }] });
+
+/* Without a link or an account there is nothing. */
+ok('nobody sees nothing', (await nobody.state()).calendar === null);
+for (const what of ['events', 'view', 'invite', 'remove', 'read'])
+  ok(`nobody: ${what} is refused`, (await nobody.act(what)).status === 401);
+await other.login('orang@lain.id', 'Orang');
+ok('another account sees only its own', (await other.state()).calendar.events.length === 0);
+
+/* The link to look. */
+const view = (await rani.act('view', { on: true })).data.calendar.view.token;
+ok('the link has 128 random bits', /^[\w-]{22}$/.test(view));
+ok('and is made once', (await rani.act('view', { on: true })).data.calendar.view.token === view);
+const invited = await rani.act('invite', { kind: 'team', email: 'Dimas@Contoh.id ' }),
+  edit = invited.data.calendar.team[0].token;
+const look = (await rani.act('invite', { kind: 'viewers', email: 'sari@contoh.id' })).data.calendar.viewers[0].token;
+for (const [name, email, status] of [
+  ['the own address', 'rani@contoh.id', 400],
+  ['no address', 'rani', 400],
+  ['the same one twice', 'dimas@contoh.id', 409],
+])
+  ok(`not invited: ${name}`, (await rani.act('invite', { kind: 'team', email })).status === status);
+
+const seen = await nobody.state(view);
+ok('who has the link sees the events', seen.role === 'view' && seen.calendar.events.length === 2);
+{
+  const all = JSON.stringify(seen);
+  ok(
+    'no addresses, no changes and no other links',
+    !/@/.test(all) && !seen.calendar.log && !all.includes(edit) && !all.includes(look),
+    all,
+  );
+}
+const CHANGES = {
+  events: { add: [E1] },
+  edit: { now: { name: 'X', date: '2027-01-01' } },
+  back: { id: 'x' },
+  read: {},
+  view: { on: false },
+  invite: { kind: 'team', email: 'x@y.id' },
+  extend: { id: 'x' },
+  remove: { id: 'x' },
+  answer: { id: 'x', yes: true },
+  leave: {},
+  photos: { month: 0, list: [], was: [] },
+};
+for (const what in CHANGES) {
+  ok(`who looks cannot: ${what}`, (await nobody.act(what, CHANGES[what], view)).status === 401);
+  ok(`nor with an account: ${what}`, (await other.act(what, CHANGES[what], view)).status === 403);
+}
+
+/* The invitation is for one address. */
+const before = await other.state(edit);
+ok(
+  'another account sees only that there is an invitation',
+  before.role === 'out' && !before.calendar.events && before.calendar.team[0].email === 'd•••@contoh.id',
+);
+ok('and nothing about whom', !/dimas/i.test(JSON.stringify(before)));
+for (const what in { join: 0, ...CHANGES }) ok(`it cannot: ${what}`, (await other.act(what, CHANGES[what], edit)).status === 403);
+ok('nor see a photo', (await other.ask('GET', 'photo', { link: edit, id: randomUUID() })).status === 404);
+await dimas.login('dimas@contoh.id', 'Dimas');
+ok('the right one gets in', (await dimas.act('join', {}, edit)).data.role === 'edit');
+const inside = await dimas.state(edit);
+ok('and sees no address of others', !/sari@|rani@/.test(JSON.stringify(inside)) && !JSON.stringify(inside).includes(look));
+await dimas.act('edit', { now: { name: 'Futsal', date: '2027-04-07' } }, edit);
+{
+  const e = (await rani.state()).calendar.events.find(e => e.name === 'Futsal');
+  ok('what they add has their name', e?.from === 'Dimas' && e.by === 'm:' + inside.calendar.team[0].id);
+}
+for (const what of ['events', 'read', 'invite', 'extend', 'remove', 'answer', 'ask'])
+  ok(`who edits cannot: ${what}`, (await dimas.act(what, CHANGES[what] ?? {}, edit)).status === 403);
+ok('who edits cannot turn the link off', (await dimas.act('view', { on: false }, edit)).status === 403);
+ok(
+  'a change from an old version is refused',
+  (await dimas.act('edit', { was: { name: 'Lama', date: '2027-06-02' }, now: E1 }, edit)).status === 409,
+);
+ok('and so is a double', (await dimas.act('edit', { now: E1 }, edit)).status === 409);
+
+/* Two at the same moment: both are kept. */
+await Promise.all([
+  dimas.act('edit', { now: { name: 'Satu', date: '2027-05-01' } }, edit),
+  rani.act('events', { add: [{ name: 'Dua', date: '2027-05-01' }] }),
+  dimas.act('edit', { now: { name: 'Tiga', date: '2027-05-01' } }, edit),
+]);
+ok('three changes at once are all kept', (await rani.state()).calendar.events.filter(e => e.date === '2027-05-01').length === 3);
+await dimas.act('edit', { was: E2 }, edit);
+const log = (await rani.state()).calendar.log;
+ok('the owner reads who deleted what', log.at(-1).what === 'cut' && log.at(-1).who === 'Dimas' && log.at(-1).event.name === 'Rahasia');
+ok(
+  'and can take it back',
+  (await rani.act('back', { id: log.at(-1).id })).data.calendar.events.some(e => e.name === 'Rahasia'),
+);
+
+/* Photos. */
+const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(2000)]),
+  send = (who, id, raw, link, type = 'image/jpeg') => who.ask('POST', 'photo', { link, id, raw, headers: { 'content-type': type } }),
+  photo = { id: randomUUID(), w: 800, h: 600, pos: { x: 50, y: 50 } };
+ok('who looks cannot send a photo', (await send(other, photo.id, jpeg, view)).status === 403);
+ok('something else than a photo is refused', (await send(rani, photo.id, Buffer.from('<script>'))).status === 400);
+ok('and too large a one', (await send(rani, photo.id, Buffer.concat([jpeg, Buffer.alloc(4_000_001)]))).status === 413);
+await send(rani, photo.id, jpeg);
+await rani.act('photos', { month: 3, was: [], list: [photo] });
+ok(
+  'a photo is there for who has the link',
+  (await nobody.ask('GET', 'photo', { link: view, id: photo.id })).data.byteLength === jpeg.length,
+);
+{
+  const r = await nobody.ask('GET', 'photo', { link: view, id: photo.id });
+  ok('and is not kept in between', /no-store/.test(r.headers.get('cache-control')) && r.headers.get('content-type') === 'image/jpeg');
+}
+ok(
+  'without it there is no photo',
+  (await nobody.ask('GET', 'photo', { id: photo.id })).status === 404 && (await other.ask('GET', 'photo', { id: photo.id })).status === 404,
+);
+ok(
+  'a photo of someone else cannot be put in the own calendar',
+  (await other.act('photos', { month: 0, was: [], list: [photo] })).status === 409,
+);
+ok('at most four in a month', (await rani.act('photos', { month: 3, was: [], list: Array(5).fill(photo) })).status === 400);
+
+/* Asking to edit. */
+ok('asking needs an account', (await nobody.act('ask', {}, view)).status === 401);
+await sari.login('sari@contoh.id', 'Sari');
+await sari.act('join', {}, look);
+const asked = await sari.act('ask', {}, look);
+ok('a request is there', asked.data.calendar.asks.length === 1 && asked.data.role === 'view');
+ok('others who look do not see it', (await other.state(view)).calendar.asks.length === 0);
+ok('who has an own link does not get the link for anyone', !JSON.stringify(asked.data).includes(view));
+const id = (await rani.state()).calendar.asks[0].id;
+ok('nobody can accept their own', (await sari.act('answer', { id, yes: true }, look)).status === 403);
+await rani.act('answer', { id, yes: false });
+await sari.act('unask', {}, look);
+await sari.act('ask', {}, look);
+ok('a no stays a no', (await rani.state()).calendar.asks.length === 1 && (await rani.state()).calendar.asks[0].no === true);
+
+/* Ending it. */
+ok(
+  'removed is out at once',
+  (await rani.act('remove', { kind: 'viewers', id: (await rani.state()).calendar.viewers[0].id })).status === 200 &&
+    (await sari.state(look)).role === 'gone',
+);
+await rani.act('view', { on: false });
+ok(
+  'a link that is off opens nothing',
+  (await nobody.state(view)).role === 'gone' && (await nobody.ask('GET', 'photo', { link: view, id: photo.id })).status === 404,
+);
+ok('and a new one is another link', (await rani.act('view', { on: true })).data.calendar.view.token !== view);
+await w.change('rani@contoh.id', a => {
+  a.view.until = Date.now() - 1;
+  a.team.push({ id: 'lama', email: 'sari@contoh.id', name: '', token: 'lama'.padEnd(22, 'x'), until: Date.now() - 1, joined: null });
+});
+await w.db.query(`insert into links select $1, id from accounts where email = 'rani@contoh.id'`, ['lama'.padEnd(22, 'x')]);
+ok('an invitation that is too old opens nothing', (await sari.state('lama'.padEnd(22, 'x'))).role === 'gone');
+ok('leaving ends it', (await dimas.act('leave', {}, edit)).status === 200 && (await dimas.state(edit)).role === 'gone');
+ok(
+  'a wrong link looks like one that ended',
+  (await nobody.state('nonsense')).role === 'gone' && (await nobody.state('z'.repeat(22))).role === 'gone',
+);
+
+const jar = rani.cookie();
+await rani.ask('POST', 'logout');
+ok('logged out, also with the old cookie', (await nobody.ask('GET', 'state', { headers: { cookie: jar } })).data.role === 'none');
+await rani.login('rani@contoh.id', 'Nama Google');
+ok('logging in again keeps the name that was chosen', (await rani.state()).me.name === 'Rani');
+ok('nobody can delete an account without being logged in', (await nobody.ask('DELETE', 'account')).status === 401);
+await rani.act('invite', { kind: 'viewers', email: 'sari@contoh.id' });
+await sari.ask('DELETE', 'account');
+ok('deleting an account takes the address out of the calendars of others', !JSON.stringify(await w.accounts()).includes('sari@contoh.id'));
+await rani.ask('DELETE', 'account');
+for (const [table, left] of [
+  ['photos', 0],
+  ['links', 0],
+])
+  ok(`nothing is left of it in ${table}`, (await w.db.query(`select * from ${table}`)).rows.length === left);
+ok('nor of the account', !JSON.stringify(await w.accounts()).includes('rani@'));
+
+/* What Google says. Google is replaced, so this is about what is asked and what is believed. */
+{
+  const real = globalThis.fetch;
+  const says = async (info, who) => {
+    globalThis.fetch = async url =>
+      String(url).includes('tokeninfo') ? Response.json(info, { status: info ? 200 : 400 }) : Response.json(who);
+    try {
+      return await askGoogle('kita')('pass');
+    } finally {
+      globalThis.fetch = real;
+    }
+  };
+  const good = { aud: 'kita', sub: '1', expires_in: '3599' },
+    who = { sub: '1', email: 'Rani@Contoh.id', email_verified: true, given_name: 'Rani' };
+  ok('a real pass gives the person', JSON.stringify(await says(good, who)) === '{"sub":"1","email":"rani@contoh.id","name":"Rani"}');
+  ok('a pass made for another site is refused', (await says({ ...good, aud: 'lain' }, who)) === null);
+  ok('and an old one', (await says({ ...good, expires_in: '0' }, who)) === null && (await says(null, who)) === null);
+  ok('and an address that Google did not check', (await says(good, { ...who, email_verified: false })) === null);
+  ok('and a pass of someone else', (await says(good, { ...who, sub: '2' })) === null);
+}
+
+/* A database that does not answer. */
+{
+  const quiet = console.error;
+  console.error = () => {};
+  const broken = makeHandler({ db: { transaction: () => Promise.reject(new Error('secret-host down')) }, google: googleSays });
+  const r = await broken(new Request(HOME + '/api/state'));
+  console.error = quiet;
+  ok('says only that it is broken', r.status === 500 && (await r.text()) === '{"why":"broken"}');
+}
+await finish();

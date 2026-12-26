@@ -7,6 +7,8 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { askGoogle, GOOGLE_CLIENT_ID, makeHandler } from './account.mjs';
+import { local } from './db.mjs';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
 const LIMIT = 200_000;
@@ -80,7 +82,30 @@ const valid = list =>
   list.length <= 1000 &&
   list.every(e => e && text(e.id, 400) && text(e.name, 200) && text(e.about, 2000) && day(e.from) && day(e.to) && e.from <= e.to);
 
+/* The same accounts as on the live site, with a database of this computer's own in .data. */
+let kept;
+const ownAccounts = async request => {
+  kept ??= local(file('.data')).then(db => makeHandler({ db, google: askGoogle(GOOGLE_CLIENT_ID) }));
+  return (await kept)(request);
+};
+/* Node's own request, as the web Request that account.mjs reads, and its Response back again. */
+export async function passOn(handle, request, response) {
+  const parts = [];
+  let size = 0;
+  for await (const part of request) if ((size += part.length) <= 5_000_000) parts.push(part);
+  const answer = await handle(
+    new Request(`http://${request.headers.host}${request.url}`, {
+      method: request.method,
+      headers: request.headers,
+      ...(!['GET', 'HEAD'].includes(request.method) && { body: Buffer.concat(parts) }),
+    }),
+  );
+  response.writeHead(size > 5_000_000 ? 413 : answer.status, Object.fromEntries(answer.headers));
+  response.end(Buffer.from(await answer.arrayBuffer()));
+}
+
 export function createServer({
+  accounts = ownAccounts,
   write = calendar,
   show = () => run('/usr/bin/open', ['-b', 'com.apple.iCal']),
   mac = process.platform === 'darwin',
@@ -99,6 +124,8 @@ export function createServer({
     const url = request.url.split('?')[0];
     if (request.method === 'GET' && (url === '/' || url === '/index.html')) return send(200, page(), 'text/html; charset=utf-8');
     if (request.method === 'GET' && Object.hasOwn(ICONS, url)) return send(200, fs.readFileSync(file('.' + url)), ICONS[url]);
+    if (request.method === 'GET' && url === '/privasi') return send(200, fs.readFileSync(file('privasi.html')), 'text/html; charset=utf-8');
+    if (url.startsWith('/api/')) return passOn(accounts, request, response);
     /* Brings the calendar app to the front, nothing else. */
     if (url === '/open') {
       if (request.method !== 'POST') return send(405, '{}');

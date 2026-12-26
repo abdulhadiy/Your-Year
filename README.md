@@ -1,16 +1,20 @@
 # yoryer 27
 
-Prototipe kalender digital personal 2027: tandai tanggal penting, lihat saran libur panjang yang ikut menghitung tanggal itu, lalu simpan sebagai file cetak atau langsung ke kalender di perangkat.
+Kalender digital personal 2027: tandai tanggal penting, lihat saran libur panjang yang ikut menghitung tanggal itu, lalu simpan sebagai file cetak atau langsung ke kalender di perangkat.
 
 ## Membuka halaman
 
-Halaman ini berjalan di browser pada semua sistem. Jalankan server kecilnya untuk membukanya. Perlu Node.js, tanpa instalasi lain:
+Halaman ini berjalan di browser pada semua sistem. Jalankan server kecilnya untuk membukanya. Perlu Node.js:
+
+```bash
+npm install
+```
 
 ```bash
 npm start
 ```
 
-Lalu buka http://127.0.0.1:4327/. Tanpa server, `index.html` juga bisa dibuka langsung di browser. Di macOS, server membuat acara bisa masuk ke Kalender tanpa file.
+Lalu buka http://127.0.0.1:4327/. Tanpa server, `index.html` juga bisa dibuka langsung di browser, tetapi tanpa login dan Share. Di macOS, server membuat acara bisa masuk ke Kalender tanpa file.
 
 ## Cara pakai
 
@@ -39,20 +43,20 @@ Tombol Export menampilkan dua bagian: Digital, berisi kalender di perangkat, lal
 
 Semua halaman 300 dpi dan tepat seukuran hasil jadinya. Tepinya kertas putih dengan ruang untuk spiral di atas, jadi tidak perlu bleed dan tidak ada bagian yang terpotong. Setiap halaman berisi foto, tanggal, dan daftar pendek yang menjelaskan tanggal yang ditandai. Bulan tanpa foto memakai seluruh halaman untuk tanggal. Urutan fotonya sama dengan di layar, tetapi potongannya mengikuti bentuk halaman, jadi bisa sedikit berbeda. Warnanya RGB. Tanyakan ke percetakan kalau mereka meminta CMYK, dan minta contoh cetak sebelum mencetak banyak.
 
-## Share, sebagai prototipe
+## Login dan Share
 
 Tombol Share meminta login dulu, lalu menampilkan dua pilihan. Export juga meminta login setelah formatnya dipilih. Fitur lain tidak membutuhkan login. Tombol bulat di kanan atas membuka login, atau akun kalau sudah login, dan pilihan bahasa ada di keduanya. Setelah login tombolnya memakai inisial nama. Kalendernya sama untuk pemilik, teman, dan pemegang link: tanggal, libur panjang, daftar acara, dan foto.
 
-- **Edit bareng**: undangan untuk satu email. Link undangannya adalah link login: teman yang membukanya langsung masuk dengan email itu, melihat semua acara dan foto, lalu menambah, mengubah, dan menghapusnya tanpa persetujuan. Tampilannya sama dengan milik pemilik, termasuk Export dan Share. Keduanya bisa membaca siapa mengubah acara apa di Perubahan teman dan mengembalikan acara yang dihapus teman. Hanya pemilik yang bisa mengundang, mengeluarkan teman, dan mematikan link.
+- **Edit bareng**: undangan untuk satu email. Pemilik menyalin linknya dan mengirimnya sendiri. Teman login dengan akun Google yang memakai email itu, melihat semua acara dan foto, lalu menambah, mengubah, dan menghapusnya tanpa persetujuan. Tampilannya sama dengan milik pemilik, termasuk Export dan Share. Keduanya bisa membaca siapa mengubah acara apa di Perubahan teman dan mengembalikan acara yang dihapus teman. Hanya pemilik yang bisa mengundang, mengeluarkan teman, dan mematikan link.
 - **Bagikan kalender**: undangan yang sama, tetapi hanya untuk melihat. Selain itu ada Link untuk siapa saja, yang dibuka tanpa login. Isinya selalu mengikuti kalender terbaru. Tanpa login, pilihan bahasa ada di kepala halaman.
 - **Minta akses edit**: halaman lihat sama dengan halaman pemilik, termasuk nama pembuat acara, Export, dan Share. Bedanya, tombol utamanya Minta akses edit, dan menambah acara atau foto juga membuka permintaan itu. Setelah diterima, tombol utamanya menjadi Edit kalender ini. Yang belum login diminta login dulu, lalu permintaannya sampai ke pemilik di Share, Edit bareng, untuk diterima atau ditolak.
 - **Semua orang dan Orang**: dua tombol di atas daftar acara, muncul kalau kalender diisi lebih dari satu orang, dan tetap terlihat saat daftar digulir. Semua orang menampilkan semuanya. Lewat Orang, pilih Saya, satu teman, atau beberapa orang sekaligus, lalu kalender dan daftar hanya menampilkan acara mereka. Pemilik kalender juga bisa menekan Tambah orang di menu itu untuk mengundang teman. Pencarian, Export, dan cetak tetap berisi semuanya.
 
 Saat pemilik atau teman sedang mengubah acara, inisialnya muncul di samping tombol akun orang lain yang membuka kalender yang sama. Inisial itu hilang 2 menit setelah perubahan terakhir, atau langsung saat halamannya ditutup.
 
-**Belum ada server dan belum ada login sungguhan.** Akun, link, dan perubahan disimpan di browser ini dengan kunci `moment-share` dan `moment-here`, jadi linknya hanya bisa dibuka di browser yang sama. Tidak ada email yang dikirim: kode login tertulis di layar, dan Google memakai akun contoh. Jangan pasang bagian ini untuk umum sebelum syarat di [spesifikasinya](docs/leyline/specs/2026-12-25-share-login.md) dibuat.
+Login memakai Google. Server memeriksa ke Google bahwa izinnya memang dibuat untuk halaman ini, lalu memberi cookie yang tidak bisa dibaca skrip. Semua hak diperiksa di server pada setiap permintaan, di `account.mjs`: halaman hanya menampilkan yang diizinkan server. Aturannya ada di [spesifikasinya](docs/leyline/specs/2026-12-25-share-login.md), dan `tests/rights.mjs` mencoba setiap larangan langsung ke server.
 
-Untuk mencobanya sendiri: tekan Share, login, pilih Edit bareng, lalu buat undangan. Tekan Buka link untuk mencoba yang diterima teman. Login di halaman undangan atau halaman lihat hanya berlaku di tab itu, jadi beberapa orang bisa dicoba berdampingan. Kalender sendiri bisa dibuat dari halaman link yang sudah mati, dan juga hanya berlaku di tab itu.
+Kalender sendiri selalu disimpan di browser dulu, jadi tetap jalan tanpa login dan tanpa internet. Setelah login, perubahannya dikirim ke akun dan perubahan dari perangkat lain diambil. Selama kalender dibagikan dan halamannya terbuka, halaman menanyakan perubahan setiap 4 sampai 12 detik, dan berhenti setelah 10 menit tanpa sentuhan.
 
 ## Pintasan keyboard
 
@@ -104,7 +108,7 @@ Arah visual, token, dan komponen ada di [DESIGN.md](DESIGN.md).
 - Hari libur nasional dan cuti bersama 2027, dengan angka tebal. Tanggal pengguna berupa lingkaran penuh, dan libur panjang berlatar abu-abu.
 - Teks awalnya berbahasa Indonesia. Pilihan bahasa di tombol akun mengubah semuanya ke bahasa Inggris, juga file cetak dan acara di kalender.
 
-Tanggal dan foto disimpan di browser pengguna dan tidak diunggah. `server.mjs` hanya bisa dibuka dari komputer itu sendiri, dan hanya halaman ini yang boleh memintanya menulis ke Kalender. Satu-satunya pengecualian: kalau pengguna memilih Google Calendar, nama dan tanggal acaranya dikirim ke Google. Foto tidak pernah dikirim. Di prototipe Share, foto terlihat lewat link karena dibaca dari browser yang sama.
+Tanpa login, tanggal dan foto hanya disimpan di browser pengguna. Setelah login, keduanya juga disimpan di akun, dengan foto diperkecil sampai 2000 piksel. `server.mjs` hanya bisa dibuka dari komputer itu sendiri, dan hanya halaman ini yang boleh memintanya menulis ke Kalender. Kalau pengguna memilih Google Calendar, nama dan tanggal acaranya dikirim ke Google, tanpa foto. Penjelasan untuk pengguna ada di `privasi.html`.
 
 Kalau `index.html` dibuka langsung sebagai file, Chrome kadang tidak menyimpan pilihan setelah halaman dimuat ulang. Lewat server web, misalnya saat sudah online, masalah ini tidak muncul dalam pengujian.
 
@@ -117,7 +121,7 @@ Kalau `index.html` dibuka langsung sebagai file, Chrome kadang tidak menyimpan p
 
 ## Mengubah isi
 
-Halamannya ada di `index.html`. `server.mjs` menyajikannya, dan `calendar.js` menulis ke Kalender Mac. Data berada di bagian `<script>`:
+Halamannya ada di `index.html`. `server.mjs` menyajikannya di komputer ini, dan `calendar.js` menulis ke Kalender Mac. `account.mjs` berisi login, kalender di akun, dan semua hak. `db.mjs` menghubungkannya ke Postgres: Neon di situs online, atau PGlite di folder `.data` di komputer ini. `api/index.mjs` menjalankannya di Vercel. Data berada di bagian `<script>`:
 
 | Data | Isi |
 |---|---|
@@ -162,15 +166,16 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 | `toast.mjs` | Pesan status setiap tindakan, acara di lembar tanggal, dan letak pesan dan tombol Tambah acara di berbagai lebar layar |
 | `hold.mjs` | Hapus acara dengan menahan tombol 2 detik: mouse, keyboard, pembaca layar, dan gerak dikurangi |
 | `refresh.mjs` | Klik logo: kilau, skeleton, data dibaca ulang, dan tidak ada yang hilang |
-| `share.mjs` | Prototipe Share: login dan kode yang salah, link lihat yang mengikuti kalender, link yang mati, export setelah login, akun, dua bahasa, dan lebar 320 sampai 700px |
-| `guest.mjs` | Kalender yang sama untuk pemilik, teman, dan pemegang link, foto di ketiganya, kalender sendiri di tab terpisah, undangan lihat dan edit yang langsung login, minta akses edit, bahasa di kepala halaman, dan lebar 320 sampai 900px |
+| `share.mjs` | Login yang dibatalkan dan ditolak, link lihat yang mengikuti kalender, link yang mati, export setelah login, akun, dua perangkat dan dua orang di satu browser, dua bahasa, dan lebar 320 sampai 700px |
+| `guest.mjs` | Kalender yang sama untuk pemilik, teman, dan pemegang link, foto di ketiganya, kalender sendiri, undangan lihat dan edit untuk satu akun Google, minta akses edit, bahasa di kepala halaman, dan lebar 320 sampai 900px |
 | `search.mjs` | Pencarian: pintasan, hasil menurut nama, teman, bulan, dan tanggal, pilihan dengan keyboard, tanpa hasil, dan lebar 320 sampai 960px |
-| `together.mjs` | Prototipe Edit bareng: undangan untuk satu email, perubahan dari dua sisi, catatan perubahan, siapa yang sedang mengubah, mengeluarkan dan meninggalkan, dua bahasa, dan lebar 320 sampai 700px |
+| `together.mjs` | Edit bareng: undangan untuk satu email, perubahan dari dua sisi, catatan perubahan, siapa yang sedang mengubah, mengeluarkan dan meninggalkan, dua bahasa, dan lebar 320 sampai 700px |
 | `why.mjs` | Akibat dari Hapus akun, Keluarkan, Matikan link, dan tombol sejenis: muncul saat disorot, saat fokus keyboard, dan saat disentuh |
 | `makers.mjs` | Menampilkan acara dari orang tertentu, dan tombolnya yang tetap di atas saat digulir: pemilik, teman, beberapa sekaligus, di tahun dan bulan, 320 sampai 1280px. Juga halaman lihat yang tidak bisa mengubah apa pun sebelum pemiliknya menerima permintaan |
 | `header.mjs` | Kepala halaman untuk pemilik, teman, dan halaman lihat: pencarian di tengah tepat di bawah lembarnya, Export dan Share selebar panel, 320 sampai 1728px |
 | `keys.mjs` | Pintasan keyboard: panah antarbulan, huruf untuk tindakan utama, dan kotak hover yang menyebut tombolnya |
 | `server.mjs` | Server lokal: siapa yang boleh menulis, alur ke aplikasi kalender dengan tiruan, dan pembuatan aplikasi kecilnya |
+| `rights.mjs` | Server akun tanpa halaman: setiap hal yang tidak boleh dilakukan pemegang link, teman, akun lain, dan situs lain, juga data yang tidak boleh terlihat |
 | `flows.mjs` | Alur yang saling bertemu: dua tab, tombol Kembali saat jendela terbuka, lembar Export yang ditutup saat masih bekerja, ganti pengguna, dan data tersimpan yang rusak |
 | `phone.mjs` | Semua alur dengan sentuhan: menambah, mengubah, menghapus, foto, cari, lembar yang ditarik turun, geser bulan, keyboard layar, ponsel mendatar, dan ponsel 320px |
 
@@ -178,11 +183,12 @@ Tangkapan layar tersimpan di `test-output/`, yang tidak ikut ke Git.
 
 ## Situs online
 
-Vercel menayangkan branch `main`. `vercel.json` membuat yang tayang hanya `index.html` dan ikonnya (`icon.svg`, `favicon.ico`, `apple-touch-icon.png`, yaitu angka 27 dari logo): tanpa itu Vercel mengira `server.mjs`, server lokal untuk Mac, adalah server situsnya, lalu semua alamat menjawab error 500. Alamat situsnya juga harus terdaftar di Authorized JavaScript origins, supaya Google Calendar bisa diisi dari sana.
+Vercel menayangkan branch `main`. `vercel.json` membuat yang tayang hanya `index.html`, `privasi.html`, ikonnya, dan server akun di `/api` (ikonnya `icon.svg`, `favicon.ico`, `apple-touch-icon.png`, yaitu angka 27 dari logo): tanpa itu Vercel mengira `server.mjs`, server lokal untuk Mac, adalah server situsnya, lalu semua alamat menjawab error 500. Databasenya Neon, lewat Storage di Vercel, yang mengisi `DATABASE_URL`. Tabelnya dibuat sendiri saat pertama dipakai. Alamat situsnya juga harus terdaftar di Authorized JavaScript origins, supaya login dan Google Calendar berjalan di sana.
 
 ## Yang belum ada
 
-- Server, login, dan pengirim email untuk Share. Yang ada sekarang hanya prototipe di satu browser. Tautan Laporkan dan kebijakan privasi juga belum ada, karena tujuannya belum dibuat.
+- Login dengan email dan pengirim email undangan. Undangan dikirim sendiri oleh pemilik sebagai link.
+- Tombol Laporkan, dan pemeriksaan hukum untuk kebijakan privasi.
 - Percobaan cetak di percetakan sungguhan.
 - Foto di kalender digital, karena acaranya hanya memuat tanggal dan teks.
 - Percobaan impor file `.ics` di Google Calendar, Apple Calendar, dan Outlook.

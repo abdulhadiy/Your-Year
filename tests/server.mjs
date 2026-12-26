@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import { createServer, makeApp } from '../server.mjs';
-import { browser, errs, ok, checkAxe, openPrint, finish, addFour } from './helpers.mjs';
+import { browser, errs, ok, checkAxe, openPrint, finish, addFour, world } from './helpers.mjs';
 
 let answer = 'yes',
   wait = 150,
@@ -23,7 +23,7 @@ const write = async input => {
   return result;
 };
 const start = async options => {
-  const server = createServer({ write, show, page, mac: true, ...options });
+  const server = createServer({ write, show, page, mac: true, accounts: world().handle, ...options });
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   return server;
 };

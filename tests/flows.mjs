@@ -29,7 +29,6 @@ const add = async (p, name) => {
   await p.click('#savenote');
   await p.waitForSelector('#note:not([open])', { state: 'attached' });
 };
-const account = mail => ({ session: { email: mail, at: 1 }, accounts: { [mail]: { name: 'Tes', events: [], view: null } } });
 
 const twoTabs = async login => {
   const { c, open } = await mk({ events: [{ name: 'Awal', date: '2027-01-05' }] }),
@@ -125,7 +124,7 @@ const people = async () => {
     await p.waitForSelector('.state[data-kind=wrong]');
     await p.click('#closeprint');
   };
-  await p.evaluate(s => (localStorage['moment-share'] = JSON.stringify(s)), account('satu@contoh.id'));
+  await loggedIn(p);
   await p.reload();
   await stick();
   await stick();
@@ -133,6 +132,7 @@ const people = async () => {
   await p.click('#me');
   await p.click('#sharebody button:text-is("Keluar")');
   await p.click('#sharebody .step button:text-is("Keluar")');
+  await p.waitForSelector('#sharesheet', { state: 'hidden' });
   await stick();
   ok('after logging out it is asked again, so the next person uses their own account', asked === 2, asked);
   await c.close();
@@ -153,8 +153,10 @@ const broken = async () => {
   for (const [key, value] of [
     ['moment-design', 'null'],
     ['moment-design', '{"events":{}}'],
-    ['moment-share', 'null'],
-    ['moment-share', '{"accounts":null}'],
+    ['moment-account', 'null'],
+    ['moment-account', '{"accounts":null}'],
+    ['moment-account', '{"session":{"email":"a@b.id"},"accounts":{"a@b.id":{}}}'],
+    ['moment-synced', '{"mail":"a@b.id","events":5}'],
   ]) {
     const c = await browser.newContext(),
       p = await c.newPage();

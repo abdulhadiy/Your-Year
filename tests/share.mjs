@@ -1,13 +1,13 @@
-/* Sharing, as a prototype: log in, share a view, export, and the account. The owner and the friend are two tabs of one browser. */
-import { browser, url, errs, ok, checkAxe, finish, out } from './helpers.mjs';
+/* Sharing: log in, share a view, export, and the account. Whoever opens a link has a browser of their own. */
+import { addPhotos, newWorld, visit, soon, settled, logIn, url, errs, ok, checkAxe, finish, out } from './helpers.mjs';
 
 const EVENTS = [
   { name: 'Ulang Tahun Ibu', date: '2027-01-12' },
   { name: 'Rahasia', date: '2027-02-14' },
   { name: 'Arisan', date: '2027-06-02' },
 ];
-const mk = async ({ width = 1280, height = 800, events = EVENTS, more = {}, ...rest } = {}) => {
-  const c = await browser.newContext({ viewport: { width, height }, permissions: ['clipboard-read', 'clipboard-write'], ...rest });
+const mk = async ({ width = 1280, height = 800, events = EVENTS, w = newWorld(), lang = { lang: 'id' }, ...rest } = {}) => {
+  const c = await visit(w, { viewport: { width, height }, permissions: ['clipboard-read', 'clipboard-write'], ...rest });
   /* The clipboard is one for the whole computer, and suites run side by side: what was written is kept per page, once writing it worked. */
   await c.addInitScript(() => {
     const write = navigator.clipboard.writeText.bind(navigator.clipboard);
@@ -19,19 +19,29 @@ const mk = async ({ width = 1280, height = 800, events = EVENTS, more = {}, ...r
       localStorage.seeded = 1;
       for (const k in s) localStorage[k] = JSON.stringify(s[k]);
     },
-    { 'moment-lang': { lang: 'id' }, 'moment-design': { events, month: 0 }, ...more },
+    { 'moment-lang': lang, 'moment-design': { events, month: 0 } },
   );
   const open = async (to = url) => {
     const p = await c.newPage();
     p.setDefaultTimeout(8000);
     p.on('pageerror', e => errs.push(e.message));
-    p.on('request', r => r.url().startsWith(url) || r.url().startsWith('blob:') || errs.push('request to ' + r.url()));
+    p.on(
+      'request',
+      r =>
+        r.url().startsWith(url) ||
+        r.url().startsWith('blob:') ||
+        r.url().startsWith('https://accounts.google.com/') ||
+        errs.push('request to ' + r.url()),
+    );
     await p.goto(to);
+    await settled(p);
     return p;
   };
-  return { c, open };
+  /* Someone else, with an empty browser. */
+  const other = async (to, more = {}) => (await mk({ width, height, events: [], w, ...rest, ...more })).open(to);
+  return { c, open, other, w };
 };
-const store = p => p.evaluate(() => JSON.parse(localStorage['moment-share'] || '{}'));
+const session = p => p.evaluate(() => JSON.parse(localStorage['moment-account'] || '{}').session?.email);
 const design = p => p.evaluate(() => JSON.parse(localStorage['moment-design'] || '{}'));
 const title = p => p.innerText('#sharetitle');
 const press = (p, text) => p.click(`#sharebody button:text-is("${text}")`);
@@ -49,50 +59,36 @@ const hold = async (p, text) => {
   await p.waitForTimeout(2150);
   await p.mouse.up();
 };
-const logIn = async (p, mail = 'rani@contoh.id', name = 'Rani') => {
-  await p.fill('#mail', mail);
-  await go(p);
-  await p.fill('#code', await p.innerText('.proto b'));
-  await go(p);
-  if (name) {
-    await p.fill('#myname', name);
-    await go(p);
-  }
-};
 const owner = async () => {
-  const { c, open } = await mk();
+  const { c, open, other, w } = await mk();
   const p = await open();
   ok('the invitation row is there with three events', await p.isVisible('#invite'));
   await p.keyboard.press('s');
   ok('S opens sharing, which starts with logging in', (await title(p)) === 'Login' && (await p.locator('[data-step]').count()) === 0);
   ok('the title has the focus', (await p.evaluate(() => document.activeElement.id)) === 'sharetitle');
   ok('it says why', (await p.innerText('#sharebody')).includes('membagikan kalender atau mengajak teman'));
-  await p.fill('#mail', 'rani');
-  await go(p);
-  ok('a wrong address is explained', /nama@contoh\.com/.test(await p.innerText('#mail-e')) && (await p.inputValue('#mail')) === 'rani');
-  await checkAxe(p, 'axe login with an error');
-  await p.fill('#mail', 'rani@contoh.id');
-  await go(p);
-  const code = await p.innerText('.proto b'),
-    wrong = code === '111111' ? '222222' : '111111';
-  ok('one field for the code, filled in by the system', (await p.getAttribute('#code', 'autocomplete')) === 'one-time-code');
-  ok('a new code has to wait', await p.isDisabled('#sharebody .quiet'));
-  await p.fill('#code', wrong);
-  await go(p);
-  ok('a wrong code keeps the text and counts', /Sisa 4/.test(await p.innerText('#code-e')) && (await p.inputValue('#code')) === wrong);
-  for (let i = 0; i < 4; i++) await go(p);
-  await p.fill('#code', code);
-  await go(p);
-  ok('after five wrong codes the right one is refused', /5 kali salah/.test(await p.innerText('#code-e')));
-  ok('nothing is kept before logging in', !(await store(p)).accounts);
-  await p.click('#shareback');
+  await checkAxe(p, 'axe login');
+  await p.screenshot({ path: out + '/login.png' });
+  await p.evaluate(() => void (window.googleAs = ''));
+  await p.click('#google');
+  await p.waitForSelector('#sharenote:not([hidden])');
+  ok('closing the window of Google says so, and it can be tried again', /dibatalkan/.test(await p.innerText('#sharenote')));
+  await p.evaluate(() => void (window.googleAs = 'nobody'));
+  await p.click('#google');
+  await p.waitForFunction(() => /belum berhasil/.test(document.querySelector('#sharenote').innerText));
+  ok('a pass that Google does not know is refused', (await title(p)) === 'Login');
+  ok(
+    'there is no field for an address and nothing about a test',
+    !(await p.locator('#sharebody input').count()) && !/prototipe|contoh/i.test(await p.innerText('#sharebody')),
+  );
+  ok('nothing is kept before logging in', !Object.keys(await w.accounts()).length && !(await session(p)));
   await logIn(p);
+  await p.waitForSelector('[data-step=look]');
   ok('then the choices are there', (await title(p)) === 'Share' && (await p.locator('[data-step]').count()) === 2);
   await checkAxe(p, 'axe share');
   await p.click('[data-step=look]');
   await anyone(p);
-  const s = await store(p);
-  ok('the events are in the account', s.accounts['rani@contoh.id'].events.length === 3);
+  ok('the events are in the account', await soon(async () => (await w.accounts())['rani@contoh.id'].events.length === 3));
 
   /* The view link holds every event, now and later. */
   ok('nothing to choose: everyone sees all events', (await p.locator('#sharebody input').count()) === 0);
@@ -111,7 +107,7 @@ const owner = async () => {
   ok('the link has 128 random bits', /#lihat=[\w-]{22}$/.test(look));
   await p.waitForFunction(() => document.querySelector('#toast').innerText.includes('Link disalin'));
   ok('and is copied', (await p.evaluate(() => window.copied)) === look);
-  const v = await open(look);
+  const v = await other(look);
   const seen = await v.innerText('body');
   ok('the view page names the owner', (await v.title()) === 'Kalender Rani 2027');
   ok(
@@ -161,24 +157,24 @@ const owner = async () => {
   await p.mouse.down();
   await p.waitForTimeout(400);
   await p.mouse.up();
-  ok('a short press does not turn the link off', !!(await store(p)).accounts['rani@contoh.id'].view);
+  ok('a short press does not turn the link off', !!(await w.accounts())['rani@contoh.id'].view);
   ok('turning it off says what stays with others', /tetap punya salinannya/.test(await p.innerText('#why')));
   await hold(p, 'Matikan');
   await v.waitForSelector('#gone:not([hidden])');
   ok('the open page closes at once', !(await v.innerText('body')).includes('Ulang Tahun Ibu'));
-  const dead = await open(url + '#titip=nonsense'),
+  const dead = await other(url + '#titip=nonsense'),
     text = await dead.innerText('main');
   ok('a dead and a wrong link look the same', text === (await v.innerText('main')) && /sudah tidak aktif/.test(text));
   await checkAxe(dead, 'axe dead link');
   await dead.click('#gonemine');
   await logIn(dead, 'rani@contoh.id', null);
   await dead.waitForFunction(() => location.hash === '#2027' && !document.documentElement.dataset.guest);
-  ok('and leads to the own calendar', (await dead.innerText('#datelist')).includes('Rahasia'));
+  ok('and leads to the own calendar', await soon(async () => (await dead.innerText('#datelist')).includes('Rahasia')));
   await c.close();
 };
 
 const accountTest = async () => {
-  const { c, open } = await mk();
+  const { c, open, w } = await mk();
   const p = await open();
   await p.click('#me');
   ok(
@@ -203,17 +199,14 @@ const accountTest = async () => {
     'a choice in export asks to log in first',
     (await title(p)) === 'Login' && /export langsung berjalan/.test(await p.innerText('#sharebody')),
   );
-  ok('and only then', (await p.isHidden('#print')) && !(await store(p)).session);
+  ok('and only then', (await p.isHidden('#print')) && !(await session(p)));
   await checkAxe(p, 'axe login for export');
   await p.click('#shareback');
   await p.waitForSelector('[data-format=device]');
   ok('back leads to the choices', await p.isHidden('#sharesheet'));
   await p.click('[data-format=device]');
   const [file] = await Promise.all([p.waitForEvent('download'), logIn(p, 'rani@contoh.id', 'Rani Puspa')]);
-  ok(
-    'after logging in the choice runs by itself',
-    /\.ics$/.test(file.suggestedFilename()) && (await store(p)).session.email === 'rani@contoh.id',
-  );
+  ok('after logging in the choice runs by itself', /\.ics$/.test(file.suggestedFilename()) && (await session(p)) === 'rani@contoh.id');
   ok('and its result is there', (await p.isVisible('#done')) && /diunduh/.test(await p.innerText('#donetitle')));
   await p.click('#donesave');
   const [pdf] = await Promise.all([p.waitForEvent('download'), p.click('[data-format=mini]')]);
@@ -233,7 +226,7 @@ const accountTest = async () => {
   await checkAxe(p, 'axe account');
   await p.fill('#myname', 'Rani P');
   await go(p);
-  ok('the name can be changed', (await store(p)).accounts['rani@contoh.id'].name === 'Rani P');
+  ok('the name can be changed', await soon(async () => (await w.accounts())['rani@contoh.id'].name === 'Rani P'));
   ok('and the initials follow', (await p.innerText('#me')) === 'RP');
   await press(p, 'Keluar');
   ok('leaving keeps the calendar unless told otherwise', await p.isChecked('.tick input >> nth=0'));
@@ -246,7 +239,10 @@ const accountTest = async () => {
   await hold(p, 'Keluar dan hapus');
   await p.waitForSelector('#sharesheet', { state: 'hidden' });
   ok('the initials are gone too', !(await p.innerText('#me')));
-  ok('gone from this browser', (await design(p)).events.length === 0 && !(await store(p)).session);
+  ok(
+    'gone from this browser',
+    (await design(p)).events.length === 0 && !(await session(p)) && (await w.accounts())['rani@contoh.id'].events.length === 3,
+  );
   await p.evaluate(() => {
     const d = {
       events: [
@@ -260,7 +256,9 @@ const accountTest = async () => {
   await p.reload();
   await p.click('#share');
   await logIn(p, 'rani@contoh.id', null);
+  await p.waitForSelector('[data-step=look]');
   const joined = (await design(p)).events.map(e => e.name).sort();
+  ok('in the account too', await soon(async () => (await w.accounts())['rani@contoh.id'].events.length === 4));
   ok('logging in again joins both, without doubles', joined.join() === 'Arisan,Baru,Rahasia,Ulang Tahun Ibu', joined.join());
   await p.keyboard.press('Escape');
   await p.click('#me');
@@ -270,20 +268,16 @@ const accountTest = async () => {
   ok('deleting names what is lost', /4 acara dan 0 link/.test(await p.innerText('#why')));
   await hold(p, 'Hapus akun');
   await p.waitForSelector('#sharesheet', { state: 'hidden' });
-  ok('the account is gone, the calendar stays', !Object.keys((await store(p)).accounts).length && (await design(p)).events.length === 4);
+  ok('the account is gone, the calendar stays', !Object.keys(await w.accounts()).length && (await design(p)).events.length === 4);
 
-  /* Nothing can be kept: the choice stays and says so. */
+  /* The server cannot do it: the choice stays and says so. */
   await p.click('#share');
   await logIn(p);
   await p.click('[data-step=look]');
   await anyone(p);
-  await p.evaluate(
-    () =>
-      (Storage.prototype.setItem = () => {
-        throw new Error('full');
-      }),
-  );
+  await p.route('**/api/do*', r => r.abort());
   await press(p, 'Buat link');
+  await p.waitForSelector('#sharenote:not([hidden])');
   ok('a failed link says so', /belum bisa dibuat/.test(await p.innerText('#sharenote')) && (await p.locator('#sharelink').count()) === 0);
   await c.close();
 };
@@ -296,7 +290,7 @@ const small = async () => {
     [360, 640, 'light'],
     [700, 900, 'dark'],
   ]) {
-    const { c, open } = await mk({ width, height, colorScheme: scheme, hasTouch: true, reducedMotion: 'reduce' });
+    const { c, open, other } = await mk({ width, height, colorScheme: scheme, hasTouch: true, reducedMotion: 'reduce' });
     const p = await open();
     const fits = async (page, name) => {
       const bad = await page.evaluate(() => {
@@ -329,11 +323,13 @@ const small = async () => {
     await press(p, 'Buat link');
     await p.waitForSelector('#sharelink');
     await fits(p, 'link');
-    const g = await open(await p.inputValue('#sharelink'));
+    const g = await other(await p.inputValue('#sharelink'));
     await fits(g, 'view');
     if (width === 375) await checkAxe(g, 'axe view page, phone and dark');
     await p.bringToFront();
-    await p.keyboard.press('Escape');
+    await p.click('#shareback');
+    await p.click('#shareback');
+    await p.click('#closeshare');
     await fits(p, 'year, logged in');
     await p.click('#me');
     await fits(p, 'account');
@@ -344,11 +340,13 @@ const small = async () => {
 
 const words = async () => {
   /* Someone without a calendar, whose browser is set to English. */
-  const { c, open } = await mk({ events: [], locale: 'en-US' });
+  const { c, open, other } = await mk({ events: [], locale: 'en-US' });
   const p = await open();
   await p.click('#share');
-  await press(p, 'Lanjutkan dengan Google');
-  ok('Google fills in the name of an example account', (await p.inputValue('#myname')) === 'Rani');
+  await p.evaluate(() => void (window.googleAs = 'rani@contoh.id|Rani'));
+  await p.click('#google');
+  await p.waitForSelector('#myname');
+  ok('Google fills in the name', (await p.inputValue('#myname')) === 'Rani');
   await go(p);
   await p.click('[data-step=look]');
   await anyone(p);
@@ -359,11 +357,11 @@ const words = async () => {
   await p.click('#yearbox [data-date="2027-03-19"]');
   await p.fill('#ename', '<img src=x onerror=alert(1)>');
   await p.click('#savenote');
-  await p.evaluate(() => localStorage.removeItem('moment-lang'));
-  const g = await open(link);
+  const g = await other(link, { lang: {} });
   ok(
     'the page follows the language of the browser',
     (await g.title()) === "Rani's calendar 2027" && (await g.innerText('#add')) === 'Request to edit',
+    (await g.title()) + (await g.innerText('#add')),
   );
   ok('names stay plain text', (await g.locator('img[src=x]').count()) === 0 && (await g.innerText('#datelist')).includes('<img src=x'));
 
@@ -393,10 +391,90 @@ const words = async () => {
   await c.close();
 };
 
+/* One account on two devices, without internet for a while, and two people on one computer. */
+const devices = async () => {
+  const { c, open, other, w } = await mk();
+  const p = await open(),
+    has = (x, name, there = true) =>
+      soon(async () => {
+        await x.evaluate(() => dispatchEvent(new Event('online')));
+        return (await x.innerText('#datelist')).includes(name) === there;
+      });
+  await p.click('#share');
+  await logIn(p);
+  await p.waitForSelector('[data-step=look]');
+  await p.keyboard.press('Escape');
+  await p.click('#yearbox [data-month="1"]');
+  const picture = await p.evaluate(() => {
+    const k = Object.assign(document.createElement('canvas'), { width: 3000, height: 2000 });
+    k.getContext('2d').fillRect(0, 0, 3000, 2000);
+    return k.toDataURL('image/jpeg').split(',')[1];
+  });
+  await addPhotos(p, [{ name: 'a.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(picture, 'base64') }]);
+  await p.goBack();
+  ok('a photo goes to the account', await soon(async () => (await w.accounts())['rani@contoh.id'].photos[1]?.length === 1));
+  const q = await other(url);
+  await q.click('#me');
+  await logIn(q, 'rani@contoh.id', null);
+  await q.waitForSelector('#yearbox .minis img');
+  ok('another device has the events and the photo', (await q.innerText('#datelist')).includes('Rahasia'));
+  ok(
+    'the photo there is at most 2000 pixels wide',
+    await soon(() => q.evaluate(() => document.querySelector('.minis img').naturalWidth === 2000)),
+  );
+  await q.keyboard.press('Escape');
+  await q.click('#yearbox [data-date="2027-10-05"]');
+  await q.fill('#ename', 'Dari HP');
+  await q.click('#savenote');
+  ok('what is added there arrives here', await has(p, 'Dari HP'));
+
+  /* Without internet: both change something, and nothing is lost. */
+  await c.setOffline(true);
+  await p.click('#yearbox [data-date="2027-11-05"]');
+  await p.fill('#ename', 'Tanpa internet');
+  await p.click('#savenote');
+  await q.click('#yearbox [data-date="2027-11-08"]');
+  await q.fill('#ename', 'Sementara itu');
+  await q.click('#savenote');
+  await soon(async () => (await w.accounts())['rani@contoh.id'].events.some(e => e.name === 'Sementara itu'));
+  ok('without internet the calendar goes on', (await p.innerText('#datelist')).includes('Tanpa internet'));
+  await p.click('#me');
+  await press(p, 'Keluar');
+  await p.click('.tick >> nth=1');
+  await hold(p, 'Keluar dan hapus');
+  await p.waitForSelector('#sharenote:not([hidden])');
+  ok(
+    'logging out does not delete what is not in the account yet',
+    (await design(p)).events.some(e => e.name === 'Tanpa internet'),
+  );
+  await p.click('#shareback');
+  await p.click('#closeshare');
+  await c.setOffline(false);
+  ok('afterwards both have everything', (await has(p, 'Sementara itu')) && (await has(q, 'Tanpa internet')));
+
+  /* The next person on this computer gets their own calendar, not Rani's. */
+  await p.click('#me');
+  await press(p, 'Keluar');
+  await p.click('#sharebody .step button:text-is("Keluar")');
+  await p.waitForSelector('#sharesheet', { state: 'hidden' });
+  ok('logged out, the calendar is still in this browser', (await p.innerText('#datelist')).includes('Rahasia'));
+  await p.click('#me');
+  await logIn(p, 'dimas@contoh.id', 'Dimas');
+  await p.waitForFunction(() => document.querySelector('#me').innerText === 'D');
+  ok(
+    'somebody else who logs in then starts with their own',
+    !(await w.accounts())['dimas@contoh.id'].events.length && !(await p.innerText('#datelist')),
+  );
+  ok('and nothing of Rani is gone', (await w.accounts())['rani@contoh.id'].events.length === 6);
+  await c.close();
+};
+
 /* Apart from each other, so they can run at the same time. */
 await Promise.all(
-  [owner(), accountTest(), small(), words()].map((x, i) =>
-    x.catch(e => ok(['owner', 'account', 'small', 'words'][i] + ' ran to the end', false, e.message.slice(0, 600))),
+  [owner(), accountTest(), small(), words(), devices()].map((x, i) =>
+    x.catch(e =>
+      ok(['owner', 'account', 'small', 'words', 'devices'][i] + ' ran to the end', false, (e.stack ?? e.message).slice(0, 1500)),
+    ),
   ),
 );
 await finish();

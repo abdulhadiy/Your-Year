@@ -29,6 +29,7 @@ const queue = [
   ['header'],
   ['refresh'],
   ['server'],
+  ['rights'],
   ['flows'],
   ['phone'],
 ];

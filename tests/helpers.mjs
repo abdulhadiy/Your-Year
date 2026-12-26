@@ -4,20 +4,182 @@ import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { createHash, randomUUID } from 'node:crypto';
+import { makeHandler } from '../account.mjs';
+import { local } from '../db.mjs';
+import { passOn } from '../server.mjs';
 
 export const source = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 
 /* Served over HTTP because Chrome sometimes drops localStorage on file:// pages after a reload. */
+/* The page asks for news more often here, so nobody waits for it. */
 const server = http.createServer((request, response) => {
+  if (request.url.startsWith('/api/')) return passOn(world(request.headers['x-world']).handle, request, response);
   response.setHeader('content-type', 'text/html; charset=utf-8');
   /* The second address is the same page with a Google client ID filled in. Google itself is always replaced by a stand-in. */
   /* The real client ID stays out of the tests, so nothing here ever reaches Google. */
-  const withGoogle = id => source.replace(/GOOGLE_CLIENT_ID = '[^']*'/, `GOOGLE_CLIENT_ID = '${id}'`);
+  const withGoogle = id => source.replace(/GOOGLE_CLIENT_ID = '[^']*'/, `GOOGLE_CLIENT_ID = '${id}'`).replace('LOOK = 4e3', 'LOOK = 500');
   const pages = { '/': withGoogle(''), '/google': withGoogle('test') };
   response.end(pages[request.url] ?? '');
 });
 await new Promise(ready => server.listen(0, '127.0.0.1', ready));
 export const url = `http://127.0.0.1:${server.address().port}/`;
+
+/* The real account server with a database in memory. Every world has tables of its own, so tests side by side do not meet.
+   Google is replaced: a pass is an address and a name with | between them. */
+let database;
+const worlds = new Map();
+export const googleSays = async pass => {
+  const [mail, name = ''] = pass.split('|');
+  return mail.includes('@') ? { sub: mail, email: mail, name } : null;
+};
+export function world(id = 'main') {
+  if (worlds.has(id)) return worlds.get(id);
+  const schema = 'w_' + id.replace(/\W/g, '_');
+  const transaction = async run => {
+    const db = await (database ??= local());
+    return db.transaction(async q => {
+      await q(`create schema if not exists ${schema}`);
+      await q(`set local search_path to ${schema}`);
+      return run(q);
+    });
+  };
+  const db = { transaction, query: (sql, values) => transaction(q => q(sql, values)) },
+    handle = makeHandler({ db, google: googleSays });
+  const ready = () => handle(new Request('http://test/api/state'));
+  const w = {
+    id,
+    db,
+    handle,
+    /* Accounts as they are after some use, by address. */
+    async seed(accounts) {
+      await ready();
+      for (const [mail, { name, ...doc }] of Object.entries(accounts)) {
+        const own = randomUUID(),
+          whole = { events: [], team: [], viewers: [], asks: [], log: [], view: null, photos: {}, ...doc };
+        await db.query('insert into accounts (id, sub, email, name, doc) values ($1, $2, $2, $3, $4)', [
+          own,
+          mail,
+          name,
+          JSON.stringify(whole),
+        ]);
+        for (const l of [whole.view, ...whole.team, ...whole.viewers].filter(Boolean))
+          await db.query('insert into links (token, account) values ($1, $2)', [l.token, own]);
+      }
+    },
+    /* What the server has, by address. */
+    async accounts() {
+      await ready();
+      const { rows } = await db.query('select * from accounts');
+      return Object.fromEntries(rows.map(a => [a.email, { ...a.doc, name: a.name, here: a.here }]));
+    },
+    async change(mail, run) {
+      const doc = (await w.accounts())[mail];
+      run(doc);
+      await db.query('update accounts set doc = $2, here = $3, rev = rev + 1 where email = $1', [
+        mail,
+        JSON.stringify({ ...doc, here: undefined, name: undefined }),
+        JSON.stringify(doc.here),
+      ]);
+    },
+    /* A browser that is logged in from the start, and has its own calendar already. */
+    async enter(context, mail) {
+      const pass = randomUUID(),
+        a = (await w.accounts())[mail];
+      await db.query(`insert into sessions select $1, id, now() + interval '1 day' from accounts where email = $2`, [
+        createHash('sha256').update(pass).digest('hex'),
+        mail,
+      ]);
+      await context.addCookies([{ name: 'yoryer', value: pass, url, httpOnly: true, sameSite: 'Lax' }]);
+      await context.addInitScript(
+        ([mail, a]) => {
+          if (localStorage.entered) return;
+          localStorage.entered = 1;
+          localStorage['moment-account'] = JSON.stringify({ session: { email: mail }, accounts: { [mail]: a }, rev: '', at: Date.now() });
+          localStorage['moment-synced'] = JSON.stringify({ mail, events: a.events, photos: a.photos });
+        },
+        [mail, a],
+      );
+    },
+  };
+  worlds.set(id, w);
+  return w;
+}
+/* A calendar that is in use: the owner's browser, and for each link the browser of whoever would open it.
+   people: who logs in where, by the start of the link. Without one it is somebody who is not logged in. */
+export async function crowd({ accounts, owner, people = {}, seeds = {}, errs, script, ...options }) {
+  const w = newWorld(),
+    contexts = new Map();
+  await w.seed(accounts);
+  const context = async key => {
+    const c = await visit(w, options),
+      mail = key === '' ? owner : people[key];
+    if (mail) await w.enter(c, mail);
+    await c.addInitScript(
+      s => {
+        if (localStorage.seeded) return;
+        localStorage.seeded = 1;
+        for (const k in s) localStorage[k] = JSON.stringify(s[k]);
+      },
+      { ...seeds, 'moment-design': { events: key === '' ? accounts[owner].events : [], month: 0 } },
+    );
+    if (script) await c.addInitScript(script);
+    return c;
+  };
+  /* as: a name for one more browser on the same link. */
+  const open = async (hash = '', as = '', before) => {
+    const key = hash.split('/')[0],
+      id = key + as;
+    if (!contexts.has(id)) contexts.set(id, context(as ? as : key));
+    const p = await (await contexts.get(id)).newPage();
+    p.setDefaultTimeout(8000);
+    p.on('pageerror', e => errs.push(e.message));
+    await before?.(p);
+    await p.goto(url + hash);
+    await settled(p);
+    return p;
+  };
+  return { w, open, c: { close: async () => void (await Promise.all([...contexts.values()].map(async c => (await c).close()))) } };
+}
+/* A page behind a link asks the server before it draws. */
+export const settled = p =>
+  p.waitForFunction(
+    () =>
+      !('opening' in document.documentElement.dataset) &&
+      document.querySelector('#yearbox,#gone:not([hidden]),#join:not([hidden])')?.isConnected,
+  );
+/* Logs in through the page. With a name: the first time, when the name is asked too. */
+export async function logIn(p, mail = 'rani@contoh.id', name = 'Rani') {
+  await p.evaluate(who => void (window.googleAs = who), `${mail}|${name ?? ''}`);
+  await p.click('#google');
+  if (!name) return;
+  await p.fill('#myname', name);
+  await p.click('#sharebody [type=submit]');
+}
+let counted = 0;
+export const newWorld = () => world('n' + ++counted);
+/* A browser of its own in that world, with a stand-in for Google's window. The page's googleAs says who presses there. */
+export async function visit(w, options = {}, who = 'tes@contoh.id|Tes') {
+  const c = await browser.newContext({ ...options, extraHTTPHeaders: { 'x-world': w.id } });
+  await fakeGoogle(c, who);
+  return c;
+}
+export const fakeGoogle = (c, who = 'tes@contoh.id|Tes') =>
+  c.route('https://accounts.google.com/**', r =>
+    r.fulfill({
+      contentType: 'text/javascript',
+      body: `window.google = { accounts: { oauth2: { initTokenClient: o => ({ requestAccessToken: () => setTimeout(() =>
+        window.googleAs === '' ? o.error_callback({ type: 'popup_closed' }) : o.callback({ access_token: window.googleAs ?? ${JSON.stringify(who)}, scope: o.scope })) }) } } };`,
+    }),
+  );
+/* Waits until something is so, because the server answers a moment later. */
+export async function soon(check, ms = 6000) {
+  for (const end = Date.now() + ms; ;) {
+    const answer = await check();
+    if (answer || Date.now() > end) return answer;
+    await new Promise(next => setTimeout(next, 60));
+  }
+}
 
 /* Screenshots for a visual check. The folder is ignored by git. */
 export const out =
@@ -58,19 +220,29 @@ export async function openMonth(p, m) {
   await landed(p);
 }
 
-/* Export needs an account. Logging in itself is tested in share.mjs, so here it is only written down. */
+/* Export needs an account. Logging in itself is tested in share.mjs, so here it happens behind the page. Everyone is somebody else. */
+let people = 0;
 export const loggedIn = p =>
-  p.evaluate(() => {
+  p.evaluate(async mail => {
+    const had = key => {
+      try {
+        return JSON.parse(localStorage[key] ?? '{}');
+      } catch {
+        return {};
+      }
+    };
+    if (had('moment-account').session) return;
+    const headers = { 'content-type': 'application/json' };
+    await fetch('/api/login', { method: 'POST', headers, body: JSON.stringify({ pass: mail + '|Tes' }) });
     try {
-      if (JSON.parse(localStorage['moment-share'] ?? '{}').session) return;
-      const mail = 'tes@contoh.id',
-        { events = [] } = JSON.parse(localStorage['moment-design'] ?? '{}');
-      const accounts = { [mail]: { name: 'Tes', digest: true, events, ask: null, view: null, inbox: [] } };
-      localStorage['moment-share'] = JSON.stringify({ session: { email: mail, at: Date.now() }, accounts });
+      localStorage['moment-account'] = JSON.stringify({ session: { email: mail }, accounts: { [mail]: { name: 'Tes' } } });
     } catch {
-      /* Storage is blocked in this test. */
+      return; /* Storage is blocked in this test. */
     }
-  });
+    dispatchEvent(new StorageEvent('storage', { key: 'moment-account' }));
+    dispatchEvent(new Event('online'));
+    for (let i = 0; i < 200 && had('moment-synced').mail !== mail; i++) await new Promise(next => setTimeout(next, 25));
+  }, `tes${++people}@contoh.id`);
 
 /* The language is in the sheet behind the button in the corner. */
 export async function setLang(p, to) {

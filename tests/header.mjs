@@ -1,5 +1,5 @@
 /* The header: the search in the middle where its sheet opens, Export and Share as wide as the panel, for the owner, a friend and who only looks. */
-import { browser, url, errs, ok, checkAxe, finish, out } from './helpers.mjs';
+import { crowd, errs, ok, checkAxe, finish, out } from './helpers.mjs';
 
 const RANI = 'rani@contoh.id',
   LOOK = 'lihat'.padEnd(22, 'x'),
@@ -17,32 +17,23 @@ const team = ['Dimas', 'Budi', 'Lina'].map((name, i) => ({
   joined: 1,
 }));
 const mk = async (width, { hash = '', height = 800, busy = 0, lang = 'id', time, ...rest } = {}) => {
-  const c = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', ...rest });
-  await c.addInitScript(
-    s => {
-      for (const k in s) localStorage[k] ??= JSON.stringify(s[k]);
+  const { w, open } = await crowd({
+    accounts: {
+      [RANI]: { name: 'Rani', events, view: { token: LOOK, made: Date.now(), until: Date.now() + 1e10 }, team },
+      ...Object.fromEntries(team.map(m => [m.email, { name: m.name }])),
     },
-    {
-      'moment-lang': { lang },
-      'moment-seen': { begin: true, move: true },
-      'moment-design': { events, month: 0 },
-      'moment-here': {
-        [RANI]: Object.fromEntries(team.slice(0, busy).map(m => ['m:' + m.id, (time ? +new Date(time) : Date.now()) + 6e4])),
-      },
-      'moment-share': {
-        session: { email: RANI, at: Date.now() },
-        accounts: {
-          [RANI]: { name: 'Rani', events, view: { token: LOOK, made: Date.now(), until: Date.now() + 1e10 }, team, log: [], asks: [] },
-          ...Object.fromEntries(team.map(m => [m.email, { name: m.name, events: [], view: null }])),
-        },
-      },
-    },
-  );
-  const p = await c.newPage();
-  p.setDefaultTimeout(8000);
-  p.on('pageerror', e => errs.push(e.message));
-  if (time) await p.clock.setFixedTime(new Date(time));
-  await p.goto(url + hash);
+    owner: RANI,
+    people: { ['#bareng=' + EDIT]: 'dimas@contoh.id' },
+    seeds: { 'moment-lang': { lang }, 'moment-seen': { begin: true, move: true } },
+    errs,
+    viewport: { width, height },
+    reducedMotion: 'reduce',
+    ...rest,
+  });
+  /* The minute more keeps them busy for the whole test. */
+  if (busy) await w.change(RANI, a => (a.here = Object.fromEntries(team.slice(0, busy).map(m => ['m:' + m.id, Date.now() + 6e4]))));
+  const p = await open(hash, '', time && (p => p.clock.setFixedTime(new Date(time))));
+  if (busy) await p.waitForSelector('#me .badge', { state: 'attached' });
   await p.waitForSelector('#yearbox :is(.month,.tiny)');
   return p;
 };

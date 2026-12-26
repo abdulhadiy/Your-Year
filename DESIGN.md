@@ -58,7 +58,7 @@ Sejak permintaan 24 Desember 2026 semua komponen meniru material iOS 26. Isi ada
 | Edit bareng tanpa persetujuan, dengan catatan perubahan | Pemilik produk memintanya. Sebagai gantinya setiap perubahan teman tercatat, dan acara yang dihapus teman bisa dikembalikan, karena tidak ada undo. |
 | Perubahan teman berupa urutan waktu per hari | Orang, tindakan, dan acaranya terbaca terpisah: inisial dengan tanda tindakan, kalimat pendek, lalu kartu acara dengan lembar tanggal. Tindakan selalu ditulis, tidak hanya berupa tanda. |
 | Semua orang yang diundang atau punya link melihat semua acara | Pemilik produk memintanya, menggantikan pilihan acara yang terlihat. Kalimat itu ditulis sebelum link dibuat. |
-| Kalimat khusus prototipe berada di bawah garis, dengan huruf kecil | Supaya jelas mana yang bagian produk dan mana yang hilang setelah ada server. |
+| Tombol login memakai tanda G berwarna dari Google di tombol hitam | Satu-satunya warna di lembar itu, karena Google meminta tandanya tidak diubah. |
 | Latar gelap #0c0c0e, bukan hitam penuh | Di atas hitam penuh bayangan tidak terlihat. |
 | Setelah file cetak jadi, pilihannya tetap terbuka dengan satu kalimat hasil | Pemilik produk meminta pertanyaan lanjutan dihapus, karena Kalender di perangkat sudah ada di pilihan awal. |
 | Petunjuk menggeser foto ada di foto itu sendiri, sekali saja | Pemilik produk memintanya. Foto bergeser sedikit supaya terlihat bisa digerakkan. Petunjuknya hilang begitu foto digeser. |

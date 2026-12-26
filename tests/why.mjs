@@ -1,5 +1,5 @@
 /* What a button takes away with it: on hover, on keyboard focus, and while it is held on a phone. */
-import { browser, url, errs, ok, checkAxe, finish, out } from './helpers.mjs';
+import { crowd, errs, ok, checkAxe, finish, out } from './helpers.mjs';
 
 const RANI = 'rani@contoh.id',
   LOOK = 'lihat'.padEnd(22, 'x'),
@@ -8,35 +8,25 @@ const RANI = 'rani@contoh.id',
 const events = [{ name: 'Ulang Tahun Ibu', date: '2027-01-12' }];
 const mate = (id, name, token, joined) => ({ id, email: `${id}@contoh.id`, name, token, until: Date.now() + 1e9, joined });
 const mk = async ({ lang = 'id', width = 1280, height = 800, ...rest } = {}, hash = '') => {
-  const c = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce', ...rest });
-  await c.addInitScript(
-    s => {
-      for (const k in s) localStorage[k] ??= JSON.stringify(s[k]);
-    },
-    {
-      'moment-lang': { lang },
-      'moment-seen': { begin: true, move: true },
-      'moment-design': { events, month: 0 },
-      'moment-share': {
-        session: { email: RANI, at: Date.now() },
-        accounts: {
-          [RANI]: {
-            name: 'Rani',
-            events,
-            view: { token: LOOK, made: Date.now(), until: Date.now() + 1e10 },
-            team: [mate('dimas', 'Dimas', EDIT, 1), mate('budi', '', WAIT, null)],
-            log: [],
-            asks: [],
-          },
-          'dimas@contoh.id': { name: 'Dimas', events: [], view: null },
-        },
+  const { open } = await crowd({
+    accounts: {
+      [RANI]: {
+        name: 'Rani',
+        events,
+        view: { token: LOOK, made: Date.now(), until: Date.now() + 1e10 },
+        team: [mate('dimas', 'Dimas', EDIT, 1), mate('budi', '', WAIT, null)],
       },
+      'dimas@contoh.id': { name: 'Dimas' },
     },
-  );
-  const p = await c.newPage();
-  p.setDefaultTimeout(8000);
-  p.on('pageerror', e => errs.push(e.message));
-  await p.goto(url + hash);
+    owner: RANI,
+    people: { ['#bareng=' + EDIT]: 'dimas@contoh.id' },
+    seeds: { 'moment-lang': { lang }, 'moment-seen': { begin: true, move: true } },
+    errs,
+    viewport: { width, height },
+    reducedMotion: 'reduce',
+    ...rest,
+  });
+  const p = await open(hash);
   await p.waitForSelector('#yearbox :is(.month,.tiny)');
   return p;
 };

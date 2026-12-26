@@ -1,8 +1,8 @@
 /* The first visit: a guide of three steps that tick themselves off. */
-import { browser, url, errs, ok, checkAxe, finish, setLang, out } from './helpers.mjs';
+import { newWorld, visit, logIn, url, errs, ok, checkAxe, finish, setLang, out } from './helpers.mjs';
 
 const mk = async (width, height, seed) => {
-  const c = await browser.newContext({ viewport: { width, height } });
+  const c = await visit(newWorld(), { viewport: { width, height } });
   if (seed) await c.addInitScript(s => (localStorage['moment-design'] ??= JSON.stringify(s)), seed);
   const p = await c.newPage();
   p.setDefaultTimeout(8000);
@@ -40,18 +40,6 @@ for (const [w, h] of [
 }
 
 const press = (p, text) => p.click(`#sharebody button:text-is("${text}")`);
-const go = p => p.click('#sharebody [type=submit]');
-const logIn = async (p, mail = 'rani@contoh.id', name = 'Rani') => {
-  await p.fill('#mail', mail);
-  await go(p);
-  await p.fill('#code', await p.innerText('.proto b'));
-  await go(p);
-  if (name) {
-    await p.fill('#myname', name);
-    await go(p);
-  }
-};
-
 /* What the guide says: the step, its title, and how many parts of the bar are filled. */
 const steps = p =>
   p.evaluate(() =>

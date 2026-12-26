@@ -1,7 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "",
-  "buildCommand": "mkdir -p public && cp index.html icon.svg favicon.ico apple-touch-icon.png public/",
-  "outputDirectory": "public"
+  "installCommand": "npm ci --omit=dev",
+  "buildCommand": "mkdir -p public && cp index.html privasi.html icon.svg favicon.ico apple-touch-icon.png public/",
+  "outputDirectory": "public",
+  "cleanUrls": true,
+  "regions": [
+    "sin1"
+  ],
+  "rewrites": [
+    {
+      "source": "/api/:route",
+      "destination": "/api?route=:route"
+    }
+  ]
 }

@@ -1,0 +1,501 @@
+/* Accounts, calendars and sharing: every right is checked here, at every request. The page only shows what this lets through.
+   handle() takes a web Request and gives a Response, so the same code runs on Vercel (api/index.mjs), on this computer (server.mjs) and in the tests. */
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { prepare } from './db.mjs';
+
+/* Public by nature: the page has the same one. */
+export const GOOGLE_CLIENT_ID = '666931964448-b1u9q6jdb5jf4acr66mo52ea6t32cdpj.apps.googleusercontent.com';
+
+const DAY = 864e5,
+  SESSION = 90 * DAY,
+  INVITE = 7 * DAY,
+  VIEW_UNTIL = Date.UTC(2028, 1, 1) - 1;
+const MAX = { team: 10, log: 50, asks: 20, events: 1000, photos: 4, json: 300_000, photo: 4_000_000 };
+const LISTS = ['team', 'viewers', 'asks'];
+
+export const SCHEMA = [
+  `create table if not exists accounts (id uuid primary key, sub text unique not null, email text not null, name text not null, doc jsonb not null, here jsonb not null default '{}', rev bigint not null default 1)`,
+  `create index if not exists accounts_email on accounts (email)`,
+  `create table if not exists sessions (hash text primary key, account uuid not null references accounts on delete cascade, until timestamptz not null)`,
+  `create table if not exists links (token text primary key, account uuid not null references accounts on delete cascade)`,
+  `create table if not exists photos (id uuid primary key, account uuid not null references accounts on delete cascade, data bytea not null, made timestamptz not null default now())`,
+];
+const blank = () => ({ events: [], team: [], viewers: [], asks: [], log: [], view: null, photos: {} });
+
+const token = () => randomBytes(16).toString('base64url');
+const hash = text => createHash('sha256').update(text).digest('hex');
+const alive = link => (link && link.until > Date.now() ? link : null);
+const open = m => m.joined || alive(m);
+const keyOf = e => e.date + e.name;
+const byDate = (a, b) => a.date.localeCompare(b.date);
+const masked = mail => mail[0] + '•••' + mail.slice(mail.indexOf('@'));
+const isUuid = x => typeof x === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(x);
+const isMail = x => typeof x === 'string' && x.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
+/* At most 28 long, and never in the middle of a character such as an emoji. The page has the same rule. */
+const fit = text => {
+  let out = '';
+  for (const c of String(text).trim()) {
+    if (out.length + c.length > 28) break;
+    out += c;
+  }
+  return out.trim();
+};
+const isDate = d => typeof d === 'string' && /^2027-\d\d-\d\d$/.test(d) && new Date(d + 'T00:00:00Z').toJSON()?.slice(0, 10) === d;
+const eventOf = e => {
+  const name = typeof e?.name === 'string' ? fit(e.name) : '';
+  return name && isDate(e.date) ? { name, date: e.date } : null;
+};
+
+/* What went wrong, in one word that the page turns into a sentence. */
+class No extends Error {
+  constructor(status, why) {
+    super(why);
+    this.status = status;
+  }
+}
+const no = (status, why) => {
+  throw new No(status, why);
+};
+
+/* Google itself says whose pass this is, and that it was made for this page and not for another. */
+export const askGoogle = client => async pass => {
+  const info = await fetch('https://oauth2.googleapis.com/tokeninfo', {
+    method: 'POST',
+    body: new URLSearchParams({ access_token: pass }),
+  });
+  if (info.status >= 500) no(502, 'google');
+  const about = info.ok ? await info.json() : {};
+  if (about.aud !== client || !(about.expires_in > 0)) return null;
+  const r = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${pass}` } });
+  if (!r.ok) return null;
+  const who = await r.json();
+  return who.sub === about.sub && who.email && String(who.email_verified) === 'true'
+    ? { sub: who.sub, email: who.email.toLowerCase(), name: who.given_name || who.name || '' }
+    : null;
+};
+
+const accountBy = async (q, id, lock) => (await q(`select * from accounts where id = $1${lock ? ' for update' : ''}`, [id])).rows[0];
+
+async function sessionOf(q, request) {
+  const pass = cookieOf(request);
+  if (!pass) return null;
+  return (
+    (
+      await q(`select a.id, a.email, a.name from sessions s join accounts a on a.id = s.account where s.hash = $1 and s.until > now()`, [
+        hash(pass),
+      ])
+    ).rows[0] ?? null
+  );
+}
+const secure = request => new URL(request.url).protocol === 'https:';
+const cookieName = request => (secure(request) ? '__Host-yoryer' : 'yoryer');
+const cookieOf = request =>
+  request.headers
+    .get('cookie')
+    ?.split(/;\s*/)
+    .find(c => c.startsWith(cookieName(request) + '='))
+    ?.split('=')[1];
+const cookie = (request, value, age) =>
+  `${cookieName(request)}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure(request) ? '; Secure' : ''}`;
+
+/* What someone is to a calendar: its owner, a friend who edits, someone who looks, or nobody yet, with an invitation for another address. */
+function roleIn(a, link, me) {
+  if (!link) return { is: 'owner' };
+  if (alive(a.doc.view)?.token === link) return { is: 'view' };
+  for (const kind of ['team', 'viewers']) {
+    const m = a.doc[kind].find(m => m.token === link && open(m));
+    if (m) return { is: me?.email !== m.email ? 'out' : kind === 'team' ? 'edit' : 'view', m, kind };
+  }
+  return null;
+}
+async function placeOf(q, link, me, lock) {
+  if (!link) return me ? { a: await accountBy(q, me.id, lock), role: { is: 'owner' } } : null;
+  const found = (await q(`select account from links where token = $1`, [link])).rows[0],
+    a = found && (await accountBy(q, found.account, lock)),
+    role = a && roleIn(a, link, me);
+  return role ? { a, role } : null;
+}
+async function keep(q, a) {
+  a.doc.log = a.doc.log.slice(-MAX.log);
+  await q(`update accounts set doc = $2, rev = rev + 1 where id = $1`, [a.id, JSON.stringify(a.doc)]);
+  const now = [a.doc.view, ...a.doc.team, ...a.doc.viewers].filter(Boolean).map(l => l.token);
+  await q(`delete from links where account = $1 and not (token = any($2::text[]))`, [a.id, now]);
+  for (const t of now) await q(`insert into links (token, account) values ($1, $2) on conflict do nothing`, [t, a.id]);
+}
+
+/* What someone may see of a calendar. Addresses of others and what they changed stay with those who edit it. */
+async function seen(q, a, role, me) {
+  const mails = [...new Set(LISTS.flatMap(k => a.doc[k].map(m => m.email)))],
+    names = new Map((await q(`select email, name from accounts where email = any($1::text[])`, [mails])).rows.map(r => [r.email, r.name])),
+    named = m => ({ ...m, name: names.get(m.email) ?? m.name }),
+    { events, photos, view, log } = a.doc,
+    here = Object.fromEntries(Object.entries(a.here).map(([tag, at]) => [tag, Date.now() - at]));
+  if (role.is === 'out') return { name: a.name, [role.kind]: [{ ...role.m, name: '', email: masked(role.m.email) }] };
+  if (role.is === 'owner') return { ...a.doc, name: a.name, here, ...Object.fromEntries(LISTS.map(k => [k, a.doc[k].map(named)])) };
+  const team = a.doc.team
+    .map(named)
+    .flatMap(m => (m.email === me?.email ? [m] : m.joined ? [{ id: m.id, name: m.name, joined: m.joined }] : []));
+  if (role.is === 'edit') return { name: a.name, events, photos, view: alive(view), log, team, here };
+  return {
+    name: a.name,
+    events,
+    photos,
+    here,
+    /* The link for anyone is not told to someone with a link of their own, or taking that one back would mean nothing. */
+    view: role.m ? null : alive(view),
+    team,
+    viewers: role.m ? [named(role.m)] : [],
+    asks: a.doc.asks.filter(x => x.email === me?.email),
+  };
+}
+/* The account of whoever is logged in, and the calendar behind the link. The page reads both under one roof. */
+async function stateFor(q, link, me) {
+  const place = await placeOf(q, link, me);
+  if (me && !place?.a && !link) me = null;
+  return {
+    me: me && { email: me.email, name: me.name },
+    owner: !!place && place.a.id === me?.id,
+    role: place?.role.is ?? (link ? 'gone' : 'none'),
+    calendar: place && (await seen(q, place.a, place.role, me)),
+    rev: place ? `${place.a.rev}.${hash(JSON.stringify([place.a.here, place.role.is, me?.email, me?.name])).slice(0, 12)}` : '',
+  };
+}
+
+const note = (a, who, what, event, was) =>
+  a.doc.log.push({ id: randomUUID(), at: Date.now(), who, what, ...(event && { event }), ...(was && { was }) });
+const personIn = (a, list, id) => a.doc[list]?.find(m => m.id === id) ?? no(404, 'gone');
+const kindOf = x => (x === 'viewers' ? 'viewers' : 'team');
+
+/* Everything that can be done to a calendar, and who may do it. a is locked, and kept afterwards. */
+const DO = {
+  /* The own browser sends what was added and deleted there since the last time, also after being offline. */
+  events: {
+    may: ['owner'],
+    do({ a, body }) {
+      const cut = new Set([].concat(body.cut ?? []).map(e => e?.date + e?.name)),
+        left = a.doc.events.filter(e => !cut.has(keyOf(e))),
+        there = new Set(left.map(keyOf));
+      for (const raw of [].concat(body.add ?? [])) {
+        const e = eventOf(raw);
+        if (!e) no(400, 'wrong');
+        if (there.has(keyOf(e))) continue;
+        there.add(keyOf(e));
+        const by = a.doc.team.some(m => 'm:' + m.id === raw.by) || a.doc.events.some(x => x.by && x.by === raw.by);
+        left.push({ ...e, ...(typeof raw.from === 'string' && raw.from && { from: fit(raw.from) }), ...(by && { by: raw.by }) });
+      }
+      if (left.length > MAX.events) no(400, 'many');
+      a.doc.events = left.sort(byDate);
+    },
+  },
+  /* One event, by a friend: was is the event as they saw it, now as it should be. */
+  edit: {
+    may: ['edit'],
+    do({ a, body, role, me }) {
+      const all = a.doc.events,
+        old = body.was && all.find(e => keyOf(e) === body.was.date + body.was.name),
+        now = body.now && eventOf(body.now);
+      if (body.was && !old) no(409, 'stale');
+      if (body.now ? !now : !old) no(400, 'wrong');
+      if (now && all.some(e => e !== old && keyOf(e) === keyOf(now))) no(409, 'double');
+      const plain = old && { name: old.name, date: old.date };
+      if (!now) {
+        a.doc.events = all.filter(e => e !== old);
+        note(a, me.name, 'cut', { ...old });
+      } else if (old) {
+        if (keyOf(old) === keyOf(now)) return;
+        Object.assign(old, now);
+        note(a, me.name, 'edit', now, plain);
+      } else {
+        if (all.length >= MAX.events) no(400, 'many');
+        all.push({ ...now, from: me.name, by: 'm:' + role.m.id });
+        note(a, me.name, 'add', now);
+      }
+      a.doc.events.sort(byDate);
+    },
+  },
+  back: {
+    may: ['owner', 'edit'],
+    do({ a, body }) {
+      const x = a.doc.log.find(x => x.id === body.id && x.what === 'cut') ?? no(404, 'gone');
+      x.back = true;
+      if (!a.doc.events.some(e => keyOf(e) === keyOf(x.event))) a.doc.events = [...a.doc.events, x.event].sort(byDate);
+    },
+  },
+  read: {
+    may: ['owner'],
+    do({ a }) {
+      for (const x of a.doc.log) x.seen = true;
+    },
+  },
+  view: {
+    may: ['owner', 'edit'],
+    do({ a, body, role }) {
+      if (body.on) a.doc.view = alive(a.doc.view) ?? { token: token(), made: Date.now(), until: VIEW_UNTIL };
+      else if (role.is === 'owner') a.doc.view = null;
+      else no(403, 'refused');
+    },
+  },
+  invite: {
+    may: ['owner'],
+    do({ a, body, me }) {
+      const list = a.doc[kindOf(body.kind)],
+        email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+      if (!isMail(email) || email === me.email) no(400, 'wrong');
+      if (list.some(m => m.email === email)) no(409, 'double');
+      if (list.length >= MAX.team) no(409, 'full');
+      list.push({ id: randomUUID(), email, name: '', token: token(), until: Date.now() + INVITE, joined: null });
+      if (list === a.doc.team) a.doc.asks = a.doc.asks.filter(x => x.email !== email);
+    },
+  },
+  extend: {
+    may: ['owner'],
+    do({ a, body }) {
+      const m = personIn(a, kindOf(body.kind), body.id);
+      m.until = Date.now() + INVITE;
+    },
+  },
+  remove: {
+    may: ['owner'],
+    do({ a, body }) {
+      const kind = kindOf(body.kind),
+        m = personIn(a, kind, body.id);
+      a.doc[kind] = a.doc[kind].filter(x => x !== m);
+    },
+  },
+  answer: {
+    may: ['owner'],
+    do({ a, body }) {
+      const x = personIn(a, 'asks', body.id);
+      if (!body.yes) {
+        x.no = true;
+        return;
+      }
+      if (a.doc.team.filter(m => m.email !== x.email).length >= MAX.team) no(409, 'full');
+      a.doc.asks = a.doc.asks.filter(y => y !== x);
+      a.doc.team = [
+        ...a.doc.team.filter(m => m.email !== x.email),
+        { id: randomUUID(), email: x.email, name: x.name, token: token(), until: Date.now() + INVITE, joined: Date.now() },
+      ];
+    },
+  },
+  /* An invitation is accepted by opening it while logged in with the invited address. */
+  join: {
+    may: ['edit', 'view'],
+    do({ a, role, me }) {
+      if (!role.m || role.m.joined) return;
+      role.m.joined = Date.now();
+      role.m.name = me.name;
+      if (role.kind === 'team') note(a, me.name, 'join');
+    },
+  },
+  leave: {
+    may: ['edit'],
+    do({ a, role, me }) {
+      note(a, me.name, 'left');
+      a.doc.team = a.doc.team.filter(m => m !== role.m);
+    },
+  },
+  ask: {
+    may: ['view'],
+    do({ a, me }) {
+      if (!me) no(401, 'login');
+      if (a.id === me.id || a.doc.team.some(m => m.email === me.email && open(m))) no(409, 'double');
+      if (a.doc.asks.some(x => x.email === me.email)) return;
+      if (a.doc.asks.length >= MAX.asks) no(409, 'full');
+      a.doc.asks.push({ id: randomUUID(), email: me.email, name: me.name, at: Date.now() });
+    },
+  },
+  unask: {
+    may: ['view'],
+    do({ a, me }) {
+      /* A no stays, so nobody can ask again by taking it back. */
+      a.doc.asks = a.doc.asks.filter(x => x.email !== me?.email || x.no);
+    },
+  },
+  /* The photos of one month: was is what the page knew, list what it should be. A photo somebody else added meanwhile stays. */
+  photos: {
+    may: ['owner', 'edit'],
+    async do({ q, a, body }) {
+      const { month, list } = body,
+        was = new Set([].concat(body.was ?? []));
+      if (!Number.isInteger(month) || month < 0 || month > 11 || !Array.isArray(list) || list.length > MAX.photos) no(400, 'wrong');
+      const size = n => Number.isInteger(n) && n > 0 && n < 50_000,
+        at = n => (Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 50),
+        now = list.map(p =>
+          isUuid(p?.id) && size(p.w) && size(p.h)
+            ? { id: p.id, w: p.w, h: p.h, pos: { x: at(p.pos?.x), y: at(p.pos?.y) } }
+            : no(400, 'wrong'),
+        );
+      const ids = now.map(p => p.id),
+        kept = (await q(`select id from photos where account = $1 and id = any($2::uuid[])`, [a.id, ids])).rows;
+      if (kept.length !== new Set(ids).size || kept.length !== ids.length) no(409, 'photo');
+      const others = (a.doc.photos[month] ?? []).filter(p => !was.has(p.id) && !ids.includes(p.id));
+      a.doc.photos[month] = [...now, ...others].slice(0, MAX.photos);
+      const used = Object.values(a.doc.photos).flatMap(l => l.map(p => p.id));
+      /* A photo that was just sent waits an hour for its month. */
+      await q(
+        `delete from photos where account = $1 and not (id = any($2::uuid[])) and (id = any($3::uuid[]) or made < now() - interval '1 hour')`,
+        [a.id, used, [...was].filter(isUuid)],
+      );
+    },
+  },
+};
+
+async function readJson(request) {
+  if (!request.headers.get('content-type')?.startsWith('application/json')) no(415, 'wrong');
+  const text = await request.text();
+  if (text.length > MAX.json) no(413, 'wrong');
+  try {
+    const body = JSON.parse(text);
+    if (body && typeof body === 'object') return body;
+  } catch {
+    /* Said below. */
+  }
+  return no(400, 'wrong');
+}
+
+/* db: query(sql, values) and transaction(run). google: a pass to a person, or null. */
+export function makeHandler({ db, google }) {
+  let ready;
+  const tables = () =>
+    (ready ??= prepare(db).catch(error => {
+      ready = undefined;
+      throw error;
+    }));
+  const json = (body, status = 200, headers = {}) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers },
+    });
+
+  const routes = {
+    async 'POST login'(request, link) {
+      const { pass } = await readJson(request);
+      if (typeof pass !== 'string' || pass.length > 4096) no(400, 'wrong');
+      const who = (await google(pass)) ?? no(401, 'google');
+      return db.transaction(async q => {
+        const name = fit(who.name || who.email.split('@')[0]) || 'Teman',
+          { rows } = await q(
+            `insert into accounts (id, sub, email, name, doc) values ($1, $2, $3, $4, $5)
+             on conflict (sub) do update set email = excluded.email returning id, email, name, (xmax = 0) as fresh`,
+            [randomUUID(), who.sub, who.email, name, JSON.stringify(blank())],
+          ),
+          me = rows[0],
+          pass = randomBytes(32).toString('base64url');
+        await q(`delete from sessions where until < now()`);
+        await q(`insert into sessions (hash, account, until) values ($1, $2, $3)`, [hash(pass), me.id, new Date(Date.now() + SESSION)]);
+        return json({ ...(await stateFor(q, link, me)), fresh: me.fresh }, 200, { 'set-cookie': cookie(request, pass, SESSION / 1000) });
+      });
+    },
+    async 'POST logout'(request) {
+      const pass = cookieOf(request);
+      if (pass) await db.query(`delete from sessions where hash = $1`, [hash(pass)]);
+      return json({}, 200, { 'set-cookie': cookie(request, '', 0) });
+    },
+    async 'GET state'(request, link, url) {
+      const q = db.query,
+        state = await stateFor(q, link, await sessionOf(q, request));
+      return url.searchParams.get('rev') === state.rev && state.rev
+        ? new Response(null, { status: 204, headers: { 'cache-control': 'no-store' } })
+        : json(state);
+    },
+    async 'POST do'(request, link) {
+      const body = await readJson(request),
+        act = Object.hasOwn(DO, body.what) ? DO[body.what] : no(400, 'wrong');
+      return db.transaction(async q => {
+        const me = await sessionOf(q, request),
+          place = await placeOf(q, link, me, true);
+        if (!place) no(me || link ? 410 : 401, me || link ? 'gone' : 'login');
+        if (!act.may.includes(place.role.is)) no(me ? 403 : 401, me ? 'refused' : 'login');
+        await act.do({ q, body, me, ...place });
+        await keep(q, place.a);
+        return json(await stateFor(q, link, me));
+      });
+    },
+    async 'POST name'(request, link) {
+      const name = fit((await readJson(request)).name ?? '');
+      if (!name) no(400, 'wrong');
+      const q = db.query,
+        me = (await sessionOf(q, request)) ?? no(401, 'login');
+      await q(`update accounts set name = $2, rev = rev + 1 where id = $1`, [me.id, name]);
+      /* Friends see the new name too. */
+      await q(
+        `update accounts set rev = rev + 1 where doc->'team' @> $1::jsonb or doc->'viewers' @> $1::jsonb or doc->'asks' @> $1::jsonb`,
+        [JSON.stringify([{ email: me.email }])],
+      );
+      return json(await stateFor(q, link, { ...me, name }));
+    },
+    /* Everything goes: the calendar, its links and photos, and the person from the calendars of others. */
+    async 'DELETE account'(request) {
+      await db.transaction(async q => {
+        const me = (await sessionOf(q, request)) ?? no(401, 'login'),
+          has = JSON.stringify([{ email: me.email }]);
+        const { rows } = await q(
+          `select * from accounts where id <> $1 and (doc->'team' @> $2::jsonb or doc->'viewers' @> $2::jsonb or doc->'asks' @> $2::jsonb) order by id for update`,
+          [me.id, has],
+        );
+        for (const a of rows) {
+          for (const k of LISTS) a.doc[k] = a.doc[k].filter(m => m.email !== me.email);
+          await keep(q, a);
+        }
+        await q(`delete from accounts where id = $1`, [me.id]);
+      });
+      return json({}, 200, { 'set-cookie': cookie(request, '', 0) });
+    },
+    /* Who is changing the calendar. on false: they closed the page. */
+    async 'POST here'(request, link) {
+      const { on } = await readJson(request),
+        me = await sessionOf(db.query, request),
+        place = await placeOf(db.query, link, me);
+      if (!place || !['owner', 'edit'].includes(place.role.is)) no(403, 'refused');
+      const tag = place.role.m ? 'm:' + place.role.m.id : 'owner';
+      await db.query(
+        on ? `update accounts set here = here || $2::jsonb where id = $1` : `update accounts set here = here - $2::text where id = $1`,
+        [place.a.id, on ? JSON.stringify({ [tag]: Date.now() }) : tag],
+      );
+      return json({});
+    },
+    async 'POST photo'(request, link, url) {
+      const id = url.searchParams.get('id'),
+        me = await sessionOf(db.query, request),
+        place = await placeOf(db.query, link, me);
+      if (!place || !['owner', 'edit'].includes(place.role.is)) no(403, 'refused');
+      if (!isUuid(id) || request.headers.get('content-type') !== 'image/jpeg') no(400, 'wrong');
+      const data = Buffer.from(await request.arrayBuffer());
+      if (data.length > MAX.photo) no(413, 'wrong');
+      if (data[0] !== 0xff || data[1] !== 0xd8) no(400, 'wrong');
+      const { count } = (await db.query(`select count(*)::int as count from photos where account = $1`, [place.a.id])).rows[0];
+      if (count >= MAX.photos * 12 + 8) no(409, 'full');
+      await db.query(`insert into photos (id, account, data) values ($1, $2, $3) on conflict do nothing`, [id, place.a.id, data]);
+      return json({});
+    },
+    async 'GET photo'(request, link, url) {
+      const id = url.searchParams.get('id'),
+        place = await placeOf(db.query, link, await sessionOf(db.query, request));
+      if (!place || place.role.is === 'out' || !isUuid(id)) no(404, 'gone');
+      const found = (await db.query(`select data from photos where id = $1 and account = $2`, [id, place.a.id])).rows[0] ?? no(404, 'gone');
+      return new Response(found.data, {
+        headers: { 'content-type': 'image/jpeg', 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' },
+      });
+    },
+  };
+
+  return async function handle(request, name) {
+    const url = new URL(request.url),
+      /* Something that cannot be a link is a link that ended, and nothing else. */
+      given = url.searchParams.get('link'),
+      link = given === null || /^[\w-]{22}$/.test(given) ? given : 'gone',
+      route = routes[`${request.method} ${name ?? url.pathname.replace(/^\/api\//, '')}`];
+    try {
+      if (!route) no(404, 'wrong');
+      /* Nothing is changed for another site. */
+      if (request.method !== 'GET' && request.headers.get('origin') !== url.origin) no(403, 'refused');
+      await tables();
+      return await route(request, link, url);
+    } catch (error) {
+      if (error instanceof No) return json({ why: error.message }, error.status);
+      console.error(error);
+      return json({ why: 'broken' }, 500);
+    }
+  };
+}

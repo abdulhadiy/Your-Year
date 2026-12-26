@@ -1,26 +1,24 @@
 /* The whole app with a finger: every flow on a phone, sheets that are pulled down, a phone on its side, and nothing left behind by a hover that is not there. */
-import { browser, url, errs, ok, checkAxe, finish } from './helpers.mjs';
+import { browser, newWorld, visit, url, errs, ok, checkAxe, finish } from './helpers.mjs';
 
 const EVENTS = [
   { name: 'Arisan', date: '2027-01-12' },
   { name: 'Kumpul Keluarga', date: '2027-04-21' },
 ];
 const mk = async (width = 390, height = 664, { hash = '', events = EVENTS, login = true, more = {} } = {}) => {
-  const c = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', ...more });
+  const w = newWorld(),
+    c = await visit(w, { viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce', ...more });
   await c.addInitScript(
-    ([events, login]) => {
+    ([events]) => {
       localStorage['moment-lang'] ??= '{"lang":"id"}';
       localStorage['moment-design'] ??= JSON.stringify({ events, month: 0 });
-      const mail = 'tes@contoh.id';
-      if (login)
-        localStorage['moment-share'] ??= JSON.stringify({
-          session: { email: mail, at: 1 },
-          home: mail,
-          accounts: { [mail]: { name: 'Tes', events, view: null } },
-        });
     },
-    [events, login],
+    [events],
   );
+  if (login) {
+    await w.seed({ 'tes@contoh.id': { name: 'Tes', events } });
+    await w.enter(c, 'tes@contoh.id');
+  }
   const p = await c.newPage();
   p.setDefaultTimeout(8000);
   p.on('pageerror', e => errs.push(e.message));
