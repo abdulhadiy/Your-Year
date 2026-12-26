@@ -2,7 +2,36 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-const queue = [['order', 'id'], ['order', 'en'], ['photos'], ['holidays', 'id'], ['holidays', 'en'], ['sundays'], ['languages']];
+const queue = [
+  ['dates'],
+  ['breaks'],
+  ['photos'],
+  ['print'],
+  ['drag'],
+  ['holidays'],
+  ['sundays'],
+  ['layout'],
+  ['dark'],
+  ['calendar'],
+  ['keys'],
+  ['move'],
+  ['languages'],
+  ['first'],
+  ['depth'],
+  ['hold'],
+  ['toast'],
+  ['share'],
+  ['guest'],
+  ['search'],
+  ['together'],
+  ['makers'],
+  ['why'],
+  ['header'],
+  ['refresh'],
+  ['server'],
+  ['flows'],
+  ['phone'],
+];
 let total = 0,
   broken = 0;
 

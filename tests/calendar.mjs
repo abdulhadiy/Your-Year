@@ -1,0 +1,165 @@
+/* What iPhone's Calendar does and this page copies: hover aside, choosing a date, today, and changing month by swipe. */
+import { browser, url, errs, ok, checkAxe, openMonth, finish } from './helpers.mjs';
+
+const events = [
+  { name: 'Kumpul Keluarga', date: '2027-04-21' },
+  { name: 'Arisan', date: '2027-04-21' },
+];
+const mk = async (width, height, options = {}, now) => {
+  const c = await browser.newContext({ viewport: { width, height }, ...options });
+  await c.addInitScript(s => (localStorage['moment-design'] ??= JSON.stringify(s)), { events });
+  const p = await c.newPage();
+  p.setDefaultTimeout(10000);
+  p.on('pageerror', e => errs.push(e.message));
+  if (now) await p.clock.setFixedTime(new Date(now));
+  await p.goto(url);
+  return p;
+};
+const day = d => `[data-date="${d}"]`;
+
+const chosen = p => p.getAttribute('#stage [data-date][tabindex="0"]', 'data-date');
+
+async function hover() {
+  const p = await mk(1440, 900);
+  const tip = () => p.innerText('#tip');
+  await p.hover(day('2027-04-21'));
+  ok(
+    'hover lists the events and the break',
+    (await tip()).replace(/\n+/g, '|') === 'Kumpul Keluarga|Arisan|Libur panjang 17-21 April',
+    await tip(),
+  );
+  await checkAxe(p, 'axe hover');
+  const box = await p.locator('#tip').boundingBox();
+  await p.mouse.move(box.x + box.width / 2, box.y + box.height - 6, { steps: 6 });
+  await p.waitForTimeout(300);
+  ok('stays while the pointer is on it', await p.isVisible('#tip'));
+  await p.mouse.move(5, 500);
+  await p.waitForSelector('#tip', { state: 'hidden' });
+  ok('leaves with the pointer', true);
+  await p.hover(day('2027-08-17'));
+  ok('hover names a holiday', (await tip()).startsWith('Proklamasi Kemerdekaan'));
+  await p.keyboard.press('Escape');
+  ok('Escape hides it', await p.isHidden('#tip'));
+  await p.hover(day('2027-07-07'));
+  await p.waitForTimeout(250);
+  ok('nothing for an empty date', await p.isHidden('#tip'));
+  await p.hover('#yearbox h2 [data-month="3"]');
+  await p.waitForSelector('#tip', { state: 'visible' });
+  const [box3, name3] = [await p.locator('#tip').boundingBox(), await p.locator('#yearbox h2 [data-month="3"]').boundingBox()];
+  ok(
+    'hover on a month counts its events, clear of its name',
+    (await tip()) === '2 acara' &&
+      box3.y >= 0 &&
+      box3.y + box3.height <= name3.y &&
+      (await p.getAttribute('#yearbox [data-month="3"]', 'aria-label')).includes('2 acara'),
+    (await tip()) + JSON.stringify([box3, name3]),
+  );
+  await p.hover('#yearbox h2 [data-month="8"]');
+  await p.waitForSelector('#tip', { state: 'hidden' });
+  ok('nothing for a month without events', true);
+  const bad = [];
+  for (const d of ['2027-01-01', '2027-02-06', '2027-08-14', '2027-12-26']) {
+    await p.locator(day(d)).scrollIntoViewIfNeeded();
+    await p.hover(day(d));
+    await p.waitForSelector('#tip', { state: 'visible' });
+    const b = await p.locator('#tip').boundingBox();
+    if (b.x < 0 || b.y < 0 || b.x + b.width > 1440 || b.y + b.height > 900) bad.push(d + JSON.stringify(b));
+  }
+  ok('stays inside the window', !bad.length, bad.join());
+  await p.mouse.move(5, 500);
+  await p.waitForSelector('#tip', { state: 'hidden' });
+  await p.focus(day('2027-04-20'));
+  await p.keyboard.press('ArrowRight');
+  ok('keyboard focus shows it in the year', (await tip()).startsWith('Kumpul Keluarga'));
+  await p.keyboard.press('Enter');
+  ok('Enter opens the date', (await p.locator('#notelist button b').allInnerTexts()).join() === 'Kumpul Keluarga,Arisan');
+  await p.keyboard.press('Escape');
+  await p.click('#yearbox [data-month="3"]');
+  await p.waitForSelector('#month', { state: 'visible' });
+  await p.focus('#stage ' + day('2027-04-20'));
+  await p.keyboard.press('ArrowRight');
+  ok(
+    'its month, with the date chosen',
+    (await p.innerText('#pvmonth')) === 'April 2027' &&
+      (await p.locator('#stage [data-date][tabindex="0"]').count()) === 1 &&
+      (await p.evaluate(() => document.activeElement.dataset.date)) === '2027-04-21' &&
+      (await p.isHidden('#side')),
+  );
+  await p.hover('#stage ' + day('2027-04-21'));
+  await p.waitForSelector('#page:not([data-flying])');
+  ok('hover works in the month', (await tip()).startsWith('Kumpul Keluarga'));
+  await p.click('#next');
+  ok('another month starts on its first day', (await chosen(p)) === '2027-05-01' && (await p.isHidden('#tip')), await chosen(p));
+}
+
+async function today() {
+  const p = await mk(1200, 850);
+  const q = await mk(1200, 850, {}, '2027-09-09T10:00:00');
+  ok('no Today button before 2027', new Date().getFullYear() === 2027 || (await p.isHidden('.today >> nth=0')));
+  ok('today is marked in the year', (await q.locator('#yearbox .now').getAttribute('data-date')) === '2027-09-09');
+  await checkAxe(q, 'axe today in the year');
+  await q.click('.top .today');
+  await q.waitForSelector('#month', { state: 'visible' });
+  ok('Today opens and chooses it', (await chosen(q)) === '2027-09-09');
+  await openMonth(q, 1);
+  await q.click('#month .today');
+  await q.waitForFunction(() => pvmonth.textContent === 'September 2027');
+  ok('Today returns from another month', (await q.locator('#stage [aria-current=date][tabindex="0"]').count()) === 1);
+  await checkAxe(q, 'axe today in the month');
+}
+
+async function swipe() {
+  const p = await mk(375, 812, { hasTouch: true, isMobile: true });
+  await openMonth(p, 4);
+  const cdp = await p.context().newCDPSession(p);
+  const drag = async (x1, y1, x2, y2) => {
+    const at = (x, y) => ({ touchPoints: [{ x, y }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', ...at(x1, y1) });
+    for (let i = 1; i <= 6; i++)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', ...at(x1 + ((x2 - x1) * i) / 6, y1 + ((y2 - y1) * i) / 6) });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await p.waitForTimeout(150);
+    return p.innerText('#pvmonth');
+  };
+  const got = [
+    await drag(300, 350, 120, 345),
+    await drag(80, 350, 260, 355),
+    await drag(200, 420, 190, 300),
+    await drag(10, 350, 200, 350),
+  ];
+  ok(
+    'swipe left and right changes month; scrolling and the edge do not',
+    got.join() === 'Juni 2027,Mei 2027,Mei 2027,Mei 2027',
+    got.join(),
+  );
+  await p.evaluate(() => scrollTo(0, 0));
+  await p.tap('#stage td:has([data-date="2027-05-20"])');
+  await p.waitForTimeout(250);
+  await p.tap('#cancelnote');
+  ok('a tap shows no hover', (await p.isHidden('#tip')) && (await chosen(p)) === '2027-05-20');
+}
+await Promise.all([hover(), today(), swipe()].map(q => q.catch(e => ok('suite finished', false, e.message.slice(0, 600)))));
+// what a date holds never covers the name of its month or the photo button
+{
+  const c = await (await browser.newContext({ viewport: { width: 1200, height: 850 } })).newPage();
+  await c.goto(url);
+  const covered = [];
+  for (const [m, d] of [
+    [0, '2027-01-01'],
+    [2, '2027-03-08'],
+    [4, '2027-05-01'],
+    [5, '2027-06-01'],
+    [7, '2027-08-17'],
+  ]) {
+    await c.hover(`[data-date="${d}"]`);
+    await c.waitForSelector('#tip', { state: 'visible' });
+    const hit = await c.evaluate(m => {
+      const t = tip.getBoundingClientRect(),
+        h = document.querySelector(`[data-month="${m}"]`).closest('h2').getBoundingClientRect();
+      return t.left < h.right && t.right > h.left && t.top < h.bottom && t.bottom > h.top;
+    }, m);
+    if (hit) covered.push(d);
+  }
+  ok('the hover box leaves the month name and its photo button free', !covered.length, covered.join());
+}
+await finish();

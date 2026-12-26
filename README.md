@@ -1,38 +1,133 @@
-# Your Year
+# yoryer 27
 
-Prototype **MOMENT**, alur pemesanan kalender personal 2027: isi tanggal penting, pilih desain, lalu pesan. Pesanan dan pembayaran tidak diproses.
+Prototipe kalender digital personal 2027: tandai tanggal penting, lihat saran libur panjang yang ikut menghitung tanggal itu, lalu simpan sebagai file cetak atau langsung ke kalender di perangkat.
 
 ## Membuka halaman
 
-Buka `index.html` di browser. Tidak perlu instalasi, server, atau internet.
+Halaman ini berjalan di browser pada semua sistem. Jalankan server kecilnya untuk membukanya. Perlu Node.js, tanpa instalasi lain:
+
+```bash
+npm start
+```
+
+Lalu buka http://127.0.0.1:4327/. Tanpa server, `index.html` juga bisa dibuka langsung di browser. Di macOS, server membuat acara bisa masuk ke Kalender tanpa file.
+
+## Cara pakai
+
+Semuanya ada di satu halaman dengan dua tampilan:
+
+- **Tahun**, tampilan awal: klik tanggal untuk menambah acara, klik nama bulan untuk membuka bulannya. Ikon gambar di samping nama bulan menambah foto ke bulan itu. Arahkan kursor ke tanggal untuk melihat acaranya. Daftar tanggal di sampingnya dikelompokkan per bulan. Di ponsel, ketuk bulannya dulu.
+- **Bulan**, dibuka lewat nama bulan: klik tanggal untuk menambah acara, dan klik tempat foto di sebelahnya (di ponsel di atasnya) untuk mengunggah foto. Klik judul bulan untuk pindah ke bulan lain. Ikon panah di sebelah kirinya dan tombol kembali di browser menuju tampilan tahun.
+
+Hari libur, cuti bersama, dan libur panjang selalu tampil. Klik tanggalnya di tampilan bulan untuk membaca rentang libur dan hari cutinya.
+
+Lembar yang terbuka juga menampilkan acara yang sudah ada di tanggal itu. Klik sebuah acara untuk mengubah atau menghapusnya. Tombol + menambah acara dengan tanggal yang dipilih di kalender kecil di dalam lembar itu.
+
+Di layar mulai 1100px, kalender selalu muat satu layar dan daftar tanggal di sampingnya digulir di dalam kartunya sendiri. Nama bulan di daftar tetap terlihat sampai bulan berikutnya, juga di ponsel. Jumlah acaranya muncul saat bulan itu disorot, dan selalu terlihat di layar sentuh. Di ponsel halaman tetap digulir.
+
+Tampilan terang atau gelap mengikuti pengaturan perangkat. File cetak selalu terang.
+
+## Menyimpan
+
+Tombol Export menampilkan dua bagian: Digital, berisi kalender di perangkat, lalu Fisik, berisi tiga format cetak. Google Calendar langsung membuka jendela Google. Untuk pilihan lain, kalau belum login, memilihnya membuka login dulu, lalu pilihan itu langsung berjalan. Setelah selesai, muncul pop-up dengan tombol Mengerti dan tombol untuk membuka hasilnya. Foto yang terlalu kecil untuk ukuran cetaknya juga disebut di situ. Setiap format fisik menjadi satu PDF berisi 12 halaman, selalu urut Januari sampai Desember:
+
+| Format | Ukuran jadi |
+|---|---|
+| Dinding | A3+ tegak, 32 × 48 cm |
+| Meja | A5 mendatar, 21 × 15 cm |
+| Meja kecil | A6 tegak, 10,5 × 14,8 cm |
+
+Semua halaman 300 dpi dan tepat seukuran hasil jadinya. Tepinya kertas putih dengan ruang untuk spiral di atas, jadi tidak perlu bleed dan tidak ada bagian yang terpotong. Setiap halaman berisi foto, tanggal, dan daftar pendek yang menjelaskan tanggal yang ditandai. Bulan tanpa foto memakai seluruh halaman untuk tanggal. Urutan fotonya sama dengan di layar, tetapi potongannya mengikuti bentuk halaman, jadi bisa sedikit berbeda. Warnanya RGB. Tanyakan ke percetakan kalau mereka meminta CMYK, dan minta contoh cetak sebelum mencetak banyak.
+
+## Share, sebagai prototipe
+
+Tombol Share meminta login dulu, lalu menampilkan dua pilihan. Export juga meminta login setelah formatnya dipilih. Fitur lain tidak membutuhkan login. Tombol bulat di kanan atas berisi akun dan pilihan bahasa, dan memakai inisial nama setelah login. Kalendernya sama untuk pemilik, teman, dan pemegang link: tanggal, libur panjang, daftar acara, dan foto.
+
+- **Edit bareng**: undangan untuk satu email. Link undangannya adalah link login: teman yang membukanya langsung masuk dengan email itu, melihat semua acara dan foto, lalu menambah, mengubah, dan menghapusnya tanpa persetujuan. Tampilannya sama dengan milik pemilik, termasuk Export dan Share. Keduanya bisa membaca siapa mengubah acara apa di Perubahan teman dan mengembalikan acara yang dihapus teman. Hanya pemilik yang bisa mengundang, mengeluarkan teman, dan mematikan link.
+- **Bagikan kalender**: undangan yang sama, tetapi hanya untuk melihat. Selain itu ada Link untuk siapa saja, yang dibuka tanpa login. Isinya selalu mengikuti kalender terbaru. Tanpa login, pilihan bahasa ada di kepala halaman.
+- **Minta akses edit**: halaman lihat sama dengan halaman pemilik, termasuk nama pembuat acara, Export, dan Share. Bedanya, tombol utamanya Minta akses edit, dan menambah acara atau foto juga membuka permintaan itu. Setelah diterima, tombol utamanya menjadi Edit kalender ini. Yang belum login diminta login dulu, lalu permintaannya sampai ke pemilik di Share, Edit bareng, untuk diterima atau ditolak.
+- **Semua orang dan Orang**: dua tombol di atas daftar acara, muncul kalau kalender diisi lebih dari satu orang, dan tetap terlihat saat daftar digulir. Semua orang menampilkan semuanya. Lewat Orang, pilih Saya, satu teman, atau beberapa orang sekaligus, lalu kalender dan daftar hanya menampilkan acara mereka. Pemilik kalender juga bisa menekan Tambah orang di menu itu untuk mengundang teman. Pencarian, Export, dan cetak tetap berisi semuanya.
+
+Saat pemilik atau teman sedang mengubah acara, inisialnya muncul di samping tombol akun orang lain yang membuka kalender yang sama. Inisial itu hilang 2 menit setelah perubahan terakhir, atau langsung saat halamannya ditutup.
+
+**Belum ada server dan belum ada login sungguhan.** Akun, link, dan perubahan disimpan di browser ini dengan kunci `moment-share` dan `moment-here`, jadi linknya hanya bisa dibuka di browser yang sama. Tidak ada email yang dikirim: kode login tertulis di layar, dan Google memakai akun contoh. Jangan pasang bagian ini untuk umum sebelum syarat di [spesifikasinya](docs/leyline/specs/2026-12-25-share-login.md) dibuat.
+
+Untuk mencobanya sendiri: tekan Share, login, pilih Edit bareng, lalu buat undangan. Tekan Buka link untuk mencoba yang diterima teman. Login di halaman undangan atau halaman lihat hanya berlaku di tab itu, jadi beberapa orang bisa dicoba berdampingan. Kalender sendiri bisa dibuat dari halaman link yang sudah mati, dan juga hanya berlaku di tab itu.
+
+## Pintasan keyboard
+
+Pintasannya muncul di sebelah nama tindakan saat tombolnya disorot atau difokus. Tidak ada daftar terpisah.
+
+| Tombol | Tindakan |
+|---|---|
+| `/` atau `Ctrl` `K` (`⌘` `K` di Mac) | Cari acara, hari libur, atau bulan |
+| `T` | Tambah acara |
+| `E` | Export kalender |
+| `S` | Share kalender |
+| `A` | Akun dan bahasa |
+| `H` | Ke hari ini, hanya selama tahun 2027 |
+| `←` `→` | Di tampilan bulan: bulan sebelumnya atau berikutnya |
+| `M` | Di tampilan bulan: daftar bulan |
+| `R` | Muat ulang tanggal dan foto |
+| `F` | Di tampilan bulan: tambah foto |
+| `Esc` | Kembali ke tampilan tahun, atau menutup lembar yang terbuka |
+
+Kalau sebuah tanggal dipilih dengan `Tab`, panah berpindah hari. Kalau sebuah foto dipilih, panah menggeser foto itu.
+
+## Kalender di perangkat
+
+Pilih Google Calendar atau Kalender di perangkat di lembar Export. Caranya mengikuti sistem yang dipakai:
+
+- **Google Calendar**: acara masuk langsung ke kalender baru bernama yoryer 27. Semua acara dikirim sekaligus dalam satu permintaan. Kalau diulang, halaman memeriksa dulu isi kalender itu, lalu hanya mengirim yang berbeda, jadi tidak ada yang dobel. Izin Google disimpan di memori sampai 50 menit atau sampai halaman ditutup. Pilihannya berdiri sendiri di bagian Digital, dan baru muncul setelah `GOOGLE_CLIENT_ID` di `index.html` diisi.
+- **macOS, lewat `npm start`**: acara langsung masuk ke kalender bernama yoryer 27 di aplikasi Kalender, semuanya sekaligus. Server membuat aplikasi kecil dari `calendar.js` di `~/Library/Application Support/yoryer 27`, karena macOS hanya memberi izin kalender kepada aplikasi. Izinnya diminta saat pertama kali, dan sekali lagi setiap `calendar.js` berubah. Kalau aplikasi itu tidak bisa dibuat, server meminta Kalender menulis acaranya satu per satu, dan itu jauh lebih lama. Kalau diulang, acaranya diperbarui dan tidak dobel. Kalender dari nama produk yang lama ikut diganti namanya. Acara lain di kalender itu tidak disentuh. Acara yang pernah masuk lewat file `.ics` dikenali, jadi tidak ditulis lagi, tetapi perubahannya harus dihapus sendiri di Kalender. Kalau kalender itu berada di akun iCloud, isinya ikut muncul di iPhone.
+- **iPhone**: Apple tidak mengizinkan halaman web menulis langsung. Halaman membuka acaranya di Kalender, lalu Anda memilih menambahkan semuanya.
+- **Windows, Android, Linux, dan macOS tanpa server**: halaman menyimpan file `yoryer-27.ics`. Buka dengan aplikasi kalender. Untuk Google Calendar dan Outlook, impor file itu lewat situsnya di komputer.
+
+Halaman web tidak bisa membuka file kalender langsung di aplikasi, jadi setelah file diunduh pop-upnya menampilkan caranya dan tombol ke halaman impor Google Calendar. Lewat `npm start` di Mac, tombolnya membuka aplikasi Kalender.
+
+Google Calendar sudah aktif lewat proyek Google Cloud bernama yoryer 27, dengan status Testing. Client ID-nya cukup satu untuk semua pengguna. Hanya akun di daftar Test users yang bisa memakainya sampai aplikasinya diterbitkan. Untuk memakai proyek sendiri:
+
+1. Di [Google Cloud Console](https://console.cloud.google.com/), buat proyek dan aktifkan Google Calendar API.
+2. Di Google Auth Platform, isi halaman Branding. Di Data Access, tambahkan scope `https://www.googleapis.com/auth/calendar.app.created`. Scope ini hanya membuka kalender yang dibuat halaman ini. Google menggolongkannya sebagai tidak sensitif.
+3. Selama statusnya Testing, tambahkan akun Google yang akan mencoba di Audience, bagian Test users. Paling banyak 100 akun.
+4. Di Clients, pilih Create client, lalu Web application. Isi Authorized JavaScript origins dengan `http://localhost`, `http://localhost:4327`, dan `http://127.0.0.1:4327`. Tambahkan alamat aslinya kalau halaman sudah online.
+5. Tempelkan client ID ke `GOOGLE_CLIENT_ID` di `index.html`. Nilainya bukan rahasia. Client secret tidak dipakai, jadi jangan dimasukkan.
+
+Sebelum dibuka untuk umum, terbitkan aplikasinya di Audience dan periksa status verifikasinya. Halaman harus dibuka lewat server web, bukan sebagai file.
+
+Arah visual, token, dan komponen ada di [DESIGN.md](DESIGN.md).
 
 ## Isi
 
-- Dua format: kalender dinding dan kalender meja, dengan enam tema.
-- Sampai 4 foto sendiri di setiap bulan, disusun jadi kolase otomatis atau dengan susunan pilihan sendiri per bulan. Susunan dan posisi foto terpisah untuk kalender dinding dan meja. Ada juga foto untuk semua bulan yang belum punya foto sendiri.
-- Hari libur nasional dan cuti bersama 2027, dengan hari Minggu berwarna merah.
-- Bahasa Indonesia dan Inggris lewat tombol ID/EN. Kalender dicetak dalam bahasa yang dipilih saat memesan, dan bahasanya tercantum di ringkasan pesanan.
+- Kalender bulanan dengan tanggal pengguna, hari libur, cuti bersama, dan saran libur panjang.
+- Sampai 4 foto di setiap bulan yang selalu disusun otomatis. Bulan tanpa foto menampilkan tempat foto yang bisa diklik. Tombol titik tiga di setiap foto berisi Tambah foto, Jadikan foto pertama, dan Hapus foto. Hapus foto perlu ditahan 2 detik, sama seperti Hapus acara, dan tidak bisa dibatalkan. Foto bisa digeser langsung di kalender (di ponsel, ketuk dulu) atau dengan tombol panah. Saat foto pertama ditambahkan, foto itu bergerak sedikit dan menampilkan petunjuknya. Petunjuk ini hanya muncul sekali. Di tampilan tahun, semua foto sebuah bulan tampil kecil di samping namanya.
+- Hari libur nasional dan cuti bersama 2027, dengan angka tebal. Tanggal pengguna berupa lingkaran penuh, dan libur panjang berlatar abu-abu.
+- Teks awalnya berbahasa Indonesia. Pilihan bahasa di tombol akun mengubah semuanya ke bahasa Inggris, juga file cetak dan acara di kalender.
 
-Tanggal, pilihan desain, dan foto disimpan di browser pengguna. Tidak ada yang diunggah.
+Tanggal dan foto disimpan di browser pengguna dan tidak diunggah. `server.mjs` hanya bisa dibuka dari komputer itu sendiri, dan hanya halaman ini yang boleh memintanya menulis ke Kalender. Satu-satunya pengecualian: kalau pengguna memilih Google Calendar, nama dan tanggal acaranya dikirim ke Google. Foto tidak pernah dikirim. Di prototipe Share, foto terlihat lewat link karena dibaca dari browser yang sama.
 
 Kalau `index.html` dibuka langsung sebagai file, Chrome kadang tidak menyimpan pilihan setelah halaman dimuat ulang. Lewat server web, misalnya saat sudah online, masalah ini tidak muncul dalam pengujian.
 
+## Cara saran libur panjang dihitung
+
+- Hari bebas adalah Sabtu, Minggu, hari libur nasional, dan cuti bersama.
+- Saran minimal 3 hari berturut-turut dan meminta paling banyak 3 hari cuti.
+- Nilainya: 1 untuk setiap hari libur, dikurangi 2 untuk setiap hari cuti, ditambah 3,5 untuk setiap tanggal pengguna di dalamnya. Gabungan saran dengan nilai tertinggi yang dipakai, dan tidak ada yang bersambung.
+- Tanggal pengguna sendiri bukan hari bebas. Kalau jatuh di hari kerja, hari itu ikut dihitung sebagai cuti.
+
 ## Mengubah isi
 
-Semua kode ada di `index.html`. Data berada di awal bagian `<script>`:
+Halamannya ada di `index.html`. `server.mjs` menyajikannya, dan `calendar.js` menulis ke Kalender Mac. Data berada di bagian `<script>`:
 
 | Data | Isi |
 |---|---|
-| `THEMES`, `FORMATS` | Tema, ukuran, dan harga |
-| `SHIPPING`, `PAYMENT` | Pilihan pengiriman dan pembayaran |
 | `HOLIDAYS`, `LEAVE` | Hari libur dan cuti bersama |
-| `EN` | Terjemahan Inggris untuk setiap teks Indonesia |
-
-Kalau mengubah teks Indonesia, ubah juga pasangannya di `EN`. Setiap teks di kedua kolom harus unik, karena daftar itu dibaca terbalik saat kembali ke Bahasa Indonesia.
+| `FORMATS` | Ukuran dan tata letak file cetak, dalam milimeter |
+| `GOOGLE_CLIENT_ID` | Kunci untuk mengaktifkan Google Calendar |
 
 ## Sumber hari libur
 
-SKB 3 Menteri tentang Hari Libur Nasional dan Cuti Bersama 2027, 15 September 2026 ([PDF resmi](https://jdih.kemnaker.go.id/asset/data_puu/2026skb003.pdf)). Tanggal Idul Fitri dan Idul Adha ditetapkan lewat Keputusan Menteri Agama, jadi periksa lagi sebelum mencetak. Nama hari libur dalam bahasa Inggris bukan terjemahan resmi.
+SKB 3 Menteri tentang Hari Libur Nasional dan Cuti Bersama 2027, 15 September 2026 ([PDF resmi](https://jdih.kemnaker.go.id/asset/data_puu/2026skb003.pdf)). Tanggal Idul Fitri dan Idul Adha ditetapkan lewat Keputusan Menteri Agama, jadi tanggalnya masih bisa berubah.
 
 ## Menjalankan tes
 
@@ -46,20 +141,46 @@ npm install
 npm test
 ```
 
-Untuk menjalankan satu bagian saja, misalnya `node tests/order.mjs en`:
+Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 
 | File | Yang diperiksa |
 |---|---|
-| `order.mjs id` atau `en` | Alur pesanan, pesan error, aksesibilitas, ukuran layar |
-| `photos.mjs` | Unggah, susunan kolase, urutan, posisi, dan hapus foto |
-| `holidays.mjs id` atau `en` | Tanggal libur sesuai SKB, isi muat di setiap halaman |
-| `sundays.mjs` | Warna setiap tanggal di semua format |
-| `languages.mjs` | Pergantian bahasa di setiap layar |
+| `dates.mjs` | Menandai tanggal, pesan error, aksesibilitas, ukuran layar, data simpanan versi lama |
+| `breaks.mjs` | Saran libur panjang dihitung ulang dengan cara terpisah, dan isi file `.ics` |
+| `photos.mjs` | Unggah, susunan otomatis, foto kecil di tampilan tahun, urutan, posisi, dan hapus foto |
+| `print.mjs` | PDF ketiga format: ukuran, 300 dpi, tepi putih, urutan halaman dan foto, daftar tanggal, pesan gagal, dan pop-up setelah selesai. Alur tempel ke kalender dengan tiruan Google, tanpa jaringan |
+| `drag.mjs` | Geser foto langsung di kalender dengan mouse dan sentuhan, dan petunjuk yang hanya muncul sekali |
+| `holidays.mjs` | Tanggal libur sesuai SKB, nama panjang muat di layar |
+| `sundays.mjs` | Warna dan tanda setiap tanggal |
+| `layout.mjs` | Kalender muat satu layar, pindah antara tahun dan bulan, lembar acara, tampilan ponsel, nama bulan yang tetap terlihat, jumlah acara per bulan, paling banyak empat ukuran huruf, fokus keyboard, lebar 320 sampai 1600px, penyimpanan diblokir |
+| `dark.mjs` | Mode gelap di setiap tampilan, kontras kaca di atas foto, dan file cetak yang tetap terang |
+| `calendar.mjs` | Perilaku seperti Kalender di iPhone: kotak saat hover, memilih tanggal, tombol Hari ini, geser untuk pindah bulan |
+| `move.mjs` | Transisi antara tahun dan bulan: hanya kartu, nama bulan, dan tombol Tambah acara yang bergerak, dari tempatnya di tampilan sebelumnya, dan mati saat Kurangi Gerakan aktif |
+| `languages.mjs` | Tampilan Inggris dan Indonesia: tidak ada teks yang tertinggal di setiap layar, file cetak, dan file kalender |
+| `first.mjs` | Kunjungan pertama: panduan tiga langkah, satu per satu, melewati langkah, dan hilangnya setelah selesai atau ditutup |
+| `depth.mjs` | Kontras teks diukur dari piksel asli, dengan cahaya dan bayangan menyala, gelap dan terang; tombol yang ditekan masuk ke dalam |
+| `toast.mjs` | Pesan status setiap tindakan, acara di lembar tanggal, dan letak pesan dan tombol Tambah acara di berbagai lebar layar |
+| `hold.mjs` | Hapus acara dengan menahan tombol 2 detik: mouse, keyboard, pembaca layar, dan gerak dikurangi |
+| `refresh.mjs` | Klik logo: kilau, skeleton, data dibaca ulang, dan tidak ada yang hilang |
+| `share.mjs` | Prototipe Share: login dan kode yang salah, link lihat yang mengikuti kalender, link yang mati, export setelah login, akun, dua bahasa, dan lebar 320 sampai 700px |
+| `guest.mjs` | Kalender yang sama untuk pemilik, teman, dan pemegang link, foto di ketiganya, kalender sendiri di tab terpisah, undangan lihat dan edit yang langsung login, minta akses edit, bahasa di kepala halaman, dan lebar 320 sampai 900px |
+| `search.mjs` | Pencarian: pintasan, hasil menurut nama, teman, bulan, dan tanggal, pilihan dengan keyboard, tanpa hasil, dan lebar 320 sampai 960px |
+| `together.mjs` | Prototipe Edit bareng: undangan untuk satu email, perubahan dari dua sisi, catatan perubahan, siapa yang sedang mengubah, mengeluarkan dan meninggalkan, dua bahasa, dan lebar 320 sampai 700px |
+| `why.mjs` | Akibat dari Hapus akun, Keluarkan, Matikan link, dan tombol sejenis: muncul saat disorot, saat fokus keyboard, dan saat disentuh |
+| `makers.mjs` | Menampilkan acara dari orang tertentu, dan tombolnya yang tetap di atas saat digulir: pemilik, teman, beberapa sekaligus, di tahun dan bulan, 320 sampai 1280px. Juga halaman lihat yang tidak bisa mengubah apa pun sebelum pemiliknya menerima permintaan |
+| `header.mjs` | Kepala halaman untuk pemilik, teman, dan halaman lihat: pencarian di tengah tepat di bawah lembarnya, Export dan Share selebar panel, 320 sampai 1728px |
+| `keys.mjs` | Pintasan keyboard: panah antarbulan, huruf untuk tindakan utama, dan kotak hover yang menyebut tombolnya |
+| `server.mjs` | Server lokal: siapa yang boleh menulis, alur ke aplikasi kalender dengan tiruan, dan pembuatan aplikasi kecilnya |
+| `flows.mjs` | Alur yang saling bertemu: dua tab, tombol Kembali saat jendela terbuka, lembar Export yang ditutup saat masih bekerja, ganti pengguna, dan data tersimpan yang rusak |
+| `phone.mjs` | Semua alur dengan sentuhan: menambah, mengubah, menghapus, foto, cari, lembar yang ditarik turun, geser bulan, keyboard layar, ponsel mendatar, dan ponsel 320px |
 
 Tangkapan layar tersimpan di `test-output/`, yang tidak ikut ke Git.
 
 ## Yang belum ada
 
-- Pemesanan dan pembayaran sungguhan.
-- Tes di Safari, Firefox, dan HP fisik.
-- Contoh cetak untuk memastikan teks kecil terbaca.
+- Server, login, dan pengirim email untuk Share. Yang ada sekarang hanya prototipe di satu browser. Tautan Laporkan dan kebijakan privasi juga belum ada, karena tujuannya belum dibuat.
+- Percobaan cetak di percetakan sungguhan.
+- Foto di kalender digital, karena acaranya hanya memuat tanggal dan teks.
+- Percobaan impor file `.ics` di Google Calendar, Apple Calendar, dan Outlook.
+- Pilihan hari kerja selain Senin sampai Jumat.
+- Tes otomatis di Safari dan Firefox, dan percobaan tampilan ini di HP fisik.

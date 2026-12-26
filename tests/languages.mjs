@@ -1,160 +1,180 @@
-/* Switching ID/EN on every screen: nothing untranslated, nothing lost, same text after switching back. */
-import { browser, url, out, source, errs, ok, finish } from './helpers.mjs';
+/* Switching EN and ID on every screen: nothing untranslated, nothing lost, the same text after switching back. */
+import fs from 'node:fs';
+import { browser, url, source, errs, ok, openMonth, openPrint, calendarFile, checkAxe, finish, setLang, addFour } from './helpers.mjs';
 
 const EN = eval('({' + source.split('const EN = {')[1].split('\n};')[0] + '})');
-const p = await (await browser.newContext({ viewport: { width: 1200, height: 900 } })).newPage();
+const c = await browser.newContext({ viewport: { width: 1200, height: 900 } });
+const p = await c.newPage();
 p.setDefaultTimeout(15000);
 p.on('pageerror', e => errs.push(e.message));
 await p.goto(url);
-const txt = () =>
-  p.evaluate(() =>
-    [
-      document.title,
-      ...[...document.querySelectorAll('body *:not(script):not(noscript):not(#live)')]
-        .filter(e => !e.closest('#summary') || e.offsetParent)
-        .flatMap(e => [e.getAttribute('aria-label'), ...[...e.childNodes].filter(n => n.nodeType == 3).map(n => n.data.trim())]),
-    ].filter(Boolean),
-  );
+const texts = () =>
+  p.evaluate(() => [
+    document.title,
+    ...[...document.querySelectorAll('body, body *:not(script,noscript,#live,[data-lang],#tip *,#toast *)')].flatMap(e =>
+      [
+        e.getAttribute('aria-label'),
+        e.getAttribute('title'),
+        e.getAttribute('placeholder'),
+        e.getAttribute('alt'),
+        ...[...e.childNodes].filter(n => n.nodeType === 3).map(n => n.data.trim()),
+      ].filter(Boolean),
+    ),
+  ]);
 const ID =
-  /\b(yang|dan|atau|untuk|dengan|tanggal|kalender|halaman|foto|hapus|tambah|lihat|bulan|tahun|hari|libur|pesanan|semua|isi|pilih|alamat|nomor|kirim|tema|tidak|ada|januari|februari|maret|mei|agustus|desember|ulang|kurangi|ganti|bahasa)\b/i;
-const left = t => t.filter(x => (Object.hasOwn(EN, x) || ID.test(x)) && !['ID, Bahasa Indonesia'].includes(x));
-const L = x => p.click(`[data-lang=${x}]`);
-const rt = async n => {
-  const a = await txt();
+  /\b(yang|dan|atau|untuk|dengan|tanggal|kalender|halaman|foto|hapus|tambah|bulan|tahun|hari|libur|semua|isi|pilih|tidak|ada|acara|cuti|bersama|simpan|batal|unduh|januari|februari|maret|mei|juni|juli|agustus|oktober|desember|ulang|kembali|ubah|baru|geser|sabtu|minggu|senin)\b/i;
+const left = list => [...new Set(list.filter(x => (Object.hasOwn(EN, x) && EN[x] !== x) || ID.test(x)))].join(' | ').slice(0, 400);
+const L = async x => {
+  await setLang(p, x);
+};
+async function round(name) {
+  const before = await texts();
   await L('en');
-  const e = await txt();
-  ok('no Indonesian left: ' + n, !left(e).length, [...new Set(left(e))].join(' | ').slice(0, 400));
+  ok(`nothing Indonesian left: ${name}`, !left(await texts()), left(await texts()));
   await L('id');
-  const z = await txt();
-  const d = a.filter((x, i) => x !== z[i]);
-  ok('round trip: ' + n, !d.length && a.length === z.length, d.slice(0, 4).join(' | '));
-};
-await rt('empty dates');
-await p.click('#addform button');
-await rt('date errors');
-await p.click('#examples');
-await p.fill('#ename', 'Tema');
-await p.fill('#edate', '2027-03-10');
-await p.click('#addform button');
-await p.fill('#ename', 'draf saya');
-await L('en');
-ok(
-  'examples follow language, typed name kept',
-  (await p.locator('#datelist .n').allInnerTexts()).join() === "Mom's Birthday,Anniversary,Tema,Family Gathering,Dad's Birthday",
-);
-ok('typing kept', (await p.inputValue('#ename')) === 'draf saya');
-ok(
-  'lang attr + pressed + focus',
-  await p.evaluate(
-    () =>
-      document.documentElement.lang === 'en' &&
-      document.querySelector('[data-lang=en]').getAttribute('aria-pressed') === 'true' &&
-      document.activeElement.dataset.lang === 'en',
-  ),
-);
-await L('id');
-await p.locator('#datelist button').nth(2).click();
-await p.click('.steps [data-go=design]');
-await p.check('#opt-leave');
-await p.check('input[value=travel]');
-for (const k of ['desk', 'wall']) {
-  await p.click(`[data-preview=${k}]`);
-  await rt('design ' + k);
+  const after = await texts();
+  ok(
+    `the same after switching back: ${name}`,
+    before.join('|') === after.join('|'),
+    before
+      .filter((x, i) => x !== after[i])
+      .slice(0, 4)
+      .join(' | '),
+  );
 }
-const up = async buf => {
-  await p.setInputFiles('#photofile', { name: 'a.jpg', mimeType: 'image/jpeg', buffer: buf });
-  await p.waitForFunction(() => ![...document.querySelectorAll('.photo .act button')].some(b => b.disabled));
-};
-await up(Buffer.from('x'));
-await rt('photo error');
-await up(
-  Buffer.from(
-    await p.evaluate(() => {
-      const k = document.createElement('canvas');
-      k.width = 300;
-      k.height = 200;
-      return k.toDataURL('image/jpeg').split(',')[1];
-    }),
-    'base64',
-  ),
-);
-await p.waitForTimeout(100);
-await rt('photo + soft warning');
-const again = await p.evaluate(() => {
-  const k = document.createElement('canvas');
-  k.width = k.height = 300;
-  return k.toDataURL('image/jpeg').split(',')[1];
-});
-await up(Buffer.from(again, 'base64'));
-await p.locator('.photo input[value=rows]:visible').check();
-await rt('photo layouts');
-await p.click('.steps [data-go=order]');
-await p.waitForSelector('#summary', { state: 'visible' });
-await rt('photo summary');
-await p.click('.steps [data-go=design]');
-await p.uncheck('#f-wall');
-await p.click('.nav [data-go=order]:visible');
-await p.waitForTimeout(150);
-ok('format error shown', (await p.innerText('#format-e')).length > 0);
-await rt('format error');
-await p.check('#f-wall');
-await p.click('.steps [data-go=order]');
-await p.waitForSelector('#orderform', { state: 'visible' });
-await p.click('#orderform .primary');
-await rt('order errors');
-const v = { name: 'Budi', phone: '081200000000', email: 'a@example.com', address: 'Jalan', city: 'Kota', postal: '12345' };
-for (const k in v) await p.fill('#' + k, v[k]);
+ok('starts in Indonesian', (await p.getAttribute('html', 'lang')) === 'id' && (await p.innerText('#printout')) === 'Export');
+await round('empty year');
+await addFour(p);
+await round('year with examples');
+await openMonth(p, 2);
+await round('a month');
 await L('en');
+await p.click('#me');
 ok(
-  'order form kept',
-  (await p.inputValue('#address')) === 'Jalan' &&
-    (await p.isChecked('input[value=travel]')) &&
-    (await p.innerText('#summary')).includes('Rp 204,000'),
+  'the choice is marked, for the eye and for assistive technology',
+  (await p.getAttribute('[data-lang=en]', 'aria-pressed')) === 'true' &&
+    (await p.getAttribute('[data-lang=id]', 'aria-pressed')) === 'false' &&
+    (await p.getAttribute('html', 'lang')) === 'en',
 );
+await p.keyboard.press('Escape');
+const sheet = async (name, ...open) => {
+  for (const x of open) await p.click(x);
+  const bad = left(await texts());
+  ok(`nothing Indonesian left: ${name}`, !bad, bad);
+};
+await sheet('a date in a long break', '#stage [data-date="2027-03-10"]');
+await sheet('a name is missing', '#savenote');
+await p.fill('#ename', 'x'.repeat(28));
+await sheet('a name of full length');
+await p.fill('#ename', 'Lunch');
+await sheet('discard question', '#cancelnote');
+await p.click('#askyes');
+await openMonth(p, null);
+await sheet('edit an event', '#datelist button');
+await p.evaluate(() => document.querySelector('#deletenote').click());
+await sheet('delete question');
+await p.click('#askno');
+await p.keyboard.press('Escape');
+await sheet('new event', '#add');
+await p.keyboard.press('Escape');
+await openPrint(p);
+await sheet('save sheet');
+await checkAxe(p, 'axe in English');
+const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-format=mini]')]);
+ok('print file has an English name', d.suggestedFilename() === 'yoryer-27-small-desk.pdf', d.suggestedFilename());
+await p.waitForSelector('#done[open]');
+ok(
+  'the pop-up is in English',
+  /downloaded/.test(await p.innerText('#donetitle')) && /Open PDF[\s\S]*Got it/.test(await p.innerText('#done')),
+);
+await sheet('after printing');
+await p.click('#donesave');
+await p.click('#closeprint');
+const text = fs.readFileSync(await (await calendarFile(p)).d.path(), 'utf8');
+ok('calendar file in English', /Eid al-Fitr/.test(text) && /long break/.test(text) && !/Cuti|Libur/.test(text));
 await p.reload();
 ok(
-  'language survives refresh',
-  (await p.evaluate(() => document.documentElement.lang)) === 'en' && !left((await txt()).filter(x => x !== 'Jalan')).length,
-  left(await txt())
-    .join('|')
-    .slice(0, 300),
+  'kept after a reload, with the examples in English',
+  (await p.innerText('#printout')) === 'Export' && (await p.innerText('#datelist')).includes("Mom's Birthday"),
 );
-const row = (box, label) =>
-  p
-    .locator(`${box} div`)
-    .filter({ has: p.locator('dt', { hasText: label }) })
-    .locator('dd')
-    .innerText();
-ok('summary: English calendar', (await row('#summary', 'Calendar language')) === 'English');
-await L('id');
-ok('summary: Indonesian calendar', (await row('#summary', 'Bahasa kalender')) === 'Bahasa Indonesia');
-await p.locator('#summary').screenshot({ path: out + '/summary-id.png' });
-await p.click('#orderform .primary');
-await p.waitForSelector('#receipt', { state: 'visible' });
-await rt('confirmation');
-await L('en');
-ok('placed order keeps its calendar language', (await row('#receipt', 'Calendar language')) === 'Indonesian');
-await p.locator('#receipt').screenshot({ path: out + '/receipt-en.png' });
-await p.click('#again');
-await p.waitForSelector('#themes', { state: 'visible' });
-ok('next order uses the page language', (await p.textContent('#summary')).includes('Calendar languageEnglish'));
-await p.click('#enlarge');
-await p.screenshot({ path: out + '/zoom.png' });
-await p.keyboard.press('Escape');
-await p.click('[data-preview=wall]');
-await p.selectOption('#month', '2');
-await p.evaluate(() => scrollTo(0, 0));
-await p.screenshot({ path: out + '/en.png', fullPage: true });
-const m = await (await browser.newContext({ viewport: { width: 320, height: 640 } })).newPage();
-await m.goto(url + '#design');
-await m.click('[data-lang=en]');
-ok(
-  '320px fits',
-  await m.evaluate(
-    () =>
-      document.documentElement.scrollWidth <= 320 &&
-      [...document.querySelectorAll('.langs button')].every(b => b.offsetHeight >= 44 && b.offsetWidth >= 44),
-  ),
+const height = await p.evaluate(() =>
+  ['#search', '#add', '#printout', '#share', '#me'].map(x => document.querySelector(x).offsetHeight).join(),
 );
-await m.screenshot({ path: out + '/m.png' });
+ok('as tall as the buttons beside it', height === '50,50,50,50,50', height);
+for (const w of [320, 375]) {
+  await p.setViewportSize({ width: w, height: 700 });
+  const r = await p.evaluate(() => {
+    const box = x => document.querySelector(x).getBoundingClientRect();
+    return {
+      order: ['.brand', '#search', '#printout', '#share', '#me'].every((q, i, all) => !i || box(all[i - 1]).right <= box(q).left),
+      wide: document.documentElement.scrollWidth <= innerWidth && box('#me').right <= innerWidth && box('#add').right <= innerWidth,
+      small: [...document.querySelectorAll('.top .btn')].filter(b => b.offsetWidth).filter(b => b.offsetWidth < 44 || b.offsetHeight < 44)
+        .length,
+    };
+  });
+  ok(`fits at ${w}px`, r.order && r.wide && !r.small, JSON.stringify(r));
+}
+/* First the page refreshes, still in the old language; only then the new words are there. */
+{
+  const q = await (await browser.newContext({ viewport: { width: 1200, height: 700 } })).newPage();
+  q.on('pageerror', e => errs.push(e.message));
+  await q.goto(url);
+  await addFour(q);
+  await openMonth(q, 1);
+  const now = () =>
+    q.evaluate(() => ({
+      loading: 'loading' in document.documentElement.dataset,
+      lang: document.documentElement.lang,
+      month: document.querySelector('#pvname').textContent,
+      left: document.querySelector('#me').getBoundingClientRect().left,
+      focus: document.activeElement.id,
+    }));
+  const before = await now();
+  await q.click('#me');
+  await q.click('[data-lang=en]');
+  const during = await now();
+  await q.waitForTimeout(500);
+  ok('no hint appears over the skeleton', await q.isHidden('#tip'));
+  ok(
+    'the refresh comes first, still in Indonesian',
+    during.loading && during.lang === 'id' && during.month === before.month,
+    JSON.stringify(during),
+  );
+  await q.waitForFunction(() => !('loading' in document.documentElement.dataset));
+  const after = await now();
+  ok(
+    'then the same month in English',
+    after.lang === 'en' && after.month === 'February 2027' && after.focus === 'me' && Math.abs(after.left - before.left) < 1,
+    JSON.stringify(after),
+  );
+  await openMonth(q, null);
+  ok('no event got lost', (await q.innerText('#datelist')).includes('Anniversary') && (await q.locator('#datelist button').count()) === 4);
+}
+
+/* During 2027 there is one more button. */
+for (const w of [320, 375, 1200]) {
+  const y = await (await browser.newContext({ viewport: { width: w, height: 700 } })).newPage();
+  await y.clock.setFixedTime(new Date('2027-08-09T09:00:00'));
+  await y.goto(url);
+  const r = await y.evaluate(() => {
+    const box = x => document.querySelector(x).getBoundingClientRect(),
+      logo = box('.brand svg'),
+      add = box('#printout');
+    return {
+      wide: document.documentElement.scrollWidth,
+      logo: logo.height / add.height,
+      off: Math.abs(logo.top + logo.height / 2 - add.top - add.height / 2),
+      apart: box('.brand').right <= box('#search').left,
+    };
+  });
+  ok(`logo in proportion to the buttons at ${w}px`, r.logo > 0.7 && r.logo < 0.9 && r.off < 1 && r.apart && r.wide <= w, JSON.stringify(r));
+  await y.click('.top .today');
+  ok(
+    `today can be pressed at ${w}px`,
+    await y.waitForSelector('#month', { state: 'visible', timeout: 5000 }).then(
+      () => true,
+      () => false,
+    ),
+  );
+}
 await finish();

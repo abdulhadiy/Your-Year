@@ -1,10 +1,11 @@
 {
-  "name": "your-year",
+  "name": "yoryer",
   "version": "0.1.0",
   "private": true,
-  "description": "MOMENT, a personalised 2027 calendar prototype",
+  "description": "yoryer 27, a personal calendar prototype",
   "type": "module",
   "scripts": {
+    "start": "node server.mjs",
     "test": "node tests/run.mjs"
   },
   "devDependencies": {
