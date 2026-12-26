@@ -658,6 +658,9 @@ dialog::backdrop{background:var(--shade)}
 /* What a date holds, while the pointer or keyboard focus is on it. */
 .tip{position:fixed;z-index:7;max-width:min(17rem,100vw - 2*var(--side));padding:var(--s2) var(--s3);border-radius:var(--radius);color:var(--ink);font-size:var(--t1);--glass:var(--glass-text)}
 .tip p{overflow-wrap:anywhere}
+/* Only a hint: it does not stand in the way of the dates above. */
+.tip[data-hint]{pointer-events:none}
+.tip p+.act{margin-top:var(--s1)}
 /* What a button takes away with it. Solid, because it lies on a glass sheet. */
 .why{inset:auto;margin:0;border:0;max-width:min(19rem,100vw - 2*var(--side));padding:var(--s3);background:var(--face) var(--paper);box-shadow:var(--lift);line-height:1.4;text-wrap:pretty}
 .ask p{margin-top:var(--s2);color:var(--muted);font-size:var(--t1);text-wrap:pretty}
@@ -2886,17 +2889,29 @@ function showTip(b) {
   if ('flying' in $('page').dataset) return;
   const {date, month} = b.dataset, x = date && daysOf(+date.slice(5,7)-1,shownBreaks).find(x => x.date === date), count = date ? 0 : eventsIn(+month);
   const lines = !date ? (count ? [['',msg('events',count)]] : []) : [...x.own.map(name => ['own',name]), ...(x.hol || x.joint ? [['',x.hol || T('Cuti bersama')]] : []), ...(x.rest ? [['muted',msg('breakOn',rangeText(x.rest))]] : [])];
-  if (!lines.length) { leaveTip(); return; }
-  placeTip(b,lines.map(([cls,text]) => el('p',cls,text)),date);
+  /* A date without an event of its own says how to add one. Alone it waits a moment, so nothing flashes on the way to another date. */
+  const free = date && !viewing && !x.own.length, content = [...lines.map(([cls,text]) => el('p',cls,text)),...(free ? [el('p','act',el('span','',T('Tambah acara')),el('kbd','','T'))] : [])];
+  if (!content.length) { leaveTip(); return; }
+  if (free && !lines.length) {
+    clearTimeout(tipTimer);
+    tipTimer = setTimeout(() => { if (!loading && b.isConnected && !document.querySelector('dialog[open],:popover-open:not(#toast)')) { placeTip(b,content,date); tip.dataset.hint = ''; } else hideTip(); },tip.hidden ? 350 : 0); return;
+  }
+  placeTip(b,content,date);
 }
 function placeTip(b, content, date, below = false) {
-  clearTimeout(tipTimer); tip.replaceChildren(...content); tip.hidden = false;
+  clearTimeout(tipTimer); delete tip.dataset.hint; tip.replaceChildren(...content); tip.hidden = false;
   /* Close enough to reach without crossing another date. */
   const r = (view === 'month' && b.querySelector('.num,small') || b).getBoundingClientRect(), {offsetWidth:w, offsetHeight:h} = tip, above = r.top - h - 3;
   tip.style.left = Math.max(8,Math.min(document.documentElement.clientWidth - w - 8,r.left + r.width / 2 - w / 2)) + 'px';
   /* Never over the name of the month and its photo button. */
   tip.style.top = (!below && above > ((date ? b : null)?.closest('.month')?.firstChild.getBoundingClientRect().bottom ?? 8) ? above : r.bottom + 3) + 'px';
 }
+/* The date under the pointer, or the one the keyboard is on: the key T adds to it. */
+let aimed = null;
+const aim = b => { aimed = viewing ? null : b; };
+document.addEventListener('pointerover',e => { if (e.pointerType !== 'touch') aim(e.target.closest?.('[data-date]')); });
+document.documentElement.addEventListener('pointerleave',() => aim(null));
+document.addEventListener('focusin',e => { if (document.documentElement.hasAttribute('data-ring') && !e.target.closest('dialog')) aim(e.target.closest('[data-date]')); });
 const leaveTip = () => { clearTimeout(tipTimer); tipTimer = setTimeout(hideTip,180); };
 $('page').addEventListener('pointerover',e => { if (e.pointerType === 'touch') return; const b = e.target.closest('[data-date],h2 [data-month]'); if (b) showTip(b); else if (!actionOf(e.target)) leaveTip(); });
 $('page').addEventListener('pointerleave',leaveTip);
@@ -2929,7 +2944,7 @@ $('page').addEventListener('keydown',e => {
 
 /* Shortcuts. There is no list of them: each action shows its own key on hover and keyboard focus. */
 const LETTERS = {
-  t:() => $('add').click(),
+  t:() => (aimed?.isConnected ? aimed : $('add')).click(),
   e:() => $('printout').click(),
   s:() => $('share').click(),
   a:() => { if (!$('me').hidden) $('me').click(); },
@@ -2970,7 +2985,7 @@ addEventListener('keydown',e => {
 },true);
 addEventListener('keydown',e => {
   if (e.key === 'Tab') clicked = null;
-  const tipOpen = !tip.hidden; if (e.key === 'Escape') hideTip();
+  const tipOpen = !tip.hidden && !('hint' in tip.dataset); if (e.key === 'Escape') hideTip();
   if (loading || e.defaultPrevented || e.isComposing || e.altKey || document.querySelector('dialog[open],:popover-open:not(#toast)')) return;
   if (e.target.closest?.('input,textarea,select,[contenteditable]')) return;
   if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'k' && !$('page').hidden) { e.preventDefault(); openFind(); return; }

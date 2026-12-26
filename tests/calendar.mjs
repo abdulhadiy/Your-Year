@@ -1,5 +1,5 @@
 /* What iPhone's Calendar does and this page copies: hover aside, choosing a date, today, and changing month by swipe. */
-import { browser, url, errs, ok, checkAxe, openMonth, finish } from './helpers.mjs';
+import { browser, url, errs, ok, checkAxe, openMonth, finish, landed, out } from './helpers.mjs';
 
 const events = [
   { name: 'Kumpul Keluarga', date: '2027-04-21' },
@@ -41,8 +41,32 @@ async function hover() {
   await p.keyboard.press('Escape');
   ok('Escape hides it', await p.isHidden('#tip'));
   await p.hover(day('2027-07-07'));
-  await p.waitForTimeout(250);
-  ok('nothing for an empty date', await p.isHidden('#tip'));
+  ok('nothing flashes on an empty date', await p.isHidden('#tip'));
+  await p.waitForSelector('#tip', { state: 'visible' });
+  ok('an empty date says how to add, with its key', (await tip()).replace(/\s+/g, ' ') === 'Tambah acara T', await tip());
+  await p.screenshot({ path: out + '/empty-date.png' });
+  await checkAxe(p, 'axe hover on an empty date');
+  await p.hover(day('2027-06-30'));
+  ok('and the hint does not cover the date above', (await p.isVisible('#tip')) && (await tip()).startsWith('Tambah acara'));
+  await p.keyboard.press('t');
+  ok('T adds to the date under the pointer', (await p.innerText('#notetitle')) === 'Rabu, 30 Juni', await p.innerText('#notetitle'));
+  await p.keyboard.press('Escape');
+  await p.hover(day('2027-08-17'));
+  ok('a holiday has its name and the hint', /Kemerdekaan[^]*Tambah acara\s*T$/.test(await tip()), await tip());
+  await p.mouse.move(5, 500);
+  await p.waitForSelector('#tip', { state: 'hidden' });
+  await p.keyboard.press('t');
+  ok('away from the dates T asks for the date', (await p.innerText('#notetitle')) === 'Acara baru', await p.innerText('#notetitle'));
+  await p.keyboard.press('Escape');
+  await p.evaluate(() => (location.hash = '#2027-07'));
+  await p.waitForSelector('#stage ' + day('2027-07-07'));
+  await p.hover('#stage ' + day('2027-07-07'));
+  await p.waitForSelector('#tip', { state: 'visible' });
+  ok('the same in a month', (await tip()).startsWith('Tambah acara'));
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#yearbox', { state: 'visible' });
+  ok('and one Escape still goes back to the year', true);
+  await landed(p);
   await p.hover('#yearbox h2 [data-month="3"]');
   await p.waitForSelector('#tip', { state: 'visible' });
   const [box3, name3] = [await p.locator('#tip').boundingBox(), await p.locator('#yearbox h2 [data-month="3"]').boundingBox()];

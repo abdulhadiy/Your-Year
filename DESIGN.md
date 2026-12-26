@@ -74,7 +74,7 @@ Sejak permintaan 24 Desember 2026 semua komponen meniru material iOS 26. Isi ada
 | Alasan libur panjang ada di lembar tanggal | Orang bisa membaca rentang, jumlah hari, dan hari cutinya saat membutuhkannya. |
 | Satu layar, dibuka di tampilan tahun | Pemilik produk memintanya pada 24 Desember 2026. Setahun penuh memperlihatkan semua libur sekaligus. |
 | Klik tanggal langsung membuka lembar acara, di tampilan tahun dan bulan | Pemilik produk memintanya. Berbeda dari iPhone, tetapi menambah tanggal cukup satu klik. Acara yang sudah ada ikut tampil di lembar itu. |
-| Kotak kecil saat kursor di atas tanggal | Nama acara tidak muat di kalender setahun. iPhone tidak punya hover, jadi ini tambahan untuk layar dengan kursor. |
+| Kotak kecil saat kursor di atas tanggal | Nama acara tidak muat di kalender setahun. Tanggal tanpa acara menyebut "Tambah acara" dan tombol T, yang mengisi tanggal itu (permintaan pemilik produk). iPhone tidak punya hover, jadi ini tambahan untuk layar dengan kursor. |
 | Tanya dulu sebelum menghapus atau membuang isian | Keduanya tidak bisa dibatalkan. |
 | Tempat foto selalu ada di atas bulan | Pemilik produk memintanya. Tempat yang masih kosong berukuran sama dengan foto, jadi kalender di bawahnya tidak bergeser saat foto ditambahkan. Seluruh tempatnya tombol unggah. |
 | Di tampilan bulan, libur panjang hanya melatari angkanya | Pemilik produk merasa halamannya sesak. Pita tipis setinggi 32px sama dengan di tampilan tahun, dan nama acara berdiri di latar kartu. |

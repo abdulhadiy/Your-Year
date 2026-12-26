@@ -29,10 +29,11 @@ const mk = async (width = 390, height = 664, { hash = '', events = EVENTS, login
     send = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: x === undefined ? [] : [{ x, y }] });
   /* One finger from one place to another. With a rest at the end it is a slow pull and not a flick. */
   p.swipe = async (x, y, dx, dy, rest = 0, steps = 8) => {
-    await send('touchStart', x, y);
-    for (let i = 1; i <= steps; i++) await send('touchMove', x + (dx * i) / steps, y + (dy * i) / steps);
+    /* Sent in one go, so a busy computer does not turn a flick into a slow pull. */
+    const sent = [send('touchStart', x, y)];
+    for (let i = 1; i <= steps; i++) sent.push(send('touchMove', x + (dx * i) / steps, y + (dy * i) / steps));
     if (rest) await p.waitForTimeout(rest);
-    await send('touchEnd');
+    await Promise.all([...sent, send('touchEnd')]);
   };
   p.press = async (selector, ms) => {
     const b = await p.locator(selector).boundingBox();

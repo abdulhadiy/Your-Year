@@ -61,7 +61,7 @@ Pintasannya muncul di sebelah nama tindakan saat tombolnya disorot atau difokus.
 | Tombol | Tindakan |
 |---|---|
 | `/` atau `Ctrl` `K` (`⌘` `K` di Mac) | Cari acara, hari libur, atau bulan |
-| `T` | Tambah acara |
+| `T` | Tambah acara, di tanggal yang sedang disorot kalau ada |
 | `E` | Export kalender |
 | `S` | Share kalender |
 | `A` | Akun dan bahasa |
