@@ -535,7 +535,7 @@ async function simple() {
   ok(
     'the name is yoryer 27',
     (await p.getAttribute('.brand', 'aria-label')) === 'yoryer 27, muat ulang' &&
-      (await p.title()).startsWith('yoryer 27') &&
+      (await p.title()).startsWith('yoryer27') &&
       !/Your Year|Yoryer|2027 yoryer/.test(await p.content()),
   );
   /* The number of events of a month shows for the month under the mouse or with the focus, and is always there for screen readers. */

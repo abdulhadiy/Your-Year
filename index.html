@@ -6,7 +6,10 @@
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme:dark)">
-<title>yoryer 27: kalender personal (prototipe)</title>
+<title>yoryer27</title>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
 /* Tokens, after iOS: grouped grey page, white cards for content, glass for the controls that float above it. No hue of its own: the ink is the accent, and red is kept for deleting and errors. */
 :root{
@@ -1110,7 +1113,6 @@ const EN = {
   'Batal':'Cancel', 'Nama':'Name', 'Tanggal':'Date', 'Di tanggal ini':'On this date', 'Hapus acara':'Delete event', 'Tahan selama 2 detik':'Hold for 2 seconds', 'Belum dihapus.':'Not deleted.', 'Hapus foto ini?':'Delete this photo?', 'Ubah':'Edit', 'Posisi foto disimpan.':'Photo position saved.',
   'Bahasa diubah ke Indonesia.':'Language changed to English.', 'Tutup':'Close', 'Buka Google Calendar':'Open Google Calendar',
   'Unduh file untuk perangkat lain':'Download a file for another device', 'yoryer 27, muat ulang':'yoryer 27, refresh', 'Muat ulang':'Refresh', 'Memuat ulang.':'Refreshing.', 'Kalender sudah dimuat ulang.':'Calendar refreshed.',
-  'yoryer 27: kalender personal (prototipe)':'yoryer 27: personal calendar (prototype)',
   'Tahun Baru 2027 Masehi':"New Year's Day 2027", 'Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah':"Isra and Mi'raj of the Prophet Muhammad 1448 AH", 'Tahun Baru Imlek 2578 Kongzili':'Chinese New Year 2578 Kongzili',
   'Hari Suci Nyepi (Tahun Baru Saka 1949)':'Nyepi, Day of Silence (Saka New Year 1949)', 'Idul Fitri 1448 Hijriah':'Eid al-Fitr 1448 AH', 'Wafat Yesus Kristus':'Good Friday', 'Kebangkitan Yesus Kristus (Paskah)':'Easter Sunday',
   'Hari Buruh Internasional':'International Labour Day', 'Kenaikan Yesus Kristus':'Ascension Day', 'Idul Adha 1448 Hijriah':'Eid al-Adha 1448 AH', 'Hari Raya Waisak 2571 BE':'Vesak Day 2571 BE', 'Hari Lahir Pancasila':'Pancasila Day',
@@ -1332,7 +1334,7 @@ for (let walk = document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT | N
   else { const node = n, text = n.getAttribute('aria-label'); if (text in EN) STATIC.push([v => node.setAttribute('aria-label',v),text]); }
 }
 function useLang(to) {
-  lang = to; MONTHS.splice(0,12,...NAMES[to]); document.documentElement.lang = to; document.title = together && guest.me ? `${msg('calendarOf',guest.owner)} 2027` : T(together ? 'Undangan kalender 2027' : guest ? 'Kalender 2027' : 'yoryer 27: kalender personal (prototipe)');
+  lang = to; MONTHS.splice(0,12,...NAMES[to]); document.documentElement.lang = to; document.title = together && guest.me ? `${msg('calendarOf',guest.owner)} 2027` : together ? T('Undangan kalender 2027') : guest ? T('Kalender 2027') : 'yoryer27';
   for (const [put,text] of STATIC) put(T(text));
 }
 /* Whoever opens a link has chosen no language yet, so there the browser decides. */

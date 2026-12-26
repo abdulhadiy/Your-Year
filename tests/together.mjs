@@ -154,6 +154,9 @@ const together = async () => {
   await go(g);
   ok('another address is refused', /Undangan ini untuk d•••@contoh\.id/.test(await g.innerText('#mail-e')));
   await g.click('#closeshare');
+  /* The message is on screen for a moment only, so it is awaited from here on. */
+  const joined = until(p, '#toast', 'Dimas bergabung');
+  joined.catch(() => {});
   await enter(g);
   const seen = await g.innerText('body');
   ok('inside: the calendar of Rani', /Kalender Rani/.test(await g.title()) && /Arisan/.test(seen) && /Ulang Tahun Ibu/.test(seen));
@@ -161,7 +164,7 @@ const together = async () => {
   ok('Rani is still logged in', (await store(p)).session.email === RANI);
   await checkAxe(g, 'axe shared calendar');
   await shot(g, 'shared');
-  await until(p, '#toast', 'Dimas bergabung');
+  await joined;
 
   /* Adding, changing and deleting, without approval. */
   await add(g, 'Ultah Dimas', '2027-03-19');

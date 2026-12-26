@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
 const LIMIT = 200_000;
+const ICONS = { '/favicon.ico': 'image/x-icon', '/icon.svg': 'image/svg+xml', '/apple-touch-icon.png': 'image/png' };
 
 const run = (command, args) =>
   new Promise((done, fail) =>
@@ -97,7 +98,7 @@ export function createServer({
     if (!hosts.includes(request.headers.host)) return send(403, '{}');
     const url = request.url.split('?')[0];
     if (request.method === 'GET' && (url === '/' || url === '/index.html')) return send(200, page(), 'text/html; charset=utf-8');
-    if (url === '/favicon.ico') return send(204);
+    if (request.method === 'GET' && Object.hasOwn(ICONS, url)) return send(200, fs.readFileSync(file('.' + url)), ICONS[url]);
     /* Brings the calendar app to the front, nothing else. */
     if (url === '/open') {
       if (request.method !== 'POST') return send(405, '{}');

@@ -49,6 +49,8 @@ ok(
   'serves the page and nothing else from the folder',
   (await ask('/')) === 200 && (await ask('/server.mjs')) === 404 && (await ask('/../package.json')) === 404,
 );
+const icons = ['/favicon.ico', '/icon.svg', '/apple-touch-icon.png'].map(path => ask(path));
+ok('the icons are served', (await Promise.all(icons)).join() === '200,200,200');
 ok('another site cannot write', (await post([event], { origin: 'https://example.com' })) === 403);
 ok('nor a request without an origin', (await ask('/calendar', { method: 'POST', body: '{}', 'content-type': 'application/json' })) === 403);
 ok(
