@@ -9,8 +9,8 @@ const EVENTS = [
 const RANI = 'rani@contoh.id',
   DIMAS = 'dimas@contoh.id';
 /* Rani is logged in already; login itself is tested in share.mjs. */
-const mk = async ({ width = 1280, height = 800, lang = 'id', events = EVENTS, account = {}, ...rest } = {}) => {
-  const w = newWorld();
+const mk = async ({ width = 1280, height = 800, lang = 'id', events = EVENTS, account = {}, post, ...rest } = {}) => {
+  const w = newWorld(post);
   await w.seed({ [RANI]: { name: 'Rani', events, ...account } });
   const mine = await browserOf(w, { width, height, lang, events, ...rest });
   await w.enter(mine.c, RANI);
@@ -76,8 +76,8 @@ const invite = async (p, mail = DIMAS) => {
   return p.inputValue('#sharelink');
 };
 const enter = async (p, mail = DIMAS, name = 'Dimas') => {
-  await p.click('#joingo');
-  await logIn(p, mail, name);
+  await logIn(p, mail, name, '#joingo');
+  await p.waitForSelector('#yearbox');
   await p.waitForSelector('#sharesheet', { state: 'hidden' });
 };
 const add = async (p, name, date) => {
@@ -141,12 +141,10 @@ const together = async () => {
   await shot(g, 'invited');
   await g.keyboard.press('t');
   ok('and no way around it', !(await g.isVisible('dialog[open]')));
-  await g.click('#joingo');
-  await logIn(g, 'orang@lain.id', null);
-  await g.waitForSelector('#sharenote:not([hidden])');
-  ok('another account is refused', /orang@lain\.id, sedangkan undangan ini untuk d•••@contoh\.id/.test(await g.innerText('#sharenote')));
+  await logIn(g, 'orang@lain.id', null, '#joingo');
+  await g.waitForSelector('#joinwrong:not(:empty)');
+  ok('another account is refused', /orang@lain\.id, sedangkan undangan ini untuk d•••@contoh\.id/.test(await g.innerText('#joinwrong')));
   ok('and sees nothing either', !/Rahasia/.test(await g.content()));
-  await g.click('#closeshare');
   /* The message is on screen for a moment only, so it is awaited from here on. */
   const joined = until(p, '#toast', 'Dimas bergabung');
   joined.catch(() => {});
@@ -447,10 +445,8 @@ const words = async () => {
   text += await body(p);
   const g = await other(await p.inputValue('#sharelink'));
   text += await g.innerText('body');
-  await g.click('#joingo');
-  text += await body(g);
   await g.evaluate(() => void (window.googleAs = 'dimas@contoh.id|Dimas'));
-  await g.click('#google');
+  await g.click('#joingo');
   await g.waitForSelector('#myname');
   text += await body(g);
   await go(g);
@@ -522,7 +518,71 @@ const presence = async () => {
   await c.close();
 };
 
-const parts = { together, people, expired, small, words, presence };
+/* The invitation goes by email, and its link opens on Google's list of accounts. */
+const mailed = async () => {
+  const { c, open, other, w } = await mk({ post: true });
+  const p = await open();
+  await p.click('#share');
+  await p.click('[data-step=team]');
+  ok('says that it goes by email', /Undangan dikirim ke email ini/.test(await body(p)) && !/Kirim linknya/.test(await body(p)));
+  await p.fill('#mate', DIMAS);
+  await go(p);
+  await until(p, '#toast', 'Undangan dikirim ke ' + DIMAS);
+  const [m] = w.mails,
+    link = await p.inputValue('#sharelink');
+  ok(
+    'one email, to that address, with that link',
+    w.mails.length === 1 && m.to === DIMAS && m.text.includes(link) && m.html.includes(link),
+  );
+  ok('says who invites', m.subject === 'Rani mengajak Anda mengisi kalender 2027 bersama');
+  ok('and the sheet that it was sent', /Email terkirim/.test(await body(p)));
+  await checkAxe(p, 'axe mailed');
+  await shot(p, 'mailed');
+  w.fail = true;
+  await press(p, 'Kirim email lagi');
+  await p.waitForSelector('#sharenote:not(:empty)');
+  ok(
+    'a failure is told, and the link is still there',
+    /belum terkirim/.test(await p.innerText('#sharenote')) && (await p.inputValue('#sharelink')) === link,
+  );
+  await shot(p, 'mailfailed');
+  ok('and nothing covers it', await p.isHidden('#why'));
+  w.fail = false;
+  await press(p, 'Kirim email lagi');
+  await until(p, '#toast', 'Undangan dikirim');
+  ok('sending again works', w.mails.length === 2);
+  await press(p, 'Kirim email lagi');
+  await soon(() => w.mails.length === 3);
+  await until(p, '#sharenote', '', true);
+  await p.waitForFunction(() => /Kirim email lagi/.test(document.querySelector('#sharebody').innerText));
+  await press(p, 'Kirim email lagi');
+  await p.waitForFunction(() => /Batas kirim/.test(document.querySelector('#sharenote').innerText));
+  ok('until the limit of that day', w.mails.length === 3);
+
+  const g = await other(link);
+  await g.waitForFunction(() => window.tapped === 1);
+  ok('the list of accounts shows by itself', (await g.isVisible('#joingo')) && !(await g.isVisible('dialog[open]')));
+  await checkAxe(g, 'axe landing');
+  await shot(g, 'landing');
+  await g.evaluate(() => window.pick('orang@lain.id|Orang'));
+  await g.waitForSelector('#joinwrong:not(:empty)');
+  ok(
+    'another account from it is refused',
+    /orang@lain\.id, sedangkan/.test(await g.innerText('#joinwrong')) && !/Rahasia/.test(await g.content()),
+  );
+  await shot(g, 'landingwrong');
+  await g.evaluate(() => window.pick('dimas@contoh.id|Dimas'));
+  await g.waitForSelector('#myname');
+  await go(g);
+  await g.waitForSelector('#yearbox');
+  ok('the right one is in', await soon(async () => !!(await rani(w)).team[0].joined));
+  const own = await open();
+  await own.waitForTimeout(300);
+  ok('nowhere else does it show by itself', (await own.evaluate(() => window.tapped)) === undefined);
+  await c.close();
+};
+
+const parts = { mailed, together, people, expired, small, words, presence };
 await Promise.all(
   Object.entries(parts).map(([name, run]) => run().catch(e => ok(name + ' ran to the end', false, (e.stack ?? e.message).slice(0, 900)))),
 );

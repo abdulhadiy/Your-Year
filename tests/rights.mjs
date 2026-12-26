@@ -1,16 +1,17 @@
 /* The server on its own: who may do what, whatever a page or a script sends. Every no of the table in the specification is here. */
-import { randomUUID } from 'node:crypto';
+import { createHash, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
 import { newWorld, googleSays, ok, finish } from './helpers.mjs';
 import { askGoogle, makeHandler } from '../account.mjs';
+import { invitation, resend } from '../mail.mjs';
 
 const HOME = 'http://test';
 const w = newWorld();
 /* Someone with their own cookies. */
-const person = (home = HOME) => {
+const person = (home = HOME, at = w) => {
   let jar = '';
   const ask = async (method, path, { link, body, headers, raw, ...more } = {}) => {
     const q = new URLSearchParams({ ...(link && { link }), ...more }),
-      r = await w.handle(
+      r = await at.handle(
         new Request(`${home}/api/${path}?${q}`, {
           method,
           headers: { origin: home, ...(jar && { cookie: jar }), ...(body && { 'content-type': 'application/json' }), ...headers },
@@ -287,6 +288,158 @@ ok('nor of the account', !JSON.stringify(await w.accounts()).includes('rani@'));
   ok('and an old one', (await says({ ...good, expires_in: '0' }, who)) === null && (await says(null, who)) === null);
   ok('and an address that Google did not check', (await says(good, { ...who, email_verified: false })) === null);
   ok('and a pass of someone else', (await says(good, { ...who, sub: '2' })) === null);
+}
+
+/* The signed letter from Google's list of accounts. */
+{
+  const real = globalThis.fetch,
+    mine = generateKeyPairSync('rsa', { modulusLength: 2048 }),
+    theirs = generateKeyPairSync('rsa', { modulusLength: 2048 }),
+    code = x => Buffer.from(JSON.stringify(x)).toString('base64url'),
+    letter = (who, { alg = 'RS256', kid = 'k1', by = mine } = {}) => {
+      const text = `${code({ alg, kid })}.${code(who)}`;
+      return `${text}.${sign('RSA-SHA256', Buffer.from(text), by.privateKey).toString('base64url')}`;
+    },
+    good = {
+      iss: 'https://accounts.google.com',
+      aud: 'kita',
+      sub: '1',
+      exp: Date.now() / 1000 + 600,
+      email: 'Rani@Contoh.id',
+      email_verified: true,
+      given_name: 'Rani',
+    };
+  let asked = 0;
+  globalThis.fetch = async () => (
+    asked++,
+    Response.json(
+      { keys: [{ ...mine.publicKey.export({ format: 'jwk' }), kid: 'k1' }] },
+      { headers: { 'cache-control': 'public, max-age=900' } },
+    )
+  );
+  const says = (...a) => askGoogle('kita')(letter(...a));
+  ok('a signed letter gives the person', JSON.stringify(await says(good)) === '{"sub":"1","email":"rani@contoh.id","name":"Rani"}');
+  ok('signed by someone else it is refused', (await says(good, { by: theirs })) === null);
+  ok('and with another way of signing', (await says(good, { alg: 'none' })) === null && (await says(good, { alg: 'HS256' })) === null);
+  ok('and for another site', (await says({ ...good, aud: 'lain' })) === null);
+  ok('and from another sender', (await says({ ...good, iss: 'https://evil.test' })) === null);
+  ok('and when it is old', (await says({ ...good, exp: 1 })) === null && (await says({ ...good, exp: undefined })) === null);
+  ok('and without a checked address', (await says({ ...good, email_verified: false })) === null);
+  ok('and when it says nothing', (await says(null)) === null && (await askGoogle('kita')('eyJ.x.x')) === null);
+  const changed = letter(good).split('.');
+  changed[1] = code({ ...good, email: 'lain@contoh.id' });
+  ok('and when it was changed', (await askGoogle('kita')(changed.join('.'))) === null);
+  ok('the keys are asked for once', asked === 1, asked);
+  ok('an unknown key is looked up, then refused', (await says(good, { kid: 'k2' })) === null && asked === 2);
+  globalThis.fetch = real;
+}
+
+/* Invitations by email. */
+{
+  const m = newWorld(true),
+    rani = person(HOME, m),
+    dimas = person(HOME, m),
+    nobody = person(HOME, m);
+  await rani.login('rani@contoh.id', 'Rani');
+  await dimas.login('dimas@contoh.id', 'Dimas');
+  const send = (who, body, more) => who.ask('POST', 'mail', { body: { lang: 'id', ...body }, ...more });
+  const invite = async (mail, kind = 'team', who = rani) =>
+    (await who.act('invite', { kind, email: mail })).data.calendar[kind].find(x => x.email === mail);
+  ok('the page knows that emails can go', (await rani.state()).mails === true && (await person().state()).mails === false);
+  const a = await invite('a@contoh.id'),
+    one = await send(rani, { kind: 'team', id: a.id });
+  ok('sent, and written down', one.status === 200 && one.data.calendar.team[0].sent > 0 && m.mails.length === 1);
+  ok('to the invited address, with their link', m.mails[0].to === 'a@contoh.id' && m.mails[0].text.includes(`${HOME}/#bareng=${a.token}`));
+  const v = await invite('v@contoh.id', 'viewers');
+  await send(rani, { kind: 'viewers', id: v.id, lang: 'en' });
+  ok('to look: another link and language', m.mails[1].html.includes(`#lihat=${v.token}`) && /look at a 2027/.test(m.mails[1].subject));
+  ok(
+    'nobody sends for someone else',
+    (await send(dimas, { kind: 'team', id: a.id })).status === 404 && (await send(nobody, { kind: 'team', id: a.id })).status === 401,
+  );
+  ok(
+    'and not from another site',
+    (await send(rani, { kind: 'team', id: a.id }, { headers: { origin: 'https://evil.test' } })).status === 403,
+  );
+  ok('nor through a link', (await send(rani, { kind: 'team', id: a.id }, { link: a.token })).status === 404);
+  m.fail = true;
+  ok('a failure is told', (await send(rani, { kind: 'team', id: a.id })).data.why === 'mail');
+  m.fail = false;
+  const many = await Promise.all([1, 2, 3, 4, 5].map(() => send(rani, { kind: 'team', id: a.id })));
+  ok(
+    'three a day for one address, also at once, and failures do not count',
+    many.filter(r => r.status === 200).length === 2,
+    many.map(r => r.status),
+  );
+  ok('the others are told why', many.filter(r => r.status === 429 && r.data.why === 'often').length === 3);
+  const b = await invite('a@contoh.id', 'team', dimas);
+  ok('someone else does not get around that', (await send(dimas, { kind: 'team', id: b.id })).status === 429);
+  const sha = x => createHash('sha256').update(x).digest('hex');
+  await m.db.query(`insert into mails (id, sender, receiver) select gen_random_uuid(), $1, i::text from generate_series(1, 16) i`, [
+    sha('rani@contoh.id'),
+  ]);
+  const c = await invite('c@contoh.id');
+  ok('twenty a day for one person', (await send(rani, { kind: 'team', id: c.id })).status === 429);
+  await m.db.query(`update mails set at = now() - interval '25 hours'`);
+  ok('a day later it goes again', (await send(rani, { kind: 'team', id: c.id })).status === 200);
+  ok('and the old ones are gone', (await m.db.query('select * from mails')).rows.length === 1);
+  await m.db.query(`insert into mails (id, sender, receiver) select gen_random_uuid(), i::text, i::text from generate_series(1, 89) i`);
+  ok('and one limit for everyone', (await send(rani, { kind: 'team', id: c.id })).status === 429);
+  ok('no address in that table', !JSON.stringify((await m.db.query('select * from mails')).rows).includes('@'));
+  await m.db.query('delete from mails');
+  await m.change('rani@contoh.id', d => void (d.team[1].until = 1));
+  ok('an invitation that ended is not sent', (await send(rani, { kind: 'team', id: c.id })).status === 409);
+  await rani.ask('POST', 'name', { body: { name: 'evil.com/x <b>hai' } });
+  await send(rani, { kind: 'team', id: a.id });
+  const last = m.mails.at(-1);
+  ok(
+    'a name is no link and no HTML there',
+    !/evil\.com/.test(last.subject + last.text + last.html) && !/<b>/.test(last.html),
+    last.subject,
+  );
+  const plain = person(),
+    old =
+      (await plain.login('surat@contoh.id', 'Surat')) &&
+      (await plain.act('invite', { kind: 'team', email: 'x@contoh.id' })).data.calendar.team[0];
+  ok('without a sender there is no such thing', (await send(plain, { kind: 'team', id: old.id })).status === 404);
+}
+
+/* What goes to Resend. */
+{
+  const real = globalThis.fetch,
+    quiet = console.error,
+    said = [];
+  let sent;
+  console.error = (...a) => said.push(a.join(' '));
+  globalThis.fetch = async (to, o) => ((sent = { to, ...o }), new Response('{}'));
+  const text = invitation({
+    name: 'Rani',
+    to: 'd@contoh.id',
+    kind: 'team',
+    link: HOME + '/#bareng=x',
+    site: HOME,
+    until: Date.now(),
+    lang: 'id',
+  });
+  ok('taken', (await resend('kunci')({ to: 'd@contoh.id', id: 'satu', ...text })) === true);
+  const body = JSON.parse(sent.body);
+  ok(
+    'only what an email needs',
+    sent.to === 'https://api.resend.com/emails' &&
+      sent.headers.authorization === 'Bearer kunci' &&
+      sent.headers['idempotency-key'] === 'satu' &&
+      Object.keys(body).sort().join() === 'from,html,subject,text,to',
+  );
+  globalThis.fetch = async () => new Response('{}', { status: 422 });
+  const no = await resend('kunci')({ to: 'd@contoh.id', id: 'dua', ...text });
+  globalThis.fetch = async () => Promise.reject(new Error('down'));
+  const down = await resend('kunci')({ to: 'd@contoh.id', id: 'tiga', ...text });
+  globalThis.fetch = real;
+  console.error = quiet;
+  ok(
+    'refused or down: false, and no address in the log',
+    no === false && down === false && said.length === 2 && !said.join().includes('@'),
+  );
 }
 
 /* A database that does not answer. */

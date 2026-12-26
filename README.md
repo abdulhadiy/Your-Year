@@ -47,7 +47,7 @@ Semua halaman 300 dpi dan tepat seukuran hasil jadinya. Tepinya kertas putih den
 
 Tombol Share meminta login dulu, lalu menampilkan dua pilihan. Export juga meminta login setelah formatnya dipilih. Fitur lain tidak membutuhkan login. Tombol bulat di kanan atas membuka login, atau akun kalau sudah login, dan pilihan bahasa ada di keduanya. Setelah login tombolnya memakai inisial nama. Kalendernya sama untuk pemilik, teman, dan pemegang link: tanggal, libur panjang, daftar acara, dan foto.
 
-- **Edit bareng**: undangan untuk satu email. Pemilik menyalin linknya dan mengirimnya sendiri. Teman login dengan akun Google yang memakai email itu, melihat semua acara dan foto, lalu menambah, mengubah, dan menghapusnya tanpa persetujuan. Tampilannya sama dengan milik pemilik, termasuk Export dan Share. Keduanya bisa membaca siapa mengubah acara apa di Perubahan teman dan mengembalikan acara yang dihapus teman. Hanya pemilik yang bisa mengundang, mengeluarkan teman, dan mematikan link.
+- **Edit bareng**: undangan untuk satu email. Server mengirimnya ke alamat itu, dan pemilik juga bisa menyalin linknya. Link itu membuka halaman undangan, dan pilihan akun Google muncul sendiri kalau browsernya mengizinkan. Teman login dengan akun Google yang memakai email itu, melihat semua acara dan foto, lalu menambah, mengubah, dan menghapusnya tanpa persetujuan. Tampilannya sama dengan milik pemilik, termasuk Export dan Share. Keduanya bisa membaca siapa mengubah acara apa di Perubahan teman dan mengembalikan acara yang dihapus teman. Hanya pemilik yang bisa mengundang, mengeluarkan teman, dan mematikan link.
 - **Bagikan kalender**: undangan yang sama, tetapi hanya untuk melihat. Selain itu ada Link untuk siapa saja, yang dibuka tanpa login. Isinya selalu mengikuti kalender terbaru. Tanpa login, pilihan bahasa ada di kepala halaman.
 - **Minta akses edit**: halaman lihat sama dengan halaman pemilik, termasuk nama pembuat acara, Export, dan Share. Bedanya, tombol utamanya Minta akses edit, dan menambah acara atau foto juga membuka permintaan itu. Setelah diterima, tombol utamanya menjadi Edit kalender ini. Yang belum login diminta login dulu, lalu permintaannya sampai ke pemilik di Share, Edit bareng, untuk diterima atau ditolak.
 - **Semua orang dan Orang**: dua tombol di atas daftar acara, muncul kalau kalender diisi lebih dari satu orang, dan tetap terlihat saat daftar digulir. Semua orang menampilkan semuanya. Lewat Orang, pilih Saya, satu teman, atau beberapa orang sekaligus, lalu kalender dan daftar hanya menampilkan acara mereka. Pemilik kalender juga bisa menekan Tambah orang di menu itu untuk mengundang teman. Pencarian, Export, dan cetak tetap berisi semuanya.
@@ -121,7 +121,7 @@ Kalau `index.html` dibuka langsung sebagai file, Chrome kadang tidak menyimpan p
 
 ## Mengubah isi
 
-Halamannya ada di `index.html`. `server.mjs` menyajikannya di komputer ini, dan `calendar.js` menulis ke Kalender Mac. `account.mjs` berisi login, kalender di akun, dan semua hak. `db.mjs` menghubungkannya ke Postgres: Neon di situs online, atau PGlite di folder `.data` di komputer ini. `api/index.mjs` menjalankannya di Vercel. Data berada di bagian `<script>`:
+Halamannya ada di `index.html`. `server.mjs` menyajikannya di komputer ini, dan `calendar.js` menulis ke Kalender Mac. `account.mjs` berisi login, kalender di akun, dan semua hak. `db.mjs` menghubungkannya ke Postgres: Neon di situs online, atau PGlite di folder `.data` di komputer ini. `mail.mjs` menulis email undangan dan mengirimnya lewat Resend. `api/index.mjs` menjalankannya di Vercel. Data berada di bagian `<script>`:
 
 | Data | Isi |
 |---|---|
@@ -183,11 +183,11 @@ Tangkapan layar tersimpan di `test-output/`, yang tidak ikut ke Git.
 
 ## Situs online
 
-Vercel menayangkan branch `main`. `vercel.json` membuat yang tayang hanya `index.html`, `privasi.html`, ikonnya, dan server akun di `/api` (ikonnya `icon.svg`, `favicon.ico`, `apple-touch-icon.png`, yaitu angka 27 dari logo): tanpa itu Vercel mengira `server.mjs`, server lokal untuk Mac, adalah server situsnya, lalu semua alamat menjawab error 500. Databasenya Neon, lewat Storage di Vercel, yang mengisi `DATABASE_URL`. Tabelnya dibuat sendiri saat pertama dipakai. Alamat situsnya juga harus terdaftar di Authorized JavaScript origins, supaya login dan Google Calendar berjalan di sana.
+Vercel menayangkan branch `main`. `vercel.json` membuat yang tayang hanya `index.html`, `privasi.html`, ikonnya, dan server akun di `/api` (ikonnya `icon.svg`, `favicon.ico`, `apple-touch-icon.png`, yaitu angka 27 dari logo): tanpa itu Vercel mengira `server.mjs`, server lokal untuk Mac, adalah server situsnya, lalu semua alamat menjawab error 500. Databasenya Neon, lewat Storage di Vercel, yang mengisi `DATABASE_URL`. Tabelnya dibuat sendiri saat pertama dipakai. Email undangan memakai Resend dan butuh `RESEND_API_KEY` serta domain pengirim `yoryer27.abdulhadiy.com` yang sudah diverifikasi di sana. Tanpa kunci itu, juga di komputer ini, halaman hanya memberi link untuk dikirim sendiri. Batasnya per hari: 20 undangan dari satu orang, 3 ke satu alamat, dan 90 untuk semuanya. Alamat situsnya juga harus terdaftar di Authorized JavaScript origins, supaya login dan Google Calendar berjalan di sana.
 
 ## Yang belum ada
 
-- Login dengan email dan pengirim email undangan. Undangan dikirim sendiri oleh pemilik sebagai link.
+- Login dengan email.
 - Tombol Laporkan, dan pemeriksaan hukum untuk kebijakan privasi.
 - Percobaan cetak di percetakan sungguhan.
 - Foto di kalender digital, karena acaranya hanya memuat tanggal dan teks.

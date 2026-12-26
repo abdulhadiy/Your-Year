@@ -33,7 +33,7 @@ export const googleSays = async pass => {
   const [mail, name = ''] = pass.split('|');
   return mail.includes('@') ? { sub: mail, email: mail, name } : null;
 };
-export function world(id = 'main') {
+export function world(id = 'main', post = false) {
   if (worlds.has(id)) return worlds.get(id);
   const schema = 'w_' + id.replace(/\W/g, '_');
   const transaction = async run => {
@@ -45,12 +45,16 @@ export function world(id = 'main') {
     });
   };
   const db = { transaction, query: (sql, values) => transaction(q => q(sql, values)) },
-    handle = makeHandler({ db, google: googleSays });
+    mails = [],
+    /* post: this world sends email. What was sent is in mails, and fail makes the next one go wrong. */
+    mail = post && (async m => (w.fail ? false : !!mails.push(m))),
+    handle = makeHandler({ db, google: googleSays, mail });
   const ready = () => handle(new Request('http://test/api/state'));
   const w = {
     id,
     db,
     handle,
+    mails,
     /* Accounts as they are after some use, by address. */
     async seed(accounts) {
       await ready();
@@ -107,8 +111,8 @@ export function world(id = 'main') {
 }
 /* A calendar that is in use: the owner's browser, and for each link the browser of whoever would open it.
    people: who logs in where, by the start of the link. Without one it is somebody who is not logged in. */
-export async function crowd({ accounts, owner, people = {}, seeds = {}, errs, script, ...options }) {
-  const w = newWorld(),
+export async function crowd({ accounts, owner, people = {}, seeds = {}, errs, script, post, ...options }) {
+  const w = newWorld(post),
     contexts = new Map();
   await w.seed(accounts);
   const context = async key => {
@@ -149,15 +153,15 @@ export const settled = p =>
       document.querySelector('#yearbox,#gone:not([hidden]),#join:not([hidden])')?.isConnected,
   );
 /* Logs in through the page. With a name: the first time, when the name is asked too. */
-export async function logIn(p, mail = 'rani@contoh.id', name = 'Rani') {
+export async function logIn(p, mail = 'rani@contoh.id', name = 'Rani', at = '#google') {
   await p.evaluate(who => void (window.googleAs = who), `${mail}|${name ?? ''}`);
-  await p.click('#google');
+  await p.click(at);
   if (!name) return;
   await p.fill('#myname', name);
   await p.click('#sharebody [type=submit]');
 }
 let counted = 0;
-export const newWorld = () => world('n' + ++counted);
+export const newWorld = post => world('n' + ++counted, post);
 /* A browser of its own in that world, with a stand-in for Google's window. The page's googleAs says who presses there. */
 export async function visit(w, options = {}, who = 'tes@contoh.id|Tes') {
   const c = await browser.newContext({ ...options, extraHTTPHeaders: { 'x-world': w.id } });
@@ -168,7 +172,7 @@ export const fakeGoogle = (c, who = 'tes@contoh.id|Tes') =>
   c.route('https://accounts.google.com/**', r =>
     r.fulfill({
       contentType: 'text/javascript',
-      body: `window.google = { accounts: { oauth2: { initTokenClient: o => ({ requestAccessToken: () => setTimeout(() =>
+      body: `window.google = { accounts: { id: { initialize: o => { window.tapped = 0; window.pick = who => o.callback({ credential: who }); }, prompt: () => window.tapped++, cancel: () => { window.tapped = 0; } }, oauth2: { initTokenClient: o => ({ requestAccessToken: () => setTimeout(() =>
         window.googleAs === '' ? o.error_callback({ type: 'popup_closed' }) : o.callback({ access_token: window.googleAs ?? ${JSON.stringify(who)}, scope: o.scope })) }) } } };`,
     }),
   );

@@ -12,7 +12,12 @@ import { local } from './db.mjs';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
 const LIMIT = 200_000;
-const ICONS = { '/favicon.ico': 'image/x-icon', '/icon.svg': 'image/svg+xml', '/apple-touch-icon.png': 'image/png' };
+const ICONS = {
+  '/favicon.ico': 'image/x-icon',
+  '/icon.svg': 'image/svg+xml',
+  '/apple-touch-icon.png': 'image/png',
+  '/email-logo.png': 'image/png',
+};
 
 const run = (command, args) =>
   new Promise((done, fail) =>

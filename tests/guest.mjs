@@ -357,8 +357,7 @@ const invited = async () => {
     await shot(p, `invitation-${kind}`);
     const g = await open(link.slice(link.indexOf('#')));
     ok(kind + ': nothing to see before logging in', (await g.isVisible('#join')) && !/Rahasia/.test(await g.content()));
-    await g.click('#joingo');
-    await logIn(g, mail, kind === 'lihat' ? 'Sari Dewi' : 'Budi');
+    await logIn(g, mail, kind === 'lihat' ? 'Sari Dewi' : 'Budi', '#joingo');
     await g.waitForSelector('#sharesheet', { state: 'hidden' });
     ok(kind + ': and after it there is', (await g.isHidden('#join')) && /Arisan/.test(await list(g)));
     ok(kind + ': as that person', (await g.getAttribute('#me', 'aria-label')).endsWith(kind === 'lihat' ? 'akun Sari Dewi' : 'akun Budi'));
@@ -398,12 +397,11 @@ const invited = async () => {
     await g.reload();
     await g.waitForSelector('#join:not([hidden])');
     ok(kind + ': and it stays so', await g.isVisible('#join'));
-    await g.click('#joingo');
-    await logIn(g, 'orang@lain.id', null);
-    await g.waitForSelector('#sharenote:not([hidden])');
-    ok(kind + ': nobody else gets in', /undangan ini untuk/.test(await g.innerText('#sharenote')) && !/Rahasia/.test(await g.content()));
-    await logIn(g, mail, null);
-    await g.waitForSelector('#sharesheet', { state: 'hidden' });
+    await logIn(g, 'orang@lain.id', null, '#joingo');
+    await g.waitForSelector('#joinwrong:not(:empty)');
+    ok(kind + ': nobody else gets in', /undangan ini untuk/.test(await g.innerText('#joinwrong')) && !/Rahasia/.test(await g.content()));
+    await logIn(g, mail, null, '#joingo');
+    await g.waitForSelector('#yearbox');
     ok(kind + ': the person does', (await g.isVisible('#yearbox')) && (await g.isHidden('#sharesheet')));
     const again = await open(link.slice(link.indexOf('#')));
     ok(kind + ': the link works again, now without logging in', await again.isVisible('#yearbox'));

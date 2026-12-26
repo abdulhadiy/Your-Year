@@ -1,7 +1,8 @@
 /* Accounts, calendars and sharing: every right is checked here, at every request. The page only shows what this lets through.
    handle() takes a web Request and gives a Response, so the same code runs on Vercel (api/index.mjs), on this computer (server.mjs) and in the tests. */
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { createHash, createPublicKey, randomBytes, randomUUID, verify } from 'node:crypto';
 import { prepare } from './db.mjs';
+import { invitation } from './mail.mjs';
 
 /* Public by nature: the page has the same one. */
 export const GOOGLE_CLIENT_ID = '666931964448-b1u9q6jdb5jf4acr66mo52ea6t32cdpj.apps.googleusercontent.com';
@@ -11,6 +12,8 @@ const DAY = 864e5,
   INVITE = 7 * DAY,
   VIEW_UNTIL = Date.UTC(2028, 1, 1) - 1;
 const MAX = { team: 10, log: 50, asks: 20, events: 1000, photos: 4, json: 300_000, photo: 4_000_000 };
+/* Invitations by email in one day: from one person, to one address, and from everyone, which is just below what Resend sends for free. */
+const MAILS = { from: 20, to: 3, all: 90 };
 const LISTS = ['team', 'viewers', 'asks'];
 
 export const SCHEMA = [
@@ -19,6 +22,7 @@ export const SCHEMA = [
   `create table if not exists sessions (hash text primary key, account uuid not null references accounts on delete cascade, until timestamptz not null)`,
   `create table if not exists links (token text primary key, account uuid not null references accounts on delete cascade)`,
   `create table if not exists photos (id uuid primary key, account uuid not null references accounts on delete cascade, data bytea not null, made timestamptz not null default now())`,
+  `create table if not exists mails (id uuid primary key, sender text not null, receiver text not null, at timestamptz not null default now())`,
 ];
 const blank = () => ({ events: [], team: [], viewers: [], asks: [], log: [], view: null, photos: {} });
 
@@ -57,8 +61,43 @@ const no = (status, why) => {
   throw new No(status, why);
 };
 
+/* Google's list of accounts gives a signed letter (a JWT), its window a pass that Google has to be asked about. */
+let keys = { until: 0, list: [] };
+async function googleKey(kid) {
+  if (keys.until < Date.now() || !keys.list.some(k => k.kid === kid)) {
+    const r = await fetch('https://www.googleapis.com/oauth2/v3/certs');
+    if (!r.ok) no(502, 'google');
+    const age = +(/max-age=(\d+)/.exec(r.headers.get('cache-control'))?.[1] ?? 0);
+    keys = { until: Date.now() + age * 1000, list: (await r.json()).keys };
+  }
+  return keys.list.find(k => k.kid === kid);
+}
+async function readLetter(client, letter) {
+  const [head, body, sign] = letter.split('.'),
+    open = part => JSON.parse(Buffer.from(part, 'base64url'));
+  let about, who;
+  try {
+    about = open(head);
+    who = open(body);
+  } catch {
+    return null;
+  }
+  if (about?.alg !== 'RS256' || who?.aud !== client || !(who.exp * 1000 > Date.now())) return null;
+  if (!['accounts.google.com', 'https://accounts.google.com'].includes(who.iss)) return null;
+  const jwk = await googleKey(about.kid);
+  return jwk &&
+    verify('RSA-SHA256', Buffer.from(`${head}.${body}`), createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(sign, 'base64url'))
+    ? who
+    : null;
+}
+const personOf = who =>
+  who?.sub && who.email && String(who.email_verified) === 'true'
+    ? { sub: who.sub, email: who.email.toLowerCase(), name: who.given_name || who.name || '' }
+    : null;
+
 /* Google itself says whose pass this is, and that it was made for this page and not for another. */
 export const askGoogle = client => async pass => {
+  if (/^eyJ[\w-]*\.[\w-]+\.[\w-]+$/.test(pass)) return personOf(await readLetter(client, pass));
   const info = await fetch('https://oauth2.googleapis.com/tokeninfo', {
     method: 'POST',
     body: new URLSearchParams({ access_token: pass }),
@@ -69,9 +108,7 @@ export const askGoogle = client => async pass => {
   const r = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${pass}` } });
   if (!r.ok) return null;
   const who = await r.json();
-  return who.sub === about.sub && who.email && String(who.email_verified) === 'true'
-    ? { sub: who.sub, email: who.email.toLowerCase(), name: who.given_name || who.name || '' }
-    : null;
+  return who.sub === about.sub ? personOf(who) : null;
 };
 
 const accountBy = async (q, id, lock) => (await q(`select * from accounts where id = $1${lock ? ' for update' : ''}`, [id])).rows[0];
@@ -354,8 +391,8 @@ async function readJson(request) {
   return no(400, 'wrong');
 }
 
-/* db: query(sql, values) and transaction(run). google: a pass to a person, or null. */
-export function makeHandler({ db, google }) {
+/* db: query(sql, values) and transaction(run). google: a pass to a person, or null. mail: sends an email and says whether it went; without it the page gives a link to send. */
+export function makeHandler({ db, google, mail }) {
   let ready;
   const tables = () =>
     (ready ??= prepare(db).catch(error => {
@@ -363,7 +400,7 @@ export function makeHandler({ db, google }) {
       throw error;
     }));
   const json = (body, status = 200, headers = {}) =>
-    new Response(JSON.stringify(body), {
+    new Response(JSON.stringify(body.role ? { ...body, mails: !!mail } : body), {
       status,
       headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers },
     });
@@ -410,6 +447,47 @@ export function makeHandler({ db, google }) {
         await act.do({ q, body, me, ...place });
         await keep(q, place.a);
         return json(await stateFor(q, link, me));
+      });
+    },
+    /* Sends an invitation by email. It is counted before it goes, so many at once cannot pass the limits. */
+    async 'POST mail'(request, link, url) {
+      if (!mail || link) no(404, 'gone');
+      const body = await readJson(request),
+        kind = kindOf(body.kind),
+        id = randomUUID();
+      const letter = await db.transaction(async q => {
+        const me = (await sessionOf(q, request)) ?? no(401, 'login'),
+          m = personIn(await accountBy(q, me.id), kind, body.id);
+        if (m.joined || !alive(m)) no(409, 'gone');
+        await q(`select pg_advisory_xact_lock(28)`);
+        await q(`delete from mails where at < now() - interval '1 day'`);
+        const sender = hash(me.email),
+          receiver = hash(m.email),
+          { rows } = await q(
+            `select count(*)::int as all, count(*) filter (where sender = $1)::int as from, count(*) filter (where receiver = $2)::int as to from mails`,
+            [sender, receiver],
+          );
+        if (rows[0].all >= MAILS.all || rows[0].from >= MAILS.from || rows[0].to >= MAILS.to) no(429, 'often');
+        await q(`insert into mails (id, sender, receiver) values ($1, $2, $3)`, [id, sender, receiver]);
+        const to = `${url.origin}/#${kind === 'team' ? 'bareng' : 'lihat'}=${m.token}`;
+        return {
+          to: m.email,
+          ...invitation({ name: me.name, to: m.email, kind, link: to, site: url.origin, until: m.until, lang: body.lang }),
+        };
+      });
+      if (!(await mail({ id, ...letter }))) {
+        await db.query(`delete from mails where id = $1`, [id]);
+        no(502, 'mail');
+      }
+      return db.transaction(async q => {
+        const me = (await sessionOf(q, request)) ?? no(401, 'login'),
+          a = await accountBy(q, me.id, true),
+          m = a.doc[kind].find(m => m.id === body.id);
+        if (m) {
+          m.sent = Date.now();
+          await keep(q, a);
+        }
+        return json(await stateFor(q, '', me));
       });
     },
     async 'POST name'(request, link) {

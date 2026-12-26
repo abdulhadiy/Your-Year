@@ -252,8 +252,9 @@ Diminta pemilik produk pada 25 Desember 2026, setelah mencoba tahap 1. Prototipe
 
 Setelah ada server (2026-12-26). Kalau bagian lain dokumen ini berbeda, yang di sini berlaku:
 
-- Login hanya dengan Google. Login dengan kode email disembunyikan sampai ada pengirim email, jadi kode dan batas percobaannya belum dibuat.
-- Undangan tidak dikirim lewat email. Pemilik menyalin linknya, dan teman login dengan akun Google yang memakai email yang diundang. Membuka link saja tidak login.
+- Login hanya dengan Google. Login dengan kode email disembunyikan, jadi kode dan batas percobaannya belum dibuat.
+- Undangan dikirim lewat email oleh server (Resend), dalam bahasa yang dipakai pemilik. Pemilik juga bisa menyalin linknya. Tidak ada teks bebas di emailnya, dan nama pengirim dibersihkan dari titik, garis miring, dan HTML, supaya tidak bisa dipakai untuk spam. Batas per hari: 20 dari satu orang, 3 ke satu alamat, 90 untuk semuanya. Yang dicatat untuk itu hanya hash alamatnya, sekitar 24 jam.
+- Di halaman undangan, pilihan akun Google muncul sendiri (One Tap). Server memeriksa tanda tangan, tujuan, dan masa berlaku token yang dikirimnya. Teman login dengan akun Google yang memakai email yang diundang. Membuka link saja tidak login.
 - Satu browser punya satu orang yang login, bukan satu per tab. Sesinya 90 hari dan di server hanya disimpan sebagai hash.
 - Token link disimpan apa adanya, karena pemilik harus bisa menyalinnya lagi. Token itu dihapus saat link dimatikan.
 - Hak akses diperiksa di server pada setiap permintaan, dan setiap perubahan mengunci kalendernya dulu, jadi dua perubahan bersamaan tidak saling menimpa.

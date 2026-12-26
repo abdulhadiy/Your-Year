@@ -654,6 +654,9 @@ dialog::backdrop{background:var(--shade)}
 .narrowhere{display:none}
 .narrowhere .wide>span:first-child{flex:none}
 .gone .btn{min-height:50px;margin-top:var(--s3)}
+#joingo{display:inline-flex;align-items:center;gap:var(--s2)}
+#joinwrong:empty{display:none}
+#joinpolicy{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:2px}
 /* The question before something is lost. Solid, because it can lie on top of the glass sheet. */
 .ask{width:min(20rem,100vw - 2*var(--side));margin:auto auto calc(var(--s4) + env(safe-area-inset-bottom));padding:var(--s4);border-radius:var(--card);background:var(--face) var(--paper);box-shadow:var(--lift);text-align:center}
 .ask div{display:grid;gap:var(--s2);margin-top:var(--s4)}
@@ -988,7 +991,9 @@ kbd{min-width:24px;padding:1px 6px;border-radius:7px;background:var(--tile) var(
 <section class="gone" id="join" hidden>
   <h1 id="jointitle"></h1>
   <p id="joinfor"></p>
-  <button type="button" class="btn dark" id="joingo">Login</button>
+  <button type="button" class="btn dark" id="joingo"><span>Lanjutkan dengan Google</span></button>
+  <p class="err" id="joinwrong" role="alert"></p>
+  <p class="hint"><a href="/privasi" target="_blank" rel="noopener" id="joinpolicy">Kebijakan privasi</a></p>
 </section>
 <section class="gone" id="gone" hidden>
   <h1>Link ini sudah tidak aktif</h1><p>Minta link baru ke pengirimnya.</p>
@@ -1169,10 +1174,12 @@ const EN = {
   'Kalender di browser ini':'The calendar in this browser', 'Biarkan di browser ini':'Keep it in this browser', 'Hapus dari browser ini':'Delete it from this browser', 'Keluar dan hapus':'Log out and delete', 'Belum keluar.':'You are still logged in.', 'Keluar dan hapus kalender dari browser ini?':'Log out and delete the calendar from this browser?', 'Anda sudah keluar.':'You are logged out.',
   'Kalender di browser ini tetap ada.':'The calendar in this browser stays.',
   'Edit bareng':'Edit together', 'Anda bisa mengedit':'You can edit', 'Permintaan ditolak':'Request declined', 'Teman login, lalu mengubah langsung':'Friends log in and make changes directly', 'Undangan belum diterima':'Invitation not accepted yet', 'Bisa mengedit':'Can edit', 'Belum diterima':'Not accepted yet', 'Hanya melihat':'Can only look', 'Melihat dan mengubah':'Can look and edit', 'Semua acara dan foto':'Every event and photo', 'Login dengan akun Google':'Log in with a Google account', 'Siapa saja yang punya link':'Anyone with the link', 'Dibuka tanpa login':'Opens without logging in', 'Setelah itu link tidak bisa dibuka':'After that the link stops working', 'Tambah acara baru':'Add a new event', 'Bisa melihat':'Can look', 'Link untuk siapa saja':'Link for anyone', 'Aktif':'On', 'Mati':'Off', 'Undang untuk melihat':'Invite to look', 'Undang untuk mengedit':'Invite to edit',
-  'Teman bisa melihat semua acara dan foto, tetapi tidak bisa mengubahnya. Kirim linknya, lalu teman login dengan akun Google yang memakai email ini.':'Friends can see every event and photo, but cannot change them. Send them the link, and they log in with the Google account that uses this email.',
+  'Teman bisa melihat semua acara dan foto, tetapi tidak bisa mengubahnya.':'Friends can see every event and photo, but cannot change them.', 'Kirim linknya, lalu teman login dengan akun Google yang memakai email ini.':'Send them the link, and they log in with the Google account that uses this email.',
+  'Undangan dikirim ke email ini, lalu teman login dengan akun Google yang memakainya.':'The invitation goes to this address, and they log in with the Google account that uses it.', 'Kirim undangan':'Send invitation', 'Kirim email':'Send email', 'Kirim email lagi':'Send email again', 'Email terkirim':'Email sent', 'Email belum terkirim':'Email not sent yet', 'Kirim lagi, atau salin linknya':'Send it again, or copy the link',
+  'Email belum terkirim. Coba lagi, atau salin linknya dan kirim sendiri.':'The email was not sent. Try again, or copy the link and send it yourself.', 'Batas kirim email hari ini sudah tercapai. Salin linknya dan kirim sendiri.':"Today's limit for emails is reached. Copy the link and send it yourself.", 'Email belum terkirim karena tidak ada koneksi internet.':'The email was not sent because there is no internet connection.',
   'Kedaluwarsa':'Expired', 'Belum ada teman yang bisa mengedit':'No friends can edit yet', 'Undang teman untuk mengisi kalender ini bersama.':'Invite friends to fill in this calendar together.',
   'Perubahan teman':'Changes by friends', 'Undang teman':'Invite a friend', 'Email teman':"Friend's email", 'Ini email Anda sendiri. Tulis email teman.':"This is your own email. Enter your friend's.", 'Email ini sudah diundang.':'This email is already invited.', 'Sudah 10 teman. Keluarkan salah satu untuk mengundang yang lain.':'There are 10 friends already. Remove one to invite another.',
-  'Undangan belum bisa dibuat. Coba lagi.':'The invitation could not be made. Try again.', 'Teman melihat semua acara dan foto, dan bisa menambah, mengubah, atau menghapusnya tanpa persetujuan Anda. Kirim linknya, lalu teman login dengan akun Google yang memakai email ini.':'Friends see every event and photo, and can add, change or delete them without your approval. Send them the link, and they log in with the Google account that uses this email.', 'Buat undangan':'Make invitation',
+  'Undangan belum bisa dibuat. Coba lagi.':'The invitation could not be made. Try again.', 'Teman melihat semua acara dan foto, dan bisa menambah, mengubah, atau menghapusnya tanpa persetujuan Anda.':'Friends see every event and photo, and can add, change or delete them without your approval.', 'Buat undangan':'Make invitation',
   'Orang':'People', 'Aksesnya langsung berhenti. Acara yang sudah ditambahkan tetap ada.':'Their access stops at once. Events they added stay.', 'Aksesnya langsung berhenti.':'Their access stops at once.', 'Undangan dibatalkan dan linknya tidak bisa dibuka lagi.':'The invitation is cancelled and its link no longer opens.', 'Anda tidak bisa lagi mengedit kalender ini. Acara yang Anda tambahkan tetap ada.':'You can no longer edit this calendar. The events you added stay.', 'Keluarkan':'Remove', 'Belum dikeluarkan.':'Not removed.',
   'Undangan dibatalkan.':'Invitation cancelled.', 'Undangan berlaku 7 hari lagi dari sekarang.':'The invitation works for 7 more days from now.', 'Undangan ini sudah kedaluwarsa.':'This invitation has expired.',
   'Kembalikan':'Restore', 'Sudah dikembalikan':'Restored', 
@@ -1206,7 +1213,7 @@ full:n => `Maksimal ${MAX_PHOTOS} foto. ${n} foto tidak ditambahkan.`, photosAdd
     put:(a,b) => [a && `${a} acara ditambahkan`,b && `${b} acara lama dihapus`].filter(Boolean).join(', ') + '. Semuanya ada di kalender bernama yoryer 27.',
     from:x => `Dari ${x}`, meIs:(i,x) => `${i}, akun ${x}`, news:n => `${n} perubahan baru`, act:x => ({add:'menambah acara', edit:'mengubah acara', cut:'menghapus acara', join:'bergabung', left:'meninggalkan kalender'})[x], nowEdit:list => `${list.length > 2 ? `${list.slice(0,-1).join(', ')}, dan ${list.at(-1)}` : list.join(' dan ')} sedang mengubah`, hits:n => `${n} hasil`, noHit:x => `Tidak ada yang cocok dengan ${x}`, fresh:n => `${n} baru`, teamOn:n => `${n} teman bisa mengedit`, since:d => `Bergabung ${d}`, left7:n => `Berlaku ${n} hari lagi`, upTo:d => `Sampai ${d}`, allNow:n => `Semua acara dan foto, termasuk yang ditambahkan nanti (sekarang ${n} acara)`, viewOn:n => `${n} teman diundang untuk melihat`, asViewer:x => `Anda bisa melihat kalender ${x}, tetapi tidak bisa mengubahnya.`, lookIn:x => `${x} mengajak Anda melihat kalender 2027`, lookFor:x => `Undangan ini untuk ${x}. Login untuk melihat kalendernya.`, askOut:x => `Keluarkan ${x}?`, isOut:x => `${x} dikeluarkan.`,
     was:(x,d) => `Sebelumnya ${x}, ${d}`, bringBack:x => `Kembalikan ${x}`, isBack:x => `${x} kembali ke kalender.`, did:(who,what,x) => ({add:`${who} menambah ${x}`, edit:`${who} mengubah ${x}`, cut:`${who} menghapus ${x}`, join:`${who} bergabung`, left:`${who} meninggalkan kalender`})[what],
-    otherMail:x => `Undangan ini untuk ${x}. Login dengan akun Google yang memakai email itu.`, notYours:(a,b) => `Anda login sebagai ${a}, sedangkan undangan ini untuk ${b}. Pilih akun lain.`, seesName:x => `${x} melihat nama ini di acara yang Anda tambah atau ubah.`, teamGone:n => `${n} teman tidak bisa lagi membuka kalender ini.`, asYou:x => `Perubahan Anda langsung masuk ke kalender ${x} dan tercatat dengan nama Anda.`,
+    mailed:x => `Undangan dikirim ke ${x}.`, notYours:(a,b) => `Anda login sebagai ${a}, sedangkan undangan ini untuk ${b}. Pilih akun lain.`, seesName:x => `${x} melihat nama ini di acara yang Anda tambah atau ubah.`, teamGone:n => `${n} teman tidak bisa lagi membuka kalender ini.`, asYou:x => `Perubahan Anda langsung masuk ke kalender ${x} dan tercatat dengan nama Anda.`,
     askLeave:x => `Tinggalkan kalender ${x}?`, isIn:x => `Anda masuk ke kalender ${x}.`, joinIn:x => `${x} mengajak Anda mengisi kalender 2027 bersama`, joinFor:x => `Undangan ini untuk ${x}. Login untuk melihat dan mengubah kalendernya.`, linkOn:d => `Link aktif, per ${d}`,
     joined:n => n ? `${n} acara dari browser ini disimpan ke akun.` : 'Anda sudah login.',
     everyone:n => `Siapa pun yang punya link bisa melihat semua acara dan foto di kalender ini, termasuk yang ditambahkan nanti${n ? ` (sekarang ${n} acara)` : ''}. Berlaku sampai 31 Januari 2028.`, 
@@ -1227,7 +1234,7 @@ full:n => `Maksimal ${MAX_PHOTOS} foto. ${n} foto tidak ditambahkan.`, photosAdd
     put:(a,b) => [a && `${many(a,'event')} added`,b && `${many(b,'old event')} deleted`].filter(Boolean).join(', ') + '. Everything is in a calendar named yoryer 27.',
     from:x => `From ${x}`, meIs:(i,x) => `${i}, account of ${x}`, news:n => many(n,'new change'), act:x => ({add:'added an event', edit:'changed an event', cut:'deleted an event', join:'joined', left:'left the calendar'})[x], nowEdit:list => `${list.length > 2 ? `${list.slice(0,-1).join(', ')} and ${list.at(-1)}` : list.join(' and ')} ${list.length > 1 ? 'are' : 'is'} editing now`, hits:n => many(n,'result'), noHit:x => `Nothing matches ${x}`, fresh:n => `${n} new`, teamOn:n => `${many(n,'friend')} can edit`, since:d => `Joined ${d}`, left7:n => `Works for ${many(n,'more day')}`, upTo:d => `Until ${d}`, allNow:n => `Every event and photo, including ones added later (now ${many(n,'event')})`, viewOn:n => `${many(n,'friend')} invited to look`, asViewer:x => `You can look at ${x}'s calendar, but not change it.`, lookIn:x => `${x} invites you to look at a 2027 calendar`, lookFor:x => `This invitation is for ${x}. Log in to see the calendar.`, askOut:x => `Remove ${x}?`, isOut:x => `${x} was removed.`,
     was:(x,d) => `Was ${x}, ${d}`, bringBack:x => `Restore ${x}`, isBack:x => `${x} is back in the calendar.`, did:(who,what,x) => ({add:`${who} added ${x}`, edit:`${who} changed ${x}`, cut:`${who} deleted ${x}`, join:`${who} joined`, left:`${who} left the calendar`})[what],
-    otherMail:x => `This invitation is for ${x}. Log in with the Google account that uses that email.`, notYours:(a,b) => `You are logged in as ${a}, but this invitation is for ${b}. Choose another account.`, seesName:x => `${x} sees this name on events you add or change.`, teamGone:n => `${many(n,'friend')} will no longer be able to open this calendar.`, asYou:x => `Your changes go straight into ${x}'s calendar and are recorded with your name.`,
+    mailed:x => `Invitation sent to ${x}.`, notYours:(a,b) => `You are logged in as ${a}, but this invitation is for ${b}. Choose another account.`, seesName:x => `${x} sees this name on events you add or change.`, teamGone:n => `${many(n,'friend')} will no longer be able to open this calendar.`, asYou:x => `Your changes go straight into ${x}'s calendar and are recorded with your name.`,
     askLeave:x => `Leave ${x}'s calendar?`, isIn:x => `You are in ${x}'s calendar.`, joinIn:x => `${x} invites you to fill in a 2027 calendar together`, joinFor:x => `This invitation is for ${x}. Log in to see and change the calendar.`, linkOn:d => `Link on, as of ${d}`,
     joined:n => n ? `${many(n,'event')} from this browser saved to your account.` : 'You are logged in.',
     everyone:n => `Anyone with the link can see every event and photo in this calendar, including ones added later${n ? ` (now ${many(n,'event')})` : ''}. Works until 31 January 2028.`, 
@@ -1279,14 +1286,14 @@ const guest = route && {kind:route[1], token:route[2], base:route[0]}, viewing =
 for (const key of ['moment-share','moment-here']) try { localStorage.removeItem(key); } catch { /* Storage is blocked. */ }
 const empty = {name:'', events:[], team:[], viewers:[], asks:[], log:[], view:null, photos:{}, here:{}};
 /* The copy from the last visit, so the page is there at once and also offline. */
-function recall() { const {session, accounts, at, rev} = read('localStorage','moment-account'), mail = session?.email, a = mail && accounts?.[mail]; mirror = a ? {...nobody(), session:{email:mail}, accounts:{[mail]:{...empty,...a}}, at, rev} : nobody(); }
+function recall() { const {session, accounts, at, rev, mails} = read('localStorage','moment-account'), mail = session?.email, a = mail && accounts?.[mail]; mirror = a ? {...nobody(), session:{email:mail}, accounts:{[mail]:{...empty,...a}}, at, rev, mails} : nobody(); }
 if (!guest) recall();
 const mailIn = s => s.session?.email ?? null;
 function take(st) {
   const accounts = {};
   if (st.me) accounts[st.me.email] = {...empty, name:st.me.name};
   if (st.calendar) accounts[st.owner ? st.me.email : '#'] = {...empty,...st.calendar};
-  mirror = {session:st.me ? {email:st.me.email} : null, accounts, role:st.role ?? '', rev:st.rev ?? '', at:Date.now()};
+  mirror = {session:st.me ? {email:st.me.email} : null, accounts, role:st.role ?? '', rev:st.rev ?? '', mails:!!st.mails, at:Date.now()};
   if (!guest) write('localStorage','moment-account',mirror);
 }
 const apiUrl = (path, more = {}) => { const q = new URLSearchParams({...(guest && {link:guest.token}),...more}); return `/api/${path}${q.size ? '?' + q : ''}`; };
@@ -2389,10 +2396,13 @@ function showWhy(b, above = false) {
   why.style.left = Math.max(8,Math.min(document.documentElement.clientWidth - w - 8,r.left + r.width / 2 - w / 2)) + 'px'; /* Below, where it covers no other button; above when there is no room, or a finger is on it. */
   why.style.top = (r.top - h - 6 >= 8 && (above || r.bottom + h + 14 > innerHeight) ? r.top - h - 6 : r.bottom + 6) + 'px';
 }
+/* A button that moved under a mouse at rest was not pointed at, and what it says would cover what just changed. */
+let mouseAt = {}; document.addEventListener('pointermove',e => { mouseAt = {x:e.clientX, y:e.clientY}; },{passive:true});
+const rested = e => e.clientX === mouseAt.x && e.clientY === mouseAt.y;
 function explain(b, text) {
   const later = (fn, ms) => { clearTimeout(whyTimer); whyTimer = setTimeout(fn,ms); }, leave = e => later(hideWhy,e.pointerType && e.pointerType !== 'mouse' ? 3000 : 180);
   b.dataset.why = why.textContent = text; b.setAttribute('aria-describedby','why');
-  b.addEventListener('pointerenter',e => { if (e.pointerType === 'mouse') later(() => showWhy(b),why.matches(':popover-open') ? 0 : 200); });
+  b.addEventListener('pointerenter',e => { if (e.pointerType === 'mouse' && !rested(e)) later(() => showWhy(b),why.matches(':popover-open') ? 0 : 200); });
   b.addEventListener('pointerdown',e => showWhy(b,e.pointerType !== 'mouse')); b.addEventListener('pointerleave',leave); b.addEventListener('pointercancel',leave);
   b.addEventListener('focus',() => { if (document.documentElement.hasAttribute('data-ring')) showWhy(b); }); b.addEventListener('blur',leave);
   return b;
@@ -2460,6 +2470,13 @@ function linkParts(kind, link) {
   const [row] = field('sharelink',T('Link'),{value:linkTo(kind,link), readOnly:true}), open = el('a','btn',T('Buka link')); row.querySelector('input').onfocus = e => e.target.select();
   open.href = linkTo(kind,link); open.target = '_blank'; open.rel = 'noopener'; return {row, open, copy:main(T('Salin link'),copyLink)};
 }
+/* Sends the invitation, and shows it with what became of the email. */
+let mailing = false;
+async function sendMail(id, kind, mail) {
+  if (mailing) return; mailing = true; acting++; const {ok, why, answer} = await call('mail',{kind, id, lang}); acting--; acts++; mailing = false; if (ok) take(answer);
+  if (!share.open) return; openShare('member',id,kind); if (ok) toast(msg('mailed',mail)); else shareNote(T(MAIL_WRONG[why] ?? 'Email belum terkirim. Coba lagi, atau salin linknya dan kirim sendiri.'));
+}
+const MAIL_WRONG = {often:'Batas kirim email hari ini sudah tercapai. Salin linknya dan kirim sendiri.', offline:'Email belum terkirim karena tidak ada koneksi internet.'};
 function turnOff() {
   return holdButton('Matikan link',() => T('Matikan link ini?'),async () => { if (await act('view',{on:false})) { shareNote(T(NOT_KEPT)); return; } openShare('home'); draw(); toast(T('Link kalender dimatikan.')); },'Link belum dimatikan.',T('Link tidak bisa dibuka lagi. Orang yang sudah menyimpan atau memotret isinya tetap punya salinannya.'));
 }
@@ -2471,10 +2488,11 @@ const FACT = {
   eye:'M1.8 10S5 4.5 10 4.5S18.2 10 18.2 10S15 15.5 10 15.5S1.8 10 1.8 10M10 7.5A2.5 2.5 0 1 0 10 12.5A2.5 2.5 0 1 0 10 7.5',
   pen:'M3.5 16.5L4.3 12.9L13.4 3.8A1.9 1.9 0 0 1 16.2 6.6L7.1 15.7ZM11.8 5.4L14.6 8.2',
   key:'M6.5 9A3.5 3.5 0 1 0 6.5 16A3.5 3.5 0 1 0 6.5 9M9 10L16.5 2.5M13 6L15.8 8.8',
+  mail:'M4 4.5H16A1.8 1.8 0 0 1 17.8 6.3V13.7A1.8 1.8 0 0 1 16 15.5H4A1.8 1.8 0 0 1 2.2 13.7V6.3A1.8 1.8 0 0 1 4 4.5M2.6 6L10 11.2L17.4 6',
   day:'M5 4H15A2 2 0 0 1 17 6V15A2 2 0 0 1 15 17H5A2 2 0 0 1 3 15V6A2 2 0 0 1 5 4M3 8.2H17M7 2.5V5.2M13 2.5V5.2',
   all:'M10 2.5A7.5 7.5 0 1 0 10 17.5A7.5 7.5 0 1 0 10 2.5M2.8 10H17.2M10 2.5C5.8 6.8 5.8 13.2 10 17.5C14.2 13.2 14.2 6.8 10 2.5'
 };
-const facts = (...list) => el('ul','rows facts',...list.map(([sign,name,about]) => el('li','',svg('kind','0 0 20 20',FACT[sign]),el('span','',el('b','',name),...(about ? [' ',el('small','',about)] : [])))));
+const facts = (...list) => el('ul','rows facts',...list.filter(Boolean).map(([sign,name,about]) => el('li','',svg('kind','0 0 20 20',FACT[sign]),el('span','',el('b','',name),...(about ? [' ',el('small','',about)] : [])))));
 const wideRow = (name, side, fn) => Object.assign(el('button','row wide',el('span','',name),el('span','fixed',side),chevron()),{type:'button', onclick:fn});
 const people = (kind, list) => el('div','rows',...list.map(m => wideRow(m.name || m.email,kind === 'viewers' && m.joined ? T('Bisa melihat') : teamState(m),() => openShare('member',m.id,kind))));
 const teamState = m => m.joined ? T(others().some(p => p.id === tagOf(m)) ? 'Sedang mengubah' : 'Bisa mengedit') : alive(m) ? T('Belum diterima') : T('Kedaluwarsa');
@@ -2570,7 +2588,7 @@ const STEPS = {
       a.log?.length && el('div','rows',wideRow(T('Perubahan teman'),n ? msg('fresh',n) : '',() => openShare('changes'))),
       steps(wait.length ? button(T('Undang teman'),'',() => openShare('invite')) : main(T('Undang teman'),() => openShare('invite')))];
   },
-  /* The same two steps for looking and for editing: an address, then its link. */
+  /* The same two steps for looking and for editing: an address, then its invitation. It goes by email, or as a link where the server cannot send any. */
   invite(kind = 'team') {
     const a = account(), look = kind === 'viewers', all = look ? 'look' : 'team'; backTo = (look ? a.viewers?.length || alive(a.view) : a.team?.length || a.log?.length || asks().length) ? all : 'home'; invited ??= {mail:''};
     const [row,wrong] = field('mate',T('Email teman'),{type:'email', autocomplete:'off', maxLength:254, value:invited.mail}); row.querySelector('input').addEventListener('input',e => invited.mail = e.target.value);
@@ -2579,19 +2597,19 @@ const STEPS = {
       const why = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) ? 'Tulis email yang lengkap, misalnya nama@contoh.com.' : mail === accountMail() ? 'Ini email Anda sendiri. Tulis email teman.' : list.some(m => m.email === mail) ? 'Email ini sudah diundang.' : list.length >= MAX_TEAM ? 'Sudah 10 teman. Keluarkan salah satu untuk mengundang yang lain.' : '';
       if (!setError('mate',why && T(why))) { $('mate').focus(); return; }
       if (await act('invite',{kind, email:mail})) { shareNote(T('Undangan belum bisa dibuat. Coba lagi.')); return; }
-      invited = null; openShare('member',account()[kind].find(m => m.email === mail)?.id,kind); copyLink();
+      const id = account()[kind].find(m => m.email === mail)?.id; invited = null; if (mirror.mails) await sendMail(id,kind,mail); else { openShare('member',id,kind); copyLink(); }
     },row,wrong,
-      para(T(look ? 'Teman bisa melihat semua acara dan foto, tetapi tidak bisa mengubahnya. Kirim linknya, lalu teman login dengan akun Google yang memakai email ini.' : 'Teman melihat semua acara dan foto, dan bisa menambah, mengubah, atau menghapusnya tanpa persetujuan Anda. Kirim linknya, lalu teman login dengan akun Google yang memakai email ini.')),
-      steps(submit(T('Buat undangan')),look && !alive(a.view) && button(T('Link untuk siapa saja'),'',() => openShare('open'))))];
+      para(T(look ? 'Teman bisa melihat semua acara dan foto, tetapi tidak bisa mengubahnya.' : 'Teman melihat semua acara dan foto, dan bisa menambah, mengubah, atau menghapusnya tanpa persetujuan Anda.') + ' ' + T(mirror.mails ? 'Undangan dikirim ke email ini, lalu teman login dengan akun Google yang memakainya.' : 'Kirim linknya, lalu teman login dengan akun Google yang memakai email ini.')),
+      steps(submit(T(mirror.mails ? 'Kirim undangan' : 'Buat undangan')),look && !alive(a.view) && button(T('Link untuk siapa saja'),'',() => openShare('open'))))];
   },
   member(id, kind = 'team') {
     const look = kind === 'viewers', all = look ? 'look' : 'team', m = account()[kind]?.find(m => m.id === id); if (!m) return STEPS[all](); backTo = all;
     const {row,open,copy} = linkParts(look ? 'lihat' : 'bareng',m), who = m.name || m.email, out = then => async () => { if (await act('remove',{kind,id})) { shareNote(T(NOT_KEPT)); return; } openShare(all); toast(then); };
     const off = m.joined ? holdButton('Keluarkan',() => msg('askOut',who),out(msg('isOut',who)),'Belum dikeluarkan.',T(look ? 'Aksesnya langsung berhenti.' : 'Aksesnya langsung berhenti. Acara yang sudah ditambahkan tetap ada.')) : holdButton('Matikan link',() => T('Matikan link ini?'),out(T('Undangan dibatalkan.')),'Link belum dimatikan.',T('Undangan dibatalkan dan linknya tidak bisa dibuka lagi.'));
     if (!m.joined && !alive(m)) return [m.email,para(T('Undangan ini sudah kedaluwarsa.')),steps(main(T('Perpanjang'),async () => { if (await act('extend',{kind,id})) { shareNote(T(NOT_KEPT)); return; } openShare('member',id,kind); toast(T('Undangan berlaku 7 hari lagi dari sekarang.')); }),off)];
-    return [who,row,facts([look ? 'eye' : 'pen',T(look ? 'Hanya melihat' : 'Melihat dan mengubah'),T('Semua acara dan foto')],['key',T('Login dengan akun Google'),m.email],
+    return [who,row,facts([look ? 'eye' : 'pen',T(look ? 'Hanya melihat' : 'Melihat dan mengubah'),T('Semua acara dan foto')],['key',T('Login dengan akun Google'),m.email],mirror.mails && !m.joined && ['mail',T(m.sent ? 'Email terkirim' : 'Email belum terkirim'),m.sent ? stamp(m.sent) : T('Kirim lagi, atau salin linknya')],
       m.joined ? ['day',msg('since',localDay(m.joined))] : ['day',msg('left7',daysLeft(m)),msg('upTo',stamp(m.until))]),
-      steps(copy,open,off)];
+      ...(mirror.mails && !m.joined ? [steps(copy,button(T(m.sent ? 'Kirim email lagi' : 'Kirim email'),'',() => sendMail(id,kind,m.email)),off)] : [steps(copy,open,off)])];
   },
   /* Newest first, by day: who, what they did, and the event as it is a leaf of the calendar. */
   changes() {
@@ -2621,7 +2639,7 @@ const STEPS = {
     const why = {own:'Login dulu untuk membuat kalender Anda sendiri.', ask:'Login dulu untuk meminta akses edit. Permintaan langsung terkirim setelah itu.', export:'Login dulu untuk export kalender. Setelah itu export langsung berjalan.', account:'Login supaya kalender ini tersimpan di akun Anda.'}[login.next] ?? 'Login dulu untuk membagikan kalender atau mengajak teman mengisinya.';
     loadGoogle().catch(() => {});
     const go = button(T('Lanjutkan dengan Google'),'',signIn), policy = el('a','',T('Kebijakan privasi')); go.id = 'google'; go.classList.add('dark'); go.prepend(googleSign()); policy.href = '/privasi'; policy.target = '_blank'; policy.rel = 'noopener';
-    return [T('Login'),para(login.next === 'join' ? msg('otherMail',masked(guest.link.email)) : T(why)),steps(go),
+    return [T('Login'),para(T(why)),steps(go),
       /* Opened from the account button, where the language is chosen too. */
       login.next === 'account' && langRow(),
       el('p','hint',T('Acara dan foto Anda disimpan di akun ini.'),policy)];
@@ -2682,13 +2700,19 @@ const daysLeft = link => Math.ceil((link.until - Date.now()) / DAY), localDay = 
 const googleSign = () => { const s = svg('googlesign','0 0 48 48',''); s.replaceChildren(...[['#EA4335','M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z'],['#4285F4','M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z'],['#FBBC05','M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z'],['#34A853','M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z']].map(([fill,d]) => { const p = document.createElementNS('http://www.w3.org/2000/svg','path'); p.setAttribute('fill',fill); p.setAttribute('d',d); return p; })); return s; };
 const LOGIN_WRONG = {blocked:'Browser memblokir jendela Google. Izinkan jendela pop-up untuk halaman ini, lalu coba lagi.', denied:'Login dibatalkan.', offline:'Login butuh koneksi internet.'};
 async function signIn() {
-  if (acting) return; const failed = why => shareNote(T(LOGIN_WRONG[why] ?? 'Login belum berhasil. Coba lagi.')); shareNote(''); let pass;
-  try { await loadGoogle(); pass = await googleToken('openid email profile',{prompt:'select_account'}); } catch (e) { failed(e.message); return; }
-  if (!share.open || shareNow !== 'login') return;
-  acting++; const {ok, why, answer} = await call('login',{pass}); acting--; acts++; if (!ok) { failed(why); return; }
+  if (acting) return; loginNote(''); let pass;
+  try { await loadGoogle(); if (joining()) google.accounts.id?.cancel(); pass = await googleToken('openid email profile',{prompt:'select_account'}); } catch (e) { loginFailed(e.message); return; }
+  if (joining() || share.open && shareNow === 'login') enter(pass);
+}
+/* An invitation has its button on the page itself, all else logs in on the sheet. What went wrong is told where the button is. */
+const joining = () => !!guest?.link && !!guest.out && !share.open;
+const loginNote = text => { if (share.open) shareNote(text); else $('joinwrong').textContent = text; }, loginFailed = why => loginNote(T(LOGIN_WRONG[why] ?? 'Login belum berhasil. Coba lagi.'));
+async function enter(pass) {
+  if (acting) return; if (joining()) login = {next:'join'}; loginNote('');
+  acting++; const {ok, why, answer} = await call('login',{pass}); acting--; acts++; if (!ok) { loginFailed(why); return; }
   take(answer); if (!guest) login.saved = adopt();
   /* An invitation is for one address: another account is logged in now, but does not open it. */
-  if (login.next === 'join' && mirror.role === 'out') { shareNote(msg('notYours',accountMail(),masked(guest.link.email))); draw(); return; }
+  if (login.next === 'join' && mirror.role === 'out') { loginNote(msg('notYours',accountMail(),masked(guest.link.email))); draw(); return; }
   if (answer.fresh) { openShare('name'); $('myname').focus(); } else arrived();
 }
 async function rename(name) { acting++; const {ok, why, answer} = await call('name',{name}); acting--; acts++; if (ok) take(answer); return ok ? '' : why; }
@@ -2697,7 +2721,7 @@ async function arrived() {
   const {next, format, saved} = login;
   if (next === 'own') { location.hash = '#' + YEAR; return; }
   if (guest) {
-    if (next === 'join' && await act('join')) { shareNote(T('Login belum berhasil. Coba lagi.')); return; }
+    if (next === 'join' && await act('join')) { loginFailed(); return; }
     login = null; state = {...load(), month:state.month}; draw(); hearPhotos(); asking = askState().is;
     if (next === 'export') { closeShare(); openExport(format); return; } if (next === 'ask') { sendAsk(format); return; }
     closeShare(); $('add').focus({preventScroll:true}); toast(next === 'join' ? msg('isIn',guest.owner) : msg('joined',0)); return;
@@ -2803,12 +2827,21 @@ function renew() {
   const key = note.open && editing && keyOf(editing); state = {...load(), month:state.month}; if (key) editing = state.events.find(e => keyOf(e) === key) ?? editing;
   if (guest?.out && note.open) note.close(); if (together && !guest.link && share.open) closeShare(); draw();
 }
-$('joingo').onclick = () => openShare('login','join');
+$('joingo').prepend(googleSign()); $('joingo').onclick = signIn;
+/* Google may show its list of accounts by itself, unlike a window, which only opens after a click. Once for each visit: whoever closes it still has the button. */
+let tapped = false;
+function tap() {
+  if (tapped) return; tapped = true;
+  loadGoogle().then(() => {
+    const id = google.accounts.id; if (!id || !joining()) return;
+    id.initialize({client_id:GOOGLE_CLIENT_ID, callback:r => { if (joining()) enter(r.credential); }, cancel_on_tap_outside:false, itp_support:true, context:'use'}); id.prompt();
+  }).catch(() => {});
+}
 
 /* The page behind a link. False when there is no calendar to show. */
 function showGuest() {
   const gone = !guest.link, out = !gone && !!guest.out; $('gone').hidden = !gone; $('join').hidden = !out; for (const id of ['page','add','search','printout','share']) $(id).hidden = gone || out; $('dempty').hidden = true;
-  if (out) { $('jointitle').textContent = msg(viewing ? 'lookIn' : 'joinIn',guest.owner); $('joinfor').textContent = msg(viewing ? 'lookFor' : 'joinFor',masked(guest.link.email)); }
+  if (out) { $('jointitle').textContent = msg(viewing ? 'lookIn' : 'joinIn',guest.owner); $('joinfor').textContent = msg(viewing ? 'lookFor' : 'joinFor',masked(guest.link.email)); tap(); }
   if (gone && !$('gone').querySelector('.blankart')) $('gone').prepend(blankArt('broken'));
   if (gone || out) return false;
   document.title = `${msg('calendarOf',guest.owner)} 2027`; if (together) return true;

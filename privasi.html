@@ -41,6 +41,7 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 <li>nama yang Anda pilih, alamat email, dan nomor pengenal akun Google;</li>
 <li>nama dan tanggal acara, serta foto yang Anda tambahkan;</li>
 <li>alamat email teman yang Anda undang, link yang Anda buat, dan permintaan akses edit;</li>
+<li>sidik (hash) alamat pengirim dan penerima undangan, selama sekitar 24 jam, untuk membatasi jumlah email;</li>
 <li>50 perubahan terakhir dari teman yang mengedit, dan waktu terakhir seseorang mengubah kalender;</li>
 <li>tanda bahwa Anda sedang login, selama 90 hari atau sampai Anda keluar.</li>
 </ul>
@@ -57,7 +58,7 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 <li>Pemilik kalender melihat nama dan email Anda kalau Anda menerima undangannya atau meminta akses edit.</li>
 </ul>
 <p>Link bisa dimatikan dan teman bisa dikeluarkan kapan saja. Orang yang sudah menyimpan atau memotret isinya tetap punya salinannya.</p>
-<p>Isi server kami disimpan oleh Vercel (situs) dan Neon (database). Mereka memprosesnya untuk menjalankan layanan ini, dan servernya bisa berada di luar Indonesia. Pengelola bisa mengakses database kalau perlu untuk memperbaiki masalah.</p>
+<p>Isi server kami disimpan oleh Vercel (situs) dan Neon (database). Undangan dikirim lewat Resend, yang menerima alamat email teman Anda, nama Anda, dan link undangannya. Mereka memprosesnya untuk menjalankan layanan ini, dan servernya bisa berada di luar Indonesia. Pengelola bisa mengakses database kalau perlu untuk memperbaiki masalah.</p>
 
 <h2>Menghapus data</h2>
 <p>Buka akun lewat inisial nama Anda di kanan atas, lalu tahan "Hapus akun". Akun, acara, foto, dan link Anda langsung terhapus dari database, dan email Anda keluar dari kalender orang lain. Acara yang pernah Anda tambahkan ke kalender orang lain tetap ada di sana dengan nama Anda. Salinan cadangan di Neon hilang sesuai jangka waktu cadangan mereka. Kalender di browser Anda tetap ada sampai Anda menghapusnya.</p>
@@ -83,6 +84,7 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 <li>the name you choose, your email address and your Google account ID;</li>
 <li>event names and dates, and the photos you add;</li>
 <li>the email addresses of friends you invite, the links you create, and requests to edit;</li>
+<li>a fingerprint (hash) of the addresses an invitation goes from and to, for about 24 hours, to limit the number of emails;</li>
 <li>the last 50 changes by friends who edit, and when someone last changed the calendar;</li>
 <li>a sign that you are logged in, for 90 days or until you log out.</li>
 </ul>
@@ -99,7 +101,7 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 <li>The owner of a calendar sees your name and email address if you accept their invitation or ask to edit.</li>
 </ul>
 <p>You can turn a link off or remove a friend at any time. Anyone who already saved or took a picture of the content keeps their copy.</p>
-<p>Our server data is stored by Vercel (the site) and Neon (the database). They process it to run this service, and their servers may be outside Indonesia. The person who runs yoryer 27 can access the database when needed to fix a problem.</p>
+<p>Our server data is stored by Vercel (the site) and Neon (the database). Invitations are sent through Resend, which receives your friend's email address, your name and the invitation link. They process it to run this service, and their servers may be outside Indonesia. The person who runs yoryer 27 can access the database when needed to fix a problem.</p>
 
 <h2>Deleting your data</h2>
 <p>Open your account through your initials at the top right, then hold "Delete account". Your account, events, photos and links are deleted from the database at once, and your email address is removed from other people's calendars. Events you added to someone else's calendar stay there with your name. Backup copies at Neon disappear after their retention period. The calendar in your browser stays until you delete it.</p>
