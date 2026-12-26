@@ -28,14 +28,47 @@ async function promised() {
       await p.waitForSelector('#tip', { state: 'hidden' });
     },
     bad = [],
-    asked = [];
-  for (const d of ['2027-07-07', '2027-04-28', '2027-10-13', '2027-05-25', '2027-04-19', '2027-04-20', '2027-03-10']) {
+    asked = [],
+    covered = [],
+    bands = () =>
+      p.evaluate(() =>
+        [...document.querySelectorAll('#yearbox [data-date]')]
+          .filter(b => b.classList.contains('off'))
+          .map(b => b.dataset.date + (b.classList.contains('from') ? '<' : '') + (b.classList.contains('to') ? '>' : ''))
+          .join(),
+      ),
+    plain = await bands();
+  for (const d of ['2027-07-07', '2027-04-28', '2027-10-13', '2027-05-25', '2027-04-19', '2027-04-20', '2027-03-10', '2027-01-05']) {
     await away();
     await p.hover(day(d));
     await p.waitForSelector('#tip', { state: 'visible' });
     const before = await flat(),
       want = (before.split('Kalau tambah acara di sini|')[1] ?? before).match(/Libur panjang[^|]*\|[^|]*/)?.[0];
     asked.push(before.includes('Kalau tambah'));
+    const ahead = await bands();
+    /* Nothing of the break in the hint lies under the hint. */
+    const under = await p.evaluate(d => {
+      const all = [...document.querySelectorAll('#yearbox [data-date]')],
+        at = all.findIndex(b => b.dataset.date === d);
+      let from = at,
+        to = at;
+      while (all[from - 1]?.matches('.may')) from--;
+      while (all[to + 1]?.matches('.may')) to++;
+      const t = document.querySelector('#tip').getBoundingClientRect();
+      return all
+        .slice(from, to + 1)
+        .filter(b => b.matches('.may'))
+        .filter(b => {
+          const r = b.getBoundingClientRect();
+          return r.left < t.right - 1 && r.right > t.left + 1 && r.top < t.bottom - 1 && r.bottom > t.top + 1;
+        })
+        .map(b => b.dataset.date);
+    }, d);
+    if (under.length) covered.push(d + ': ' + under);
+    await away();
+    if ((await bands()) !== plain) bad.push('left behind by ' + d);
+    await p.hover(day(d));
+    await p.waitForSelector('#tip', { state: 'visible' });
     await p.keyboard.press('t');
     await p.fill('#ename', 'Uji');
     await p.click('#savenote');
@@ -44,6 +77,8 @@ async function promised() {
     await p.hover(day(d));
     await p.waitForSelector('#tip', { state: 'visible' });
     const after = await flat();
+    if ((await bands()) !== ahead) bad.push('other bands than shown ahead on ' + d);
+    if (asked.at(-1) === (ahead === plain)) bad.push('bands do not follow the hint on ' + d);
     if (!want || !after.includes('Uji') || !after.includes(want) || after.includes('Kalau tambah')) bad.push(before + ' => ' + after);
     await p.click(day(d));
     await p.click('#notelist button:has-text("Uji")');
@@ -54,8 +89,9 @@ async function promised() {
     await p.mouse.up();
     await p.waitForSelector('#note', { state: 'hidden' });
   }
+  ok('and the calendar shows it ahead, clear of the hint', !covered.length, covered.join(' | '));
   ok('the break in the hint is the one the event makes', !bad.length, bad.join('\n'));
-  ok('only said when the event changes something', asked.slice(0, 5).every(Boolean) && !asked[5] && !asked[6], asked.join());
+  ok('only said when the event changes something', asked.slice(0, 4).every(Boolean) && !asked.slice(4).some(Boolean), asked.join());
   await p.context().close();
 }
 

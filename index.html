@@ -375,6 +375,8 @@ button.month .dows{font-size:inherit;line-height:1.6}
 .off::after{content:"";position:absolute;z-index:0;inset:var(--gap,1px) 0;background:linear-gradient(var(--cut),var(--cut)) 0 100%/100% 1px no-repeat,var(--groove) var(--break);pointer-events:none}
 /* Reaches under the next date, so no hairline shows between two of them. */
 .off:not(.to,.days>:nth-child(7n),td:last-child)::after{right:-1px}
+@media(prefers-reduced-motion:no-preference){.may::after{animation:may .16s ease-out}}
+@keyframes may{from{opacity:0}}
 .off .num,.off .names{position:relative;z-index:1}
 .from::after,.days>:nth-child(7n+1)::after,.grid td:first-child::after{border-start-start-radius:var(--radius);border-end-start-radius:var(--radius)}
 .to::after,.days>:nth-child(7n)::after,.grid td:last-child::after{border-start-end-radius:var(--radius);border-end-end-radius:var(--radius)}
@@ -1531,11 +1533,12 @@ function picture(m = state.month) {
 
 const holidaysIn = m => HOLIDAYS.filter(h => h[0] === m+1).map(([month,days,name]) => [month,days,T(name)]);
 const leaveIn = m => LEAVE.filter(h => h[0] === m+1);
-/* Long breaks. A day is free on a weekend, a national holiday or collective leave.
-   Every run of at least three days that needs at most three leave days is scored: each day off counts 1, each leave day
-   costs 2, and each marked date inside adds 3.5, enough to win over a neighbouring break that leaves the date out.
-   The set of runs with the highest total is kept; no two of them touch. The weekend of 1-2 January of the next year is
-   included, so the last days of December can become a break too. */
+/* Long breaks. A day is free on a weekend, a national holiday or collective leave. A break is a run of at least three days that asks for at most three leave days.
+   First come the breaks that the holidays make by themselves: each day off counts 1, each leave day costs 2, and the set with the highest total is kept.
+   An event never undoes one of those. A date inside a break changes nothing. A date outside gets a break of its own or makes a neighbour longer, whichever asks
+   for the fewest leave days in all, then the most days off, then the earlier one. None of this looks at where in a break the date is, so one more event
+   inside a break that is already suggested leaves every break as it was.
+   No two breaks touch. The weekend of 1-2 January of the next year is included, so the last days of December can become a break too. */
 const DAYS = 367, MAX_LEAVE = 3, isoOf = i => new Date(Date.UTC(YEAR,0,1+i)).toISOString().slice(0,10);
 const indexOf = date => (Date.parse(date) - Date.UTC(YEAR,0,1)) / 864e5;
 function findBreaks(events = state.events) {
@@ -1546,29 +1549,36 @@ function findBreaks(events = state.events) {
   });
   for (const e of events) { const i = indexOf(e.date); own.set(i,[...(own.get(i) || []),e.name]); }
   const weekend = i => new Date(Date.UTC(YEAR,0,1+i)).getUTCDay() % 6 === 0, free = i => weekend(i) || names.has(i) || joint.has(i);
+  /* Every run that cannot grow without more leave. */
   const found = [];
   for (let a = 0; a < DAYS; a++) {
     if (a && free(a-1)) continue;
-    const take = []; let anchor = false, marked = [];
+    const take = [], marked = []; let anchor = false;
     for (let b = a; b < DAYS; b++) {
       if (!free(b)) take.push(b); else if (!weekend(b)) anchor = true;
       if (own.has(b)) marked.push(b);
       if (take.length > MAX_LEAVE) break;
       if (b - a < 2 || b + 1 < DAYS && free(b+1) || !anchor && !marked.length) continue;
-      const score = b - a + 1 - 2 * take.length + 3.5 * marked.length;
-      /* Equal scores: the longer break first, then the one with the marked date nearest its middle. */
-      const tie = .01 * (b - a) - .001 * marked.reduce((sum,i) => sum + Math.abs(i - (a+b)/2),0);
-      if (score > 0) found.push({a, b, score:score + tie, take:[...take], marked:[...marked]});
+      found.push({a, b, days:b - a + 1, anchor, take:[...take], marked:[...marked]});
     }
   }
-  /* best[d]: the best set whose runs all end before day d-1, so another can start on day d. */
-  const best = [{total:0, runs:[]}], ending = new Map();
-  for (const x of found) ending.set(x.b+2,[...(ending.get(x.b+2) || []),x]);
-  for (let d = 1; d <= DAYS + 1; d++) {
-    best[d] = best[d-1];
-    for (const x of ending.get(d) || []) { const total = best[x.a].total + x.score; if (total > best[d].total) best[d] = {total, runs:[...best[x.a].runs,x]}; }
-  }
-  return best.at(-1).runs.map(({a,b,take,marked}) => {
+  /* The set with the highest total. best[d] has only runs that end before day d-1, so another can start on day d. */
+  const pick = (runs, score) => {
+    const best = [{total:0, runs:[]}], ending = new Map();
+    for (const x of runs) ending.set(x.b+2,[...(ending.get(x.b+2) || []),x]);
+    for (let d = 1; d <= DAYS + 1; d++) {
+      best[d] = best[d-1];
+      for (const x of ending.get(d) || []) { const total = best[x.a].total + score(x); if (total > best[d].total) best[d] = {total, runs:[...best[x.a].runs,x]}; }
+    }
+    return best.at(-1).runs;
+  };
+  /* Equal totals: the longer break. */
+  const given = pick(found.filter(x => x.anchor && x.days > 2 * x.take.length),x => x.days - 2 * x.take.length + .01 * (x.b - x.a));
+  const holds = (x, g) => x.a <= g.a && g.b <= x.b, apart = (x, g) => x.b < g.a || g.b < x.a;
+  /* In this order: keep what the holidays give, reach every event, ask for little leave, give many days, be early. */
+  const kept = !own.size ? given : pick(found.filter(x => given.every(g => holds(x,g) || apart(x,g))),
+    x => 1e9 * given.filter(g => holds(x,g)).length + 1e6 * x.marked.length - 1e3 * x.take.length + x.days - 1e-5 * x.a);
+  return kept.map(({a,b,take,marked}) => {
     const days = Array.from({length:b-a+1},(_,i) => a+i);
     return {from:isoOf(a), to:isoOf(b), key:isoOf(a) + '/' + isoOf(b), days:days.length, take:take.map(isoOf), own:marked.flatMap(i => own.get(i)),
       why:[...new Set([...days.filter(i => names.has(i)).map(i => names.get(i)), ...(days.some(i => joint.has(i)) ? [T('Cuti bersama')] : [])])]};
@@ -1756,9 +1766,9 @@ function showMonth(breaks = findBreaks()) {
   showPhotos(); countHidden();
 }
 let shownBreaks = [];
-/* The long break a date would be in with an event of its own, worked out once a date and forgotten when the calendar changes. */
+/* The long breaks as they would be with an event on a date, worked out once a date and forgotten when the calendar changes. */
 const breaksWith = new Map();
-const breakWith = date => { if (!breaksWith.has(date)) breaksWith.set(date,findBreaks([...state.events,{name:'', date}]).find(b => b.from <= date && date <= b.to)); return breaksWith.get(date); };
+const breakWith = date => { if (!breaksWith.has(date)) breaksWith.set(date,findBreaks([...state.events,{name:'', date}])); return breaksWith.get(date); };
 /* Only the open view is drawn; the other one is emptied, so each date exists once. */
 function draw() {
   const breaks = findBreaks(); hideTip(); showNews(); showMe(); showMakers(); keepFeed();
@@ -3156,28 +3166,50 @@ function breakLines(x) {
   return [...(x.take ? [['',T('Ambil cuti di tanggal ini')]] : []),['rest',msg('breakDays',rest.days)],['muted',msg('breakAbout',rangeText(rest),leaveText(rest))],...(from.length && !x.own.length && !x.hol && !x.joint ? [['muted',msg('breakFrom',from.slice(0,2),from.length - 2)]] : [])];
 }
 let tipTimer = 0;
-const hideTip = () => { clearTimeout(tipTimer); tip.hidden = true; };
+/* While the hint names a break that is not there yet, the calendar carries its bands as they would be. Only dates that differ are touched, and they get their own band back when the hint goes. */
+let foreseen = [];
+function foresee(date) {
+  for (const [cell,was] of foreseen) { cell.classList.remove('off','from','to','may'); cell.classList.add(...was); } foreseen = [];
+  if (!date) return; const on = (list, d) => list.find(b => b.from <= d && d <= b.to);
+  for (const b of $(view === 'year' ? 'yearbox' : 'stage').querySelectorAll('[data-date]')) {
+    const d = b.dataset.date, rest = on(breakWith(date),d); if (rest?.key === on(shownBreaks,d)?.key) continue;
+    const cell = b.closest('td') ?? b, day = +d.slice(8), last = new Date(YEAR,+d.slice(5,7),0).getDate();
+    foreseen.push([cell,['off','from','to'].filter(c => cell.classList.contains(c))]); cell.classList.remove('off','from','to');
+    if (rest) cell.classList.add('off','may',...(rest.from === d || day === 1 ? ['from'] : []),...(rest.to === d || day === last ? ['to'] : []));
+  }
+}
+const hideTip = () => { clearTimeout(tipTimer); tip.hidden = true; foresee(); };
 function showTip(b) {
   if ('flying' in $('page').dataset) return;
   const {date, month} = b.dataset, x = date && daysOf(+date.slice(5,7)-1,shownBreaks).find(x => x.date === date), count = date ? 0 : eventsIn(+month);
   const lines = !date ? (count ? [['',msg('events',count)]] : []) : [...x.own.map(name => ['own',name]), ...(x.hol || x.joint ? [['',x.hol || T('Cuti bersama')]] : []), ...(x.rest ? breakLines(x) : [])];
   /* A date without an event of its own says how to add one, and which long break that would make. Alone it waits a moment, so nothing flashes on the way to another date. */
-  const free = date && !viewing && !x.own.length, then = free && breakWith(date), more = then && then.key !== x.rest?.key ? [['muted if',T('Kalau tambah acara di sini')],['rest',msg('breakDays',then.days)],['muted',msg('breakAbout',rangeText(then),leaveText(then))]] : [];
+  const free = date && !viewing && !x.own.length, then = free && breakWith(date).find(b => b.from <= date && date <= b.to), more = then && then.key !== x.rest?.key ? [['muted if',T('Kalau tambah acara di sini')],['rest',msg('breakDays',then.days)],['muted',msg('breakAbout',rangeText(then),leaveText(then))]] : [];
   const content = [...[...lines,...more].map(([cls,text]) => el('p',cls,text)),...(free ? [el('p','act',el('span','',T('Tambah acara')),el('kbd','','T'))] : [])];
   if (!content.length) { leaveTip(); return; }
   if (free && !lines.length) {
     clearTimeout(tipTimer);
-    tipTimer = setTimeout(() => { if (!loading && b.isConnected && !document.querySelector('dialog[open],:popover-open:not(#toast)')) { placeTip(b,content,date); tip.dataset.hint = ''; } else hideTip(); },tip.hidden ? 350 : 0); return;
+    tipTimer = setTimeout(() => { if (!loading && b.isConnected && !document.querySelector('dialog[open],:popover-open:not(#toast)')) { placeTip(b,content,date,false,more.length ? then : null); tip.dataset.hint = ''; foresee(more.length && date); } else hideTip(); },tip.hidden ? 350 : 0); return;
   }
-  placeTip(b,content,date);
+  placeTip(b,content,date,false,more.length ? then : null); foresee(more.length && date);
 }
-function placeTip(b, content, date, below = false) {
-  clearTimeout(tipTimer); delete tip.dataset.hint; tip.replaceChildren(...content); tip.hidden = false;
+function placeTip(b, content, date, below = false, span = null) {
+  clearTimeout(tipTimer); foresee(); delete tip.dataset.hint; tip.replaceChildren(...content); tip.hidden = false;
   /* Close enough to reach without crossing another date. */
-  const r = (view === 'month' && b.querySelector('.num,small') || b).getBoundingClientRect(), {offsetWidth:w, offsetHeight:h} = tip, above = r.top - h - 3;
+  const box = b => (view === 'month' && b.querySelector('.num,small') || b).getBoundingClientRect(), r = box(b), {offsetWidth:w, offsetHeight:h} = tip;
   tip.style.left = Math.max(8,Math.min(document.documentElement.clientWidth - w - 8,r.left + r.width / 2 - w / 2)) + 'px';
   /* Never over the name of the month and its photo button. */
-  tip.style.top = (!below && above > ((date ? b : null)?.closest('.month')?.firstChild.getBoundingClientRect().bottom ?? 8) ? above : r.bottom + 3) + 'px';
+  const roof = (date ? b : null)?.closest('.month')?.firstChild.getBoundingClientRect().bottom ?? 8, over = !below && r.top - h - 3 > roof;
+  let top = over ? r.top - h - 3 : r.bottom + 3;
+  /* A break that the calendar shows ahead stays in sight: the first of these places that covers none of its dates and lies inside the window. */
+  if (span) {
+    const rows = [...$(view === 'year' ? 'yearbox' : 'stage').querySelectorAll('[data-date]')].filter(x => span.from <= x.dataset.date && x.dataset.date <= span.to).map(box), near = rows.filter(x => Math.abs(x.left - r.left) < r.width * 7);
+    const ends = near.length ? near : [r], left = parseFloat(tip.style.left), beside = Math.max(roof + 3,Math.min(innerHeight - h - 8,r.top + r.height / 2 - h / 2));
+    const clear = ([x,y]) => x >= 8 && x + w <= document.documentElement.clientWidth - 8 && y >= 8 && y + h <= innerHeight - 8 && !rows.some(d => d.left < x + w && d.right > x && d.top < y + h && d.bottom > y);
+    const spot = [[left,top],...(over ? [[left,r.bottom + 3]] : []),...[Math.min(...ends.map(x => x.top)) - h - 3].filter(y => y > roof).map(y => [left,y]),[left,Math.max(...ends.map(x => x.bottom)) + 3],[Math.max(...ends.map(x => x.right)) + 6,beside],[Math.min(...ends.map(x => x.left)) - w - 6,beside]].find(clear);
+    if (spot) { tip.style.left = spot[0] + 'px'; top = spot[1]; }
+  }
+  tip.style.top = top + 'px';
 }
 /* The date under the pointer, or the one the keyboard is on: the key T adds to it. */
 let aimed = null;

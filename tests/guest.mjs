@@ -90,6 +90,9 @@ const same = async () => {
   const v = await open('#lihat=' + LOOK);
   await v.waitForSelector('#yearbox .minis img');
   await g.waitForSelector('#yearbox .minis img');
+  /* A date under the pointer shows the break an event there would make. */
+  await p.mouse.move(2, 400);
+  await p.waitForSelector('#tip', { state: 'hidden' });
   const a = await drawn(p);
   ok('the year of a friend is the year of the owner', a === (await drawn(g)) && a.length > 5000);
   ok('and so is the year of someone who only looks', a === (await drawn(v)));

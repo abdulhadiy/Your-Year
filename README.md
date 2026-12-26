@@ -120,8 +120,10 @@ Kalau `index.html` dibuka langsung sebagai file, Chrome kadang tidak menyimpan p
 
 - Hari bebas adalah Sabtu, Minggu, hari libur nasional, dan cuti bersama.
 - Saran minimal 3 hari berturut-turut dan meminta paling banyak 3 hari cuti.
-- Nilainya: 1 untuk setiap hari libur, dikurangi 2 untuk setiap hari cuti, ditambah 3,5 untuk setiap tanggal pengguna di dalamnya. Gabungan saran dengan nilai tertinggi yang dipakai, dan tidak ada yang bersambung.
-- Tanggal pengguna sendiri bukan hari bebas. Kalau jatuh di hari kerja, hari itu ikut dihitung sebagai cuti.
+- Saran dari hari libur dihitung lebih dulu: 1 untuk setiap hari libur, dikurangi 2 untuk setiap hari cuti. Gabungan dengan nilai tertinggi yang dipakai, dan tidak ada yang bersambung.
+- Acara tidak pernah menghapus atau memendekkan saran itu. Acara di dalam libur panjang yang sudah disarankan tidak mengubah apa pun.
+- Acara di luarnya mendapat libur sendiri atau memperpanjang libur di sebelahnya. Yang dipilih adalah yang paling sedikit cutinya, lalu yang paling panjang, lalu yang paling awal.
+- Tanggal acara sendiri bukan hari bebas. Kalau jatuh di hari kerja, hari itu ikut dihitung sebagai cuti.
 
 ## Mengubah isi
 

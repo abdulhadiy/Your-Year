@@ -90,7 +90,53 @@ async function suggestions() {
     bad.push(...wrong(r, own, all));
   }
   ok('a date on any day of the year gets a break', !missed.length, missed.join());
-  const year = await find(p, [{ name: 'X', date: '2027-12-31' }]);
+  /* An event never takes away what was already suggested. */
+  const X = (...dates) => dates.map(d => ({ name: 'X', date: '2027-' + d })),
+    short = list => list.map(b => `${b.from.slice(5)}..${b.to.slice(5)} ${b.take.length}`),
+    plain = short(none);
+  for (const [dates, want] of [
+    [['01-05'], '01-01..01-05 1'],
+    [['01-04'], '01-01..01-05 1'],
+    [['01-06'], '01-01..01-06 2'],
+    [['01-08'], '01-08..01-10 1'],
+    [['03-17'], '03-06..03-17 2'],
+    [['04-21', '04-19'], '04-17..04-21 3'],
+  ]) {
+    const got = short(await find(p, X(...dates))),
+      rest = plain.filter(x => x.slice(0, 5) !== want.slice(0, 5));
+    ok(
+      `an event on ${dates.join(' and ')}: ${want}, the rest as it was`,
+      got.includes(want) && rest.every(x => got.includes(x)),
+      got.join(' | '),
+    );
+  }
+  const random = await p.evaluate(() => {
+    const iso = i => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10),
+      bare = findBreaks([]),
+      found = { moved: [], lost: [], dearer: [] };
+    let seed = 7;
+    const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let round = 0; round < 40; round++) {
+      const events = [];
+      for (let k = 0; k < 10; k++) {
+        const before = findBreaks(events),
+          date = iso(Math.floor(next() * 365)),
+          inside = before.some(b => b.from <= date && date <= b.to),
+          sum = list => list.reduce((n, b) => n + b.take.length, 0);
+        events.push({ name: 'e' + k, date });
+        const after = findBreaks(events),
+          all = events.map(e => e.date).join();
+        if (inside && JSON.stringify(before.map(b => b.key)) !== JSON.stringify(after.map(b => b.key))) found.moved.push(all);
+        if (!bare.every(b => after.some(x => x.from <= b.from && b.to <= x.to))) found.lost.push(all);
+        if (sum(after) - sum(before) > 3) found.dearer.push(all);
+      }
+    }
+    return found;
+  });
+  ok('400 random events: one inside a break changes no break', !random.moved.length, random.moved[0]);
+  ok('none takes a holiday break away or shortens it', !random.lost.length, random.lost[0]);
+  ok('and none asks for more than three extra leave days', !random.dearer.length, random.dearer[0]);
+  const year = await find(p, X('12-31'));
   ok('31 December runs into the weekend of 2028', year.at(-1).to === '2028-01-02' && year.at(-1).take.length === 1);
   ok('and the rest still adds up', !bad.length, bad.slice(0, 5).join('; '));
 }
