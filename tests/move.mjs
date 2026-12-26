@@ -39,9 +39,9 @@ const firstFrame = (p, selector) =>
 const far = (a, b) => Math.max(...a.map((x, i) => Math.abs(x - b[i])));
 
 async function both(width, height) {
-  /* On a phone the button already is where it belongs. Elsewhere it moves and its plus turns. */
+  /* On a phone and on a wide page the button changes its size and its plus turns. In between it already is where it belongs. */
   const at = `${width}px`,
-    parts = width < 1100 ? 2 : 4,
+    parts = width >= 600 && width < 1100 ? 2 : 4,
     p = await mk(width, height);
   await openMonth(p, 1);
   const large = await spots(p);

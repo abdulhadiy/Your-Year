@@ -792,11 +792,15 @@ kbd{min-width:24px;padding:1px 6px;border-radius:7px;background:var(--tile) var(
   @media(hover:none){.top>.today:not(:active),#month .pager .btn:not(:active){background:var(--tile) var(--glass)}}
   #month .pager .btn{box-shadow:var(--lift)}
   .pager .btn{min-height:50px;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--lift)}
-  .pager .round{width:44px;height:50px;border-radius:22px}
+  .pager .round{flex:none;width:50px;height:50px;border-radius:50%}
   @media(hover:hover){.pager .btn:hover:enabled{background:var(--paper)}}
   .pager .btn:active:enabled{background:var(--off)}
   .btn.cta{min-width:0;padding-inline:var(--s4)}
   .btn.cta svg{display:none}
+  /* The year has the whole row for the main button, less the place of today while that is there. */
+  body:has(#page[data-view=year]) .tools #add{right:var(--side);width:calc(100% - 2*var(--side))}
+  body:has(#page[data-view=year]):has(.top>.today:not([hidden])) .tools #add{width:calc(100% - 2*var(--side) - 100px - var(--s2))}
+  .top>.today{width:100px;padding-inline:0}
   /* Room for today, both arrows and the main button in one row. */
   .pager{gap:var(--s1)}
   .pager .today{padding-inline:var(--s3)}

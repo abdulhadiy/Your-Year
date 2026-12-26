@@ -189,7 +189,21 @@ async function button() {
     const p = await mk(w, 780, many, { hasTouch: true, isMobile: true });
     await p.clock.setFixedTime(new Date('2027-05-20T10:00:00'));
     await p.reload();
+    await p.waitForSelector('#yearbox .month');
+    const row = await p.evaluate(() => {
+      const [t, a] = ['.top>.today', '#add'].map(q => document.querySelector(q).getBoundingClientRect());
+      return [t.left, a.left - t.right, innerWidth - a.right];
+    });
+    ok(`${w}px in 2027: today and a main button that takes the rest of the row`, row.join() === '16,8,16', row.join());
     await openMonth(p, 1);
+    const round = await p.evaluate(() =>
+      ['#prev', '#next'].every(q => {
+        const b = document.querySelector(q),
+          r = b.getBoundingClientRect();
+        return r.width === r.height && r.width >= 44 && getComputedStyle(b).borderRadius === '50%';
+      }),
+    );
+    ok(`${w}px: the arrows are true circles`, round);
     const free = await p.evaluate(
       () => document.querySelector('#add').getBoundingClientRect().left - document.querySelector('.pager').getBoundingClientRect().right,
     );
