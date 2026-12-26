@@ -1173,7 +1173,7 @@ const EN = {
   'Tidak ada acara di tanggal ini':'No events on this date', 'Belum ada acara di kalender ini':'No events in this calendar yet',
   'Link ini sudah tidak aktif':'This link no longer works', 'Minta link baru ke pengirimnya.':'Ask the person who sent it for a new one.',
   'Cari acara':'Search events', 'Hasil':'Results', 'Nama acara, libur, atau bulan':'Event, holiday or month', 'Acara terdekat':'Coming up',
-  'Akun dan bahasa':'Account and language', 'Login untuk menyimpan kalender di akun, membagikannya, dan export.':'Log in to keep the calendar in an account, share it and export it.', 'Login supaya kalender ini tersimpan di akun Anda.':'Log in to keep this calendar in your account.',
+  'Akun dan bahasa':'Account and language', 'Login supaya kalender ini tersimpan di akun Anda.':'Log in to keep this calendar in your account.',
   'Sedang mengubah':'Editing now', 'Tidak ada yang sedang mengubah':'Nobody is editing now', 'Nama teman tampil di sini saat mereka mengubah acara.':'Friends show here while they change events.', 'Pemilik kalender':'Calendar owner', 'Nama muncul saat orangnya mengubah acara, dan hilang setelah 2 menit tanpa perubahan.':'A name appears while someone changes events, and leaves after 2 minutes without a change.', 'Lihat perubahan teman':'See changes by friends',
   'Otomatisasi':'Automation', 'Pilih foto yang lebih kecil dari 30 MB.':'Choose a photo smaller than 30 MB.', 'Baru':'New', 'Kemarin':'Yesterday', '50 perubahan terakhir tersimpan di sini.':'The last 50 changes are kept here.',
   'Terlihat oleh semua yang membuka kalender ini.':'Visible to everyone who opens this calendar.', 'Edit kalender ini':'Edit this calendar', 'Buka kalenderku':'Open my calendar', 'Ini kalender Anda sendiri.':'This is your own calendar.',
@@ -2361,7 +2361,7 @@ function holdButton(name, question, done, undone, text) {
 }
 const leaf = (...kids) => el('span','',el('span','leafpic',el('i','',MONTHS[state.month].slice(0,3)),...kids));
 /* Sharing starts with logging in; after that the step that was asked for opens. Only these work without an account: logging in itself, and what a guest behind a link sees. */
-const OPEN_STEPS = ['login','code','name','day','ask','me','settings','here'];
+const OPEN_STEPS = ['login','code','name','day','ask','me','here'];
 function openShare(step, ...more) {
   if (!OPEN_STEPS.includes(step) && !(viewing && ['home','open'].includes(step)) && !account()) { more = [step]; step = 'login'; }
   if (!share.open) shareFrom = document.activeElement; hideTip(); hideWhy(); clearInterval(counting); if (note.open) note.close();
@@ -2447,7 +2447,7 @@ function showMe() {
   box.replaceChildren(...faces);
 }
 const narrowTools = matchMedia('(max-width:599px)'); narrowTools.onchange = () => showMe();
-$('me').onclick = () => { if (!loading) openShare(guest?.me ? 'me' : account() && !guest ? 'account' : 'settings'); };
+$('me').onclick = () => { if (loading) return; if (guest?.me) openShare('me'); else if (account() && !guest) openShare('account'); else openShare('login','account'); };
 $('here').onclick = () => { if (!loading) openShare('here'); };
 function showNews() {
   if (guest) return; const n = news().length + asks().length; $('newgifts').textContent = n; $('newgifts').hidden = !n;
@@ -2577,7 +2577,7 @@ const STEPS = {
       para(T('Nama muncul saat orangnya mengubah acara, dan hilang setelah 2 menit tanpa perubahan.')),account()?.log?.length && steps(button(T('Lihat perubahan teman'),'',() => openShare('changes')))];
   },
   login(next, format) {
-    if (next) login = {next,format}; backTo = login.next === 'export' ? 'home' : login.next === 'account' ? 'settings' : null; if (login.next === 'export') backBy = () => { closeShare(); openExport(); };
+    if (next) login = {next,format}; backTo = login.next === 'export' ? 'home' : null; if (login.next === 'export') backBy = () => { closeShare(); openExport(); };
     const invitedHere = login.next === 'join'; if (login.next === 'ask') { const date = login.format; backTo = 'day'; backBy = () => openAsk(date); }
     const why = {own:'Login dulu untuk membuat kalender Anda sendiri.', ask:'Login dulu untuk meminta akses edit. Permintaan langsung terkirim setelah itu.', join:'Login dengan email yang diundang.', export:'Login dulu untuk export kalender. Setelah itu export langsung berjalan.', account:'Login supaya kalender ini tersimpan di akun Anda.'}[login.next] ?? 'Login dulu untuk membagikan kalender atau mengajak teman mengisinya.';
     return [T('Login'),para(T(why)),steps(button(T('Lanjutkan dengan Google'),'',() => invitedHere ? signedAs(guest.link.email,'Dimas') : guest ? signedAs('dimas@example.com','Dimas') : signedAs('contoh@example.com','Rani'))),el('p','or',T('atau')),
@@ -2586,6 +2586,8 @@ const STEPS = {
         if (!setError('mail',/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) ? invitedHere && mail !== guest.link.email ? msg('otherMail',masked(guest.link.email)) : '' : T('Tulis email yang lengkap, misalnya nama@contoh.com.'))) { $('mail').focus(); return; }
         newCode(); openShare('code'); $('code').focus();
       },...field('mail',T('Email'),{type:'email', autocomplete:'email', maxLength:254, value:login.mail ?? ''}),steps(submit(T('Kirim kode')))),
+      /* Opened from the account button, where the language is chosen too. */
+      login.next === 'account' && langRow(),
       proto(invitedHere ? el('p','',T('Prototipe: tidak ada email yang dikirim, dan Google memakai email undangan:'),' ',el('b','',guest.link.email)) : para(T('Prototipe: tidak ada email yang dikirim, dan Google memakai akun contoh.'),''))];
   },
   code() {
@@ -2623,7 +2625,6 @@ const STEPS = {
       proto(para(T('Prototipe: akun contoh ini juga tersimpan di browser ini.'),''))];
   },
   /* The same place without an account. */
-  settings() { return [T('Akun'),para(T('Login untuk menyimpan kalender di akun, membagikannya, dan export.')),steps(main(T('Login'),() => openShare('login','account'))),langRow()]; },
   leave() {
     backTo = 'account'; if (own) return [T('Keluar'),para(T('Kalender ini tersimpan di akun Anda. Login lagi untuk membukanya.')),steps(main(T('Keluar'),endOwn))];
     const place = steps(), n = PHOTO_KEYS.reduce((sum,k) => sum + listOf(k).length,0);

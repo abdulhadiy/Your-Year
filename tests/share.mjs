@@ -1,5 +1,5 @@
 /* Sharing, as a prototype: log in, share a view, export, and the account. The owner and the friend are two tabs of one browser. */
-import { browser, url, errs, ok, checkAxe, finish } from './helpers.mjs';
+import { browser, url, errs, ok, checkAxe, finish, out } from './helpers.mjs';
 
 const EVENTS = [
   { name: 'Ulang Tahun Ibu', date: '2027-01-12' },
@@ -180,6 +180,18 @@ const owner = async () => {
 const accountTest = async () => {
   const { c, open } = await mk();
   const p = await open();
+  await p.click('#me');
+  ok(
+    'the account button leads straight to logging in, with the language',
+    (await title(p)) === 'Login' && (await p.isHidden('#shareback')) && (await p.locator('#sharebody [data-lang]').count()) === 2,
+    await p.innerText('#sharesheet'),
+  );
+  await checkAxe(p, 'axe login from the account button');
+  await p.screenshot({ path: out + '/login-account.png' });
+  await p.keyboard.press('Escape');
+  await p.click('#share');
+  ok('logging in to share has no language row', !(await p.locator('#sharebody [data-lang]').count()));
+  await p.keyboard.press('Escape');
   await p.click('#printout');
   await p.waitForSelector('[data-format=device]');
   ok(

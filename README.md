@@ -41,7 +41,7 @@ Semua halaman 300 dpi dan tepat seukuran hasil jadinya. Tepinya kertas putih den
 
 ## Share, sebagai prototipe
 
-Tombol Share meminta login dulu, lalu menampilkan dua pilihan. Export juga meminta login setelah formatnya dipilih. Fitur lain tidak membutuhkan login. Tombol bulat di kanan atas berisi akun dan pilihan bahasa, dan memakai inisial nama setelah login. Kalendernya sama untuk pemilik, teman, dan pemegang link: tanggal, libur panjang, daftar acara, dan foto.
+Tombol Share meminta login dulu, lalu menampilkan dua pilihan. Export juga meminta login setelah formatnya dipilih. Fitur lain tidak membutuhkan login. Tombol bulat di kanan atas membuka login, atau akun kalau sudah login, dan pilihan bahasa ada di keduanya. Setelah login tombolnya memakai inisial nama. Kalendernya sama untuk pemilik, teman, dan pemegang link: tanggal, libur panjang, daftar acara, dan foto.
 
 - **Edit bareng**: undangan untuk satu email. Link undangannya adalah link login: teman yang membukanya langsung masuk dengan email itu, melihat semua acara dan foto, lalu menambah, mengubah, dan menghapusnya tanpa persetujuan. Tampilannya sama dengan milik pemilik, termasuk Export dan Share. Keduanya bisa membaca siapa mengubah acara apa di Perubahan teman dan mengembalikan acara yang dihapus teman. Hanya pemilik yang bisa mengundang, mengeluarkan teman, dan mematikan link.
 - **Bagikan kalender**: undangan yang sama, tetapi hanya untuk melihat. Selain itu ada Link untuk siapa saja, yang dibuka tanpa login. Isinya selalu mengikuti kalender terbaru. Tanpa login, pilihan bahasa ada di kepala halaman.
