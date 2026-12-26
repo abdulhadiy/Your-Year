@@ -696,6 +696,8 @@ dialog::backdrop{background:var(--shade)}
 .ask p{margin-top:var(--s2);color:var(--muted);font-size:var(--t1);text-wrap:pretty}
 .tip :is(.own,.rest){font-weight:600}
 .tip p+.rest{margin-top:var(--s1)}
+.tip p+.if{margin-top:var(--s2)}
+.tip .if+.rest{margin-top:0}
 /* What was just done: at the bottom in the middle, above every sheet. */
 .toast{position:fixed;inset:auto auto calc(var(--s5) + env(safe-area-inset-bottom) + var(--keyboard,0px)) 50%;transform:translateX(-50%);margin:0;width:max-content;max-width:min(25rem,100vw - 2*var(--side));min-height:50px;padding:var(--s2) var(--s5) var(--s2) var(--s3);border:0;border-radius:25px;color:var(--ink);font-size:var(--t1);font-weight:600;line-height:1.3;pointer-events:none;--glass:var(--glass-text)}
 /* Where the buttons float at the bottom it stays above them. */
@@ -1179,7 +1181,7 @@ const EN = {
   'Bulan sebelumnya':'Previous month', 'Bulan berikutnya':'Next month', 'Foto dihapus.':'Photo deleted.', 'File foto':'Photo files', 'Ganti bulan':'Change month', 
   'Tambah foto':'Add photo', 'Jadikan foto pertama':'Make first photo', 'Hapus foto':'Delete photo',
  
-  'Batal':'Cancel', 'Nama':'Name', 'Tanggal':'Date', 'Di tanggal ini':'On this date', 'Hapus acara':'Delete event', 'Tahan selama 2 detik':'Hold for 2 seconds', 'Belum dihapus.':'Not deleted.', 'Hapus foto ini?':'Delete this photo?', 'Ubah':'Edit', 'Posisi foto disimpan.':'Photo position saved.',
+  'Batal':'Cancel', 'Kalau tambah acara di sini':'If you add an event here', 'Nama':'Name', 'Tanggal':'Date', 'Di tanggal ini':'On this date', 'Hapus acara':'Delete event', 'Tahan selama 2 detik':'Hold for 2 seconds', 'Belum dihapus.':'Not deleted.', 'Hapus foto ini?':'Delete this photo?', 'Ubah':'Edit', 'Posisi foto disimpan.':'Photo position saved.',
   'Bahasa diubah ke Indonesia.':'Language changed to English.', 'Tutup':'Close', 'Buka Google Calendar':'Open Google Calendar',
   'Unduh file untuk perangkat lain':'Download a file for another device', 'yoryer 27, muat ulang':'yoryer 27, refresh', 'Muat ulang':'Refresh', 'Memuat ulang.':'Refreshing.', 'Kalender sudah dimuat ulang.':'Calendar refreshed.',
   'Tahun Baru 2027 Masehi':"New Year's Day 2027", 'Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah':"Isra and Mi'raj of the Prophet Muhammad 1448 AH", 'Tahun Baru Imlek 2578 Kongzili':'Chinese New Year 2578 Kongzili',
@@ -1536,13 +1538,13 @@ const leaveIn = m => LEAVE.filter(h => h[0] === m+1);
    included, so the last days of December can become a break too. */
 const DAYS = 367, MAX_LEAVE = 3, isoOf = i => new Date(Date.UTC(YEAR,0,1+i)).toISOString().slice(0,10);
 const indexOf = date => (Date.parse(date) - Date.UTC(YEAR,0,1)) / 864e5;
-function findBreaks() {
+function findBreaks(events = state.events) {
   const names = new Map(), joint = new Set(), own = new Map();
   MONTHS.forEach((_,m) => {
     for (const [,days,name] of holidaysIn(m)) for (const d of days) names.set(indexOf(dateOf(m,d)),name);
     for (const [,days] of leaveIn(m)) for (const d of days) joint.add(indexOf(dateOf(m,d)));
   });
-  for (const e of state.events) { const i = indexOf(e.date); own.set(i,[...(own.get(i) || []),e.name]); }
+  for (const e of events) { const i = indexOf(e.date); own.set(i,[...(own.get(i) || []),e.name]); }
   const weekend = i => new Date(Date.UTC(YEAR,0,1+i)).getUTCDay() % 6 === 0, free = i => weekend(i) || names.has(i) || joint.has(i);
   const found = [];
   for (let a = 0; a < DAYS; a++) {
@@ -1754,11 +1756,14 @@ function showMonth(breaks = findBreaks()) {
   showPhotos(); countHidden();
 }
 let shownBreaks = [];
+/* The long break a date would be in with an event of its own, worked out once a date and forgotten when the calendar changes. */
+const breaksWith = new Map();
+const breakWith = date => { if (!breaksWith.has(date)) breaksWith.set(date,findBreaks([...state.events,{name:'', date}]).find(b => b.from <= date && date <= b.to)); return breaksWith.get(date); };
 /* Only the open view is drawn; the other one is emptied, so each date exists once. */
 function draw() {
   const breaks = findBreaks(); hideTip(); showNews(); showMe(); showMakers(); keepFeed();
   $(view === 'year' ? 'stage' : 'yearbox').replaceChildren();
-  shownBreaks = breaks;
+  shownBreaks = breaks; breaksWith.clear();
   if (view === 'year') { showYear(breaks); showPhotoErrors(); } else showMonth(breaks);
   showDates();
 }
@@ -3151,8 +3156,9 @@ function showTip(b) {
   if ('flying' in $('page').dataset) return;
   const {date, month} = b.dataset, x = date && daysOf(+date.slice(5,7)-1,shownBreaks).find(x => x.date === date), count = date ? 0 : eventsIn(+month);
   const lines = !date ? (count ? [['',msg('events',count)]] : []) : [...x.own.map(name => ['own',name]), ...(x.hol || x.joint ? [['',x.hol || T('Cuti bersama')]] : []), ...(x.rest ? breakLines(x) : [])];
-  /* A date without an event of its own says how to add one. Alone it waits a moment, so nothing flashes on the way to another date. */
-  const free = date && !viewing && !x.own.length, content = [...lines.map(([cls,text]) => el('p',cls,text)),...(free ? [el('p','act',el('span','',T('Tambah acara')),el('kbd','','T'))] : [])];
+  /* A date without an event of its own says how to add one, and which long break that would make. Alone it waits a moment, so nothing flashes on the way to another date. */
+  const free = date && !viewing && !x.own.length, then = free && breakWith(date), more = then && then.key !== x.rest?.key ? [['muted if',T('Kalau tambah acara di sini')],['rest',msg('breakDays',then.days)],['muted',msg('breakAbout',rangeText(then),leaveText(then))]] : [];
+  const content = [...[...lines,...more].map(([cls,text]) => el('p',cls,text)),...(free ? [el('p','act',el('span','',T('Tambah acara')),el('kbd','','T'))] : [])];
   if (!content.length) { leaveTip(); return; }
   if (free && !lines.length) {
     clearTimeout(tipTimer);

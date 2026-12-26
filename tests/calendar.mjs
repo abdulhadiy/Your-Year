@@ -19,6 +19,46 @@ const day = d => `[data-date="${d}"]`;
 
 const chosen = p => p.getAttribute('#stage [data-date][tabindex="0"]', 'data-date');
 
+/* What the hint promises is what happens: the event is really added, and the date then says the same break. */
+async function promised() {
+  const p = await mk(1440, 900),
+    flat = async () => (await p.innerText('#tip')).replace(/\n+/g, '|'),
+    away = async () => {
+      await p.mouse.move(5, 500);
+      await p.waitForSelector('#tip', { state: 'hidden' });
+    },
+    bad = [],
+    asked = [];
+  for (const d of ['2027-07-07', '2027-04-28', '2027-10-13', '2027-05-25', '2027-04-19', '2027-04-20', '2027-03-10']) {
+    await away();
+    await p.hover(day(d));
+    await p.waitForSelector('#tip', { state: 'visible' });
+    const before = await flat(),
+      want = (before.split('Kalau tambah acara di sini|')[1] ?? before).match(/Libur panjang[^|]*\|[^|]*/)?.[0];
+    asked.push(before.includes('Kalau tambah'));
+    await p.keyboard.press('t');
+    await p.fill('#ename', 'Uji');
+    await p.click('#savenote');
+    await p.waitForSelector('#note', { state: 'hidden' });
+    await away();
+    await p.hover(day(d));
+    await p.waitForSelector('#tip', { state: 'visible' });
+    const after = await flat();
+    if (!want || !after.includes('Uji') || !after.includes(want) || after.includes('Kalau tambah')) bad.push(before + ' => ' + after);
+    await p.click(day(d));
+    await p.click('#notelist button:has-text("Uji")');
+    const r = await p.locator('#deletenote').boundingBox();
+    await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await p.mouse.down();
+    await p.waitForTimeout(2150);
+    await p.mouse.up();
+    await p.waitForSelector('#note', { state: 'hidden' });
+  }
+  ok('the break in the hint is the one the event makes', !bad.length, bad.join('\n'));
+  ok('only said when the event changes something', asked.slice(0, 5).every(Boolean) && !asked[5] && !asked[6], asked.join());
+  await p.context().close();
+}
+
 async function hover() {
   const p = await mk(1440, 900);
   const tip = () => p.innerText('#tip');
@@ -62,11 +102,16 @@ async function hover() {
   await p.hover(day('2027-07-07'));
   ok('nothing flashes on an empty date', await p.isHidden('#tip'));
   await p.waitForSelector('#tip', { state: 'visible' });
-  ok('an empty date says how to add, with its key', (await tip()).replace(/\s+/g, ' ') === 'Tambah acara T', await tip());
+  const flat = async () => (await tip()).replace(/\n+/g, '|');
+  ok(
+    'an empty date says which long break an event would make, and how to add it',
+    /^Kalau tambah acara di sini\|Libur panjang \d+ hari\|[^|]+\|Tambah acara\s*\|?T$/.test(await flat()),
+    await flat(),
+  );
   await p.screenshot({ path: out + '/empty-date.png' });
   await checkAxe(p, 'axe hover on an empty date');
   await p.hover(day('2027-06-30'));
-  ok('and the hint does not cover the date above', (await p.isVisible('#tip')) && (await tip()).startsWith('Tambah acara'));
+  ok('and the hint does not cover the date above', (await p.isVisible('#tip')) && (await tip()).startsWith('Kalau tambah acara'));
   await p.keyboard.press('t');
   ok('T adds to the date under the pointer', (await p.innerText('#notetitle')) === 'Rabu, 30 Juni', await p.innerText('#notetitle'));
   await p.keyboard.press('Escape');
@@ -81,7 +126,7 @@ async function hover() {
   await p.waitForSelector('#stage ' + day('2027-07-07'));
   await p.hover('#stage ' + day('2027-07-07'));
   await p.waitForSelector('#tip', { state: 'visible' });
-  ok('the same in a month', (await tip()).startsWith('Tambah acara'));
+  ok('the same in a month', (await tip()).startsWith('Kalau tambah acara'));
   await p.keyboard.press('Escape');
   await p.waitForSelector('#yearbox', { state: 'visible' });
   ok('and one Escape still goes back to the year', true);
@@ -181,7 +226,7 @@ async function swipe() {
   await p.tap('#cancelnote');
   ok('a tap shows no hover', (await p.isHidden('#tip')) && (await chosen(p)) === '2027-05-20');
 }
-await Promise.all([hover(), today(), swipe()].map(q => q.catch(e => ok('suite finished', false, e.message.slice(0, 600)))));
+await Promise.all([hover(), promised(), today(), swipe()].map(q => q.catch(e => ok('suite finished', false, e.message.slice(0, 600)))));
 // what a date holds never covers the name of its month or the photo button
 {
   const c = await (await browser.newContext({ viewport: { width: 1200, height: 850 } })).newPage();

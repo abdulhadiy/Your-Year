@@ -162,7 +162,7 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 | `sundays.mjs` | Warna dan tanda setiap tanggal |
 | `layout.mjs` | Kalender muat satu layar, pindah antara tahun dan bulan, lembar acara, tampilan ponsel, nama bulan yang tetap terlihat, jumlah acara per bulan, paling banyak empat ukuran huruf, fokus keyboard, lebar 320 sampai 1600px, penyimpanan diblokir |
 | `dark.mjs` | Mode gelap di setiap tampilan, kontras kaca di atas foto, dan file cetak yang tetap terang |
-| `calendar.mjs` | Perilaku seperti Kalender di iPhone: kotak saat hover, memilih tanggal, tombol Hari ini, geser untuk pindah bulan |
+| `calendar.mjs` | Perilaku seperti Kalender di iPhone: kotak saat hover, libur panjang yang terjadi kalau acara ditambah, memilih tanggal, tombol Hari ini, geser untuk pindah bulan |
 | `move.mjs` | Transisi antara tahun dan bulan: hanya kartu, nama bulan, dan tombol Tambah acara yang bergerak, dari tempatnya di tampilan sebelumnya, dan mati saat Kurangi Gerakan aktif |
 | `languages.mjs` | Tampilan Inggris dan Indonesia: tidak ada teks yang tertinggal di setiap layar, file cetak, dan file kalender |
 | `first.mjs` | Kunjungan pertama: panduan tiga langkah, satu per satu, melewati langkah, dan hilangnya setelah selesai atau ditutup |
