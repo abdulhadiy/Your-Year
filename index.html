@@ -1247,7 +1247,7 @@ const EN = {
   'Tidak ada acara di tanggal ini':'No events on this date', 'Belum ada acara di kalender ini':'No events in this calendar yet',
   'Link ini sudah tidak aktif':'This link no longer works', 'Minta link baru ke pengirimnya.':'Ask the person who sent it for a new one.',
   'Cari acara':'Search events', 'Hasil':'Results', 'Nama acara, libur, atau bulan':'Event, holiday or month', 'Acara terdekat':'Coming up',
-  'Akun dan bahasa':'Account and language', 'Login supaya kalender ini tersimpan di akun Anda.':'Log in to keep this calendar in your account.',
+  'Akun dan lainnya':'Account and more', 'Login supaya kalender ini tersimpan di akun Anda.':'Log in to keep this calendar in your account.',
   'Sedang mengubah':'Editing now', 'Tidak ada yang sedang mengubah':'Nobody is editing now', 'Nama teman tampil di sini saat mereka mengubah acara.':'Friends show here while they change events.', 'Pemilik kalender':'Calendar owner', 'Nama muncul saat orangnya mengubah acara, dan hilang setelah 2 menit tanpa perubahan.':'A name appears while someone changes events, and leaves after 2 minutes without a change.', 'Lihat perubahan teman':'See changes by friends',
   'Otomatisasi':'Automation', 'Pilih foto yang lebih kecil dari 30 MB.':'Choose a photo smaller than 30 MB.', 'Baru':'New', 'Kemarin':'Yesterday', '50 perubahan terakhir tersimpan di sini.':'The last 50 changes are kept here.',
   'Terlihat oleh semua yang membuka kalender ini.':'Visible to everyone who opens this calendar.', 'Edit kalender ini':'Edit this calendar',
@@ -2614,7 +2614,7 @@ function showMe() {
   const out = !!guest && !guest.me; $('me').hidden = out; $('headlang').hidden = !out; if (out) showLang($('headlang'));
   const name = guest ? guest.me?.name : account()?.name, b = $('me'), box = $('here'), list = others(), names = list.map(p => p.name), now = names.length ? msg('nowEdit',names) : '';
   b.replaceChildren(name ? initials(name) : svg('','0 0 20 20','M10 3.2A3.4 3.4 0 1 0 10 10A3.4 3.4 0 1 0 10 3.2M3.6 17C3.6 13.9 6.3 12.4 10 12.4S16.4 13.9 16.4 17'),...(now ? [el('b','badge',String(names.length))] : []));
-  b.setAttribute('aria-label',[name ? msg('meIs',initials(name),name) : T('Akun dan bahasa'),narrowTools.matches && now].filter(Boolean).join('. '));
+  b.setAttribute('aria-label',[name ? msg('meIs',initials(name),name) : T('Akun dan lainnya'),narrowTools.matches && now].filter(Boolean).join('. '));
   box.hidden = !now; if (now) box.setAttribute('aria-label',now);
   /* Drawn again only when somebody comes or goes, so nobody arrives twice. */
   const key = JSON.stringify(list.map(p => p.id + p.name)), had = shownHere; if (key === had) return; shownHere = key;
@@ -3231,7 +3231,7 @@ const LETTERS = {
   },
 };
 /* Selector, name, key as shown, key for assistive technology. */
-const ACTIONS = [['#home','Muat ulang','R'],['#search','Cari acara','/'],['#add',viewing ? () => $('add').textContent.trim() : 'Tambah acara','T'],['#share','Share kalender','S'],['#printout','Export kalender','E'],['#me','Akun dan bahasa','A'],['#here',() => msg('nowEdit',others().map(p => p.name))],['.today','Ke hari ini','H'],['#back','Kembali ke tahun','Esc','Escape'],['#pvmonth','Ganti bulan','M'],
+const ACTIONS = [['#home','Muat ulang','R'],['#search','Cari acara','/'],['#add',viewing ? () => $('add').textContent.trim() : 'Tambah acara','T'],['#share','Share kalender','S'],['#printout','Export kalender','E'],['#me','Akun dan lainnya','A'],['#here',() => msg('nowEdit',others().map(p => p.name))],['.today','Ke hari ini','H'],['#back','Kembali ke tahun','Esc','Escape'],['#pvmonth','Ganti bulan','M'],
   ['#prev','Bulan sebelumnya','←','ArrowLeft'],['#next','Bulan berikutnya','→','ArrowRight'],['#photoempty','Tambah foto','F']];
 const actionOf = target => { for (const a of ACTIONS) { const b = target.closest?.(a[0]); if (b) return [b,a]; } return null; };
 for (const [where,,key,name] of ACTIONS) if (key) document.querySelectorAll(where).forEach(b => b.setAttribute('aria-keyshortcuts',name || key));

@@ -191,7 +191,7 @@ const accountTest = async () => {
   await p.keyboard.press('Escape');
   ok(
     'nobody is logged in: a person instead of initials',
-    (await p.getAttribute('#me', 'aria-label')) === 'Akun dan bahasa' && !(await p.innerText('#me')),
+    (await p.getAttribute('#me', 'aria-label')) === 'Akun dan lainnya' && !(await p.innerText('#me')),
   );
   await p.click('#printout');
   ok(

@@ -68,7 +68,7 @@ Pintasannya muncul di sebelah nama tindakan saat tombolnya disorot atau difokus.
 | `T` | Tambah acara, di tanggal yang sedang disorot kalau ada |
 | `E` | Export kalender |
 | `S` | Share kalender |
-| `A` | Akun dan bahasa |
+| `A` | Akun dan lainnya |
 | `H` | Ke hari ini, hanya selama tahun 2027 |
 | `←` `→` | Di tampilan bulan: bulan sebelumnya atau berikutnya |
 | `M` | Di tampilan bulan: daftar bulan |

@@ -37,7 +37,7 @@ async function account() {
   await press(p, 'Backspace', 'Escape');
   await p.hover('#me');
   await p.waitForSelector('#tip kbd', { state: 'visible' });
-  ok('its button names the key', /Akun dan bahasa\s*A$/.test(await p.innerText('#tip')), await p.innerText('#tip'));
+  ok('its button names the key', /Akun dan lainnya\s*A$/.test(await p.innerText('#tip')), await p.innerText('#tip'));
   await p.screenshot({ path: `${out}/account.png`, clip: { x: 850, y: 0, width: 350, height: 140 } });
   await p.context().close();
 }
