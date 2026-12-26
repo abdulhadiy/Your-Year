@@ -176,6 +176,10 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 
 Tangkapan layar tersimpan di `test-output/`, yang tidak ikut ke Git.
 
+## Situs online
+
+Vercel menayangkan branch `main`. `vercel.json` membuat yang tayang hanya `index.html`: tanpa itu Vercel mengira `server.mjs`, server lokal untuk Mac, adalah server situsnya, lalu semua alamat menjawab error 500. Alamat situsnya juga harus terdaftar di Authorized JavaScript origins, supaya Google Calendar bisa diisi dari sana.
+
 ## Yang belum ada
 
 - Server, login, dan pengirim email untuk Share. Yang ada sekarang hanya prototipe di satu browser. Tautan Laporkan dan kebijakan privasi juga belum ada, karena tujuannya belum dibuat.
