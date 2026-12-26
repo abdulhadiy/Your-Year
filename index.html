@@ -1106,7 +1106,7 @@ kbd{min-width:24px;padding:1px 6px;border-radius:7px;background:var(--tile) var(
   <h2 id="donetitle"></h2>
   <p id="donetext"></p>
   <p id="donelow" hidden></p>
-  <div><a class="btn dark" id="doneopen" target="_blank">Buka PDF</a><a class="btn dark" id="opengoogle" target="_blank" rel="noopener noreferrer">Buka Google Calendar</a><button type="button" class="btn dark" id="opencal">Buka Kalender</button><button type="button" class="btn" id="donesave">Mengerti</button><button type="button" class="btn quiet" id="otherdevice">Unduh file untuk perangkat lain</button></div>
+  <div><a class="btn dark" id="doneopen" target="_blank">Buka PDF</a><a class="btn dark" id="opengoogle" target="_blank" rel="noopener noreferrer">Buka Google Calendar</a><a class="btn dark" id="opensub"></a><button type="button" class="btn dark" id="opencal">Buka Kalender</button><button type="button" class="btn" id="donesave">Mengerti</button><button type="button" class="btn quiet" id="otherdevice">Unduh file untuk perangkat lain</button></div>
 </dialog>
 <dialog class="ask" id="ask" aria-labelledby="asktitle" aria-describedby="askwhy">
   <h2 id="asktitle"></h2>
@@ -1157,14 +1157,14 @@ const EN = {
   'Memuat foto':'Loading photo', 'Disimpan di browser ini saja.':'Kept in this browser only.', 'Menyiapkan foto.':'Preparing photos.', 
   'Geser foto untuk mengatur posisinya':'Drag the photo to position it', 'Sekarang geser fotonya':'Now drag the photo', 'Ketuk foto, lalu geser':'Tap the photo, then drag',
   'Kalender dinding':'Wall calendar', 'Kalender meja':'Desk calendar', 'Kalender meja kecil':'Small desk calendar', 'A6, 10,5 × 14,8 cm':'A6, 10.5 × 14.8 cm', 'dinding':'wall', 'meja':'desk', 'meja-kecil':'small-desk',
-  'Export kalender':'Export calendar', 'Kalender di perangkat':'Calendar on this device', 'Langsung masuk ke akun Google, tanpa foto':'Straight into your Google account, without photos', 'Untuk Apple dan Outlook, tanpa foto':'For Apple and Outlook, without photos',
+  'Export kalender':'Export calendar', 'Kalender di perangkat':'Calendar on this device', 'Langsung masuk ke akun Google, tanpa foto':'Straight into your Google account, without photos', 'Langsung masuk ke Kalender Apple, tanpa foto':'Straight into Apple Calendar, without photos', 'Langsung masuk ke Outlook, tanpa foto':'Straight into Outlook, without photos',
   'Izin kalender belum dicentang. Coba lagi, lalu centang izinnya di jendela Google.':'The calendar permission was not ticked. Try again and tick it in the Google window.', 'Browser memblokir jendela Google. Izinkan pop-up untuk halaman ini, lalu pilih Google Calendar lagi.':'The browser blocked the Google window. Allow pop-ups for this page, then choose Google Calendar again.', 'Google menolak permintaan ini. Belum semua acara masuk. Coba lagi nanti.':'Google refused this request. Not all events were added. Try again later.', 'Untuk Apple, Google, dan Outlook, tanpa foto':'For Apple, Google and Outlook, without photos',
-  'File cetak tidak bisa dibuat. Coba lagi.':'The print file could not be made. Try again.', 'Menunggu izin dari Google':'Waiting for permission from Google', 'Pilih akun, lalu izinkan di jendela yang terbuka.':'Choose an account and allow it in the window that opened.', 'Menyiapkan file cetak':'Preparing the print file', 'Memasukkan ke Google Calendar':'Adding to Google Calendar', 'Memasukkan ke kalender':'Adding to your calendar', 'Memeriksa yang sudah ada':'Checking what is already there', 'Semua sudah ada di sana':'Everything is already there',
+  'File cetak tidak bisa dibuat. Coba lagi.':'The print file could not be made. Try again.', 'Menunggu izin dari Google':'Waiting for permission from Google', 'Menyiapkan file cetak':'Preparing the print file', 'Memasukkan ke Google Calendar':'Adding to Google Calendar', 'Memasukkan ke kalender':'Adding to your calendar', 'Memeriksa yang sudah ada':'Checking what is already there', 'Semua sudah ada di sana':'Everything is already there',
   'Sudah masuk ke Google Calendar, di kalender bernama yoryer 27.':'Added to Google Calendar, in a calendar named yoryer 27.', 'Izin Google dibatalkan. Belum ada acara yang masuk. Pilih Google Calendar untuk mencoba lagi.':'Google permission was cancelled. No events were added. Choose Google Calendar to try again.',
   'Google Calendar tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.':'Google Calendar cannot be reached. Check your connection, then try again.',
   'Kalau muncul permintaan izin, pilih akses penuh.':'If you are asked for permission, choose full access.',
   'Kalender di perangkat ini tidak bisa diisi. Coba lagi.':'The calendar on this device could not be filled. Try again.', 'Kalender':'Calendars', 
-  'Kalender akan terbuka':'Your calendar will open', 'Pilih tambahkan semua acara di sana.':'Choose to add all events there.',
+  'Menyiapkan kalender':'Preparing the calendar', 'Satu langkah lagi':'One more step', 'Pilih Berlangganan di aplikasi Kalender yang terbuka. Setelah itu, perubahan di sini ikut masuk sendiri.':'Choose Subscribe in the Calendar app that opened. After that, changes made here arrive by themselves.', 'Setujui di Outlook yang terbuka. Setelah itu, perubahan di sini ikut masuk sendiri.':'Confirm in the Outlook page that opened. After that, changes made here arrive by themselves.', 'Buka Outlook':'Open Outlook', 'Kalender belum bisa disiapkan. Periksa koneksi, lalu coba lagi.':'The calendar could not be prepared. Check your connection, then try again.',
   'Digital':'Digital', 'Fisik':'Physical', 'Buka PDF':'Open PDF', 'Buka Kalender':'Open Calendar', 'Mengerti':'Got it', 'Kalender sudah diisi':'Your calendar is filled in', 'Google Calendar sudah diisi':'Google Calendar is filled in', 'Tidak ada yang berubah':'Nothing changed', 'Kalender yoryer 27 sudah berisi semuanya.':'The yoryer 27 calendar already has everything.', 'Kalender tidak bisa dibuka. Buka aplikasinya langsung.':'Calendar could not be opened. Open the app yourself.',
   'File kalender sudah diunduh':'Calendar file downloaded', 'Buka yoryer-27.ics dari folder unduhan, lalu pilih kalender tujuannya. Untuk Google Calendar dan Outlook, impor file itu lewat situsnya di komputer.':'Open yoryer-27.ics from your downloads, then choose a calendar. For Google Calendar and Outlook, import that file on their website on a computer.', 'Tambah orang':'Add person',
   'Ubah acara':'Edit event', 'Acara baru':'New event', 'Simpan perubahan':'Save changes', 'Misalnya Arisan':'For example, Book club', 'Buang perubahan?':'Discard changes?', 'Buang':'Discard', 'Lanjutkan mengedit':'Keep editing',
@@ -1227,7 +1227,7 @@ full:n => `Maksimal ${MAX_PHOTOS} foto. ${n} foto tidak ditambahkan.`, photosAdd
     breakOn:r => `Libur panjang ${r}`, openMonth:(m,names) => [`${m}, buka bulan ini`,...names].join(', '),
     icsBreak:(n,list) => `Libur panjang ${n} hari${list ? ` (cuti ${list})` : ''}`,
     events:n => `${n} acara`, addPhoto:m => `Tambah foto ke ${m}`, since:d => ` sejak ${d}`, until:d => ` sampai ${d}`, takeLeave:d => `, ambil cuti ${d}`, breakAbout:(range,leave) => `${range}, ${leave ? `cuti tanggal ${leave}` : 'tanpa cuti'}`,
-    breakDays:n => `Libur panjang ${n} hari`, monthFull:n => `Bulan ini sudah berisi ${n} foto.`, saved:x => `${x} sudah diunduh.`, sending:(n,all) => `${n} dari ${all} acara`, putting:n => `${n} acara`,
+    breakDays:n => `Libur panjang ${n} hari`, monthFull:n => `Bulan ini sudah berisi ${n} foto.`, saved:x => `${x} sudah diunduh.`, allow:x => x ? `Izinkan untuk ${x} di jendela yang terbuka.` : 'Izinkan di jendela yang terbuka.', sending:(n,all) => `${n} dari ${all} acara`, putting:n => `${n} acara`,
     put:(a,b) => [a && `${a} acara ditambahkan`,b && `${b} acara lama dihapus`].filter(Boolean).join(', ') + '. Semuanya ada di kalender bernama yoryer 27.',
     from:x => `Dari ${x}`, meIs:(i,x) => `${i}, akun ${x}`, news:n => `${n} perubahan baru`, act:x => ({add:'menambah acara', edit:'mengubah acara', cut:'menghapus acara', join:'bergabung', left:'meninggalkan kalender'})[x], nowEdit:list => `${list.length > 2 ? `${list.slice(0,-1).join(', ')}, dan ${list.at(-1)}` : list.join(' dan ')} sedang mengubah`, hits:n => `${n} hasil`, noHit:x => `Tidak ada yang cocok dengan ${x}`, fresh:n => `${n} baru`, teamOn:n => `${n} teman bisa mengedit`, since:d => `Bergabung ${d}`, left7:n => `Berlaku ${n} hari lagi`, upTo:d => `Sampai ${d}`, allNow:n => `Semua acara dan foto, termasuk yang ditambahkan nanti (sekarang ${n} acara)`, viewOn:n => `${n} teman diundang untuk melihat`, asViewer:x => `Anda bisa melihat kalender ${x}, tetapi tidak bisa mengubahnya.`, lookIn:x => `${x} mengajak Anda melihat kalender 2027`, lookFor:x => `Undangan ini untuk ${x}. Login untuk melihat kalendernya.`, askOut:x => `Keluarkan ${x}?`, isOut:x => `${x} dikeluarkan.`,
     was:(x,d) => `Sebelumnya ${x}, ${d}`, bringBack:x => `Kembalikan ${x}`, isBack:x => `${x} kembali ke kalender.`, did:(who,what,x) => ({add:`${who} menambah ${x}`, edit:`${who} mengubah ${x}`, cut:`${who} menghapus ${x}`, join:`${who} bergabung`, left:`${who} meninggalkan kalender`})[what],
@@ -1248,7 +1248,7 @@ full:n => `Maksimal ${MAX_PHOTOS} foto. ${n} foto tidak ditambahkan.`, photosAdd
     page:n => `Page ${n} of 12`, fileAt:x => `The file is ${x}, in your downloads.`, lowPrint:list => `Photos in ${list.length > 1 ? `${list.slice(0,-1).join(', ')} and ${list.at(-1)}` : list[0]} may look blurry, because they are too small for this print size.`, more:n => `+${n} more`,
     breakOn:r => `Long break ${r}`, openMonth:(m,names) => [`${m}, open this month`,...names].join(', '), icsBreak:(n,list) => `${n}-day long break${list ? ` (leave ${list})` : ''}`,
     events:n => many(n,'event'), addPhoto:m => `Add photo to ${m}`, since:d => ` from ${d}`, until:d => ` until ${d}`, takeLeave:d => `, take leave ${d}`, breakAbout:(range,leave) => `${range}, ${leave ? `leave on ${leave}` : 'no leave needed'}`,
-    breakDays:n => `${n}-day long break`, monthFull:n => `This month already has ${n} photos.`, saved:x => `${x} downloaded.`, sending:(n,all) => `${n} of ${many(all,'event')}`, putting:n => many(n,'event'),
+    breakDays:n => `${n}-day long break`, monthFull:n => `This month already has ${n} photos.`, saved:x => `${x} downloaded.`, allow:x => x ? `Allow it for ${x} in the window that opened.` : 'Allow it in the window that opened.', sending:(n,all) => `${n} of ${many(all,'event')}`, putting:n => many(n,'event'),
     put:(a,b) => [a && `${many(a,'event')} added`,b && `${many(b,'old event')} deleted`].filter(Boolean).join(', ') + '. Everything is in a calendar named yoryer 27.',
     from:x => `From ${x}`, meIs:(i,x) => `${i}, account of ${x}`, news:n => many(n,'new change'), act:x => ({add:'added an event', edit:'changed an event', cut:'deleted an event', join:'joined', left:'left the calendar'})[x], nowEdit:list => `${list.length > 2 ? `${list.slice(0,-1).join(', ')} and ${list.at(-1)}` : list.join(' and ')} ${list.length > 1 ? 'are' : 'is'} editing now`, hits:n => many(n,'result'), noHit:x => `Nothing matches ${x}`, fresh:n => `${n} new`, teamOn:n => `${many(n,'friend')} can edit`, since:d => `Joined ${d}`, left7:n => `Works for ${many(n,'more day')}`, upTo:d => `Until ${d}`, allNow:n => `Every event and photo, including ones added later (now ${many(n,'event')})`, viewOn:n => `${many(n,'friend')} invited to look`, asViewer:x => `You can look at ${x}'s calendar, but not change it.`, lookIn:x => `${x} invites you to look at a 2027 calendar`, lookFor:x => `This invitation is for ${x}. Log in to see the calendar.`, askOut:x => `Remove ${x}?`, isOut:x => `${x} was removed.`,
     was:(x,d) => `Was ${x}, ${d}`, bringBack:x => `Restore ${x}`, isBack:x => `${x} is back in the calendar.`, did:(who,what,x) => ({add:`${who} added ${x}`, edit:`${who} changed ${x}`, cut:`${who} deleted ${x}`, join:`${who} joined`, left:`${who} left the calendar`})[what],
@@ -1304,14 +1304,14 @@ const guest = route && {kind:route[1], token:route[2], base:route[0]}, viewing =
 for (const key of ['moment-share','moment-here']) try { localStorage.removeItem(key); } catch { /* Storage is blocked. */ }
 const empty = {name:'', events:[], team:[], viewers:[], asks:[], log:[], view:null, photos:{}, here:{}};
 /* The copy from the last visit, so the page is there at once and also offline. */
-function recall() { const {session, accounts, at, rev, mails} = read('localStorage','moment-account'), mail = session?.email, a = mail && accounts?.[mail]; mirror = a ? {...nobody(), session:{email:mail}, accounts:{[mail]:{...empty,...a}}, at, rev, mails} : nobody(); }
+function recall() { const {session, accounts, at, rev, mails, feed} = read('localStorage','moment-account'), mail = session?.email, a = mail && accounts?.[mail]; mirror = a ? {...nobody(), session:{email:mail}, accounts:{[mail]:{...empty,...a}}, at, rev, mails, feed} : nobody(); }
 if (!guest) recall();
 const mailIn = s => s.session?.email ?? null;
 function take(st) {
   const accounts = {};
   if (st.me) accounts[st.me.email] = {...empty, name:st.me.name};
   if (st.calendar) accounts[st.owner ? st.me.email : '#'] = {...empty,...st.calendar};
-  mirror = {session:st.me ? {email:st.me.email} : null, accounts, role:st.role ?? '', rev:st.rev ?? '', mails:!!st.mails, at:Date.now()};
+  mirror = {session:st.me ? {email:st.me.email} : null, accounts, role:st.role ?? '', rev:st.rev ?? '', mails:!!st.mails, feed:!!st.feed, at:Date.now()};
   if (!guest) write('localStorage','moment-account',mirror);
 }
 const apiUrl = (path, more = {}) => { const q = new URLSearchParams({...(guest && {link:guest.token}),...more}); return `/api/${path}${q.size ? '?' + q : ''}`; };
@@ -1718,7 +1718,7 @@ function showMonth(breaks = findBreaks()) {
 let shownBreaks = [];
 /* Only the open view is drawn; the other one is emptied, so each date exists once. */
 function draw() {
-  const breaks = findBreaks(); hideTip(); showNews(); showMe(); showMakers();
+  const breaks = findBreaks(); hideTip(); showNews(); showMe(); showMakers(); keepFeed();
   $(view === 'year' ? 'stage' : 'yearbox').replaceChildren();
   shownBreaks = breaks;
   if (view === 'year') { showYear(breaks); showPhotoErrors(); } else showMonth(breaks);
@@ -1892,10 +1892,12 @@ const googleToken = (scope = GOOGLE_SCOPE, more) => new Promise((ok,no) => googl
   /* In Google's window the calendar can be left out while the rest is accepted. */
   callback:r => !r.access_token ? no(new Error('denied')) : scope !== GOOGLE_SCOPE || r.scope?.split(' ').includes(GOOGLE_SCOPE) ? ok(r.access_token) : no(new Error('unticked')),
   error_callback:e => no(new Error(e?.type === 'popup_failed_to_open' ? 'blocked' : 'denied'))}).requestAccessToken());
+/* Google's window for the calendar is about the account that is logged in here: nobody chooses it again. It asks the first time only, and after that closes by itself. */
+const whoHere = () => (guest ? guest.me?.email : accountMail()) ?? '', calendarToken = () => googleToken(GOOGLE_SCOPE,{prompt:'', ...(whoHere() && {login_hint:whoHere()})});
 /* The permission lasts about an hour. It stays in memory, so a second export does not open Google's window again. */
 let googlePass = {token:'', until:0};
 /* It belongs to whoever is logged in here: the next person on this computer gives their own. */
-const hasPass = () => googlePass.until > Date.now() && googlePass.who === (guest ? guest.me?.email ?? '' : accountMail());
+const hasPass = () => googlePass.until > Date.now() && googlePass.who === whoHere();
 /* Google takes many requests in one: each part is a request of its own, and gets an answer of its own. */
 async function googleBatch(token, jobs) {
   const edge = 'yoryer-' + crypto.randomUUID();
@@ -1960,7 +1962,8 @@ async function addToGoogle(items, token, say) {
 /* The export sheet: a file for one of three printed calendars, or the dates in the calendar on this device. */
 const sheet = $('print');
 let printing = false;
-const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+/* Which calendar app this device has. Android and the rest show the Google account's calendar, so there Google Calendar is the way in. */
+const apple = /Mac OS X|iPhone|iPad/.test(navigator.userAgent), windows = /Windows/.test(navigator.userAgent);
 /* What is going on, as a card at the foot of the sheet: what it is, how far it is, or what went wrong and what to do. The same card is filled in again, so its bar moves on instead of starting over. */
 function printNote(title, about = '', kind = 'wrong', share) {
   const box = $('printnote'); if (!title) { box.replaceChildren(); return; }
@@ -1993,7 +1996,7 @@ async function openExport(run) {
     return pictures => { const g = canvas.getContext('2d'); drawPage(g,k,f,plan,pictures); return b; };
   });
   const pictures = await openPictures(plan).catch(() => []); const part = (id, name, ...rows) => { const h = el('h3','',T(name)), box = el('section','',h,...rows); h.id = id; box.setAttribute('aria-labelledby',id); return box; };
-  $('formats').replaceChildren(part('digital','Digital',...(GOOGLE_CLIENT_ID ? [googleRow()] : []),deviceRow()),part('physical','Fisik',...previews.map(draw => draw(pictures)))); pictures.forEach(p => p.close());
+  $('formats').replaceChildren(part('digital','Digital',...(GOOGLE_CLIENT_ID ? [googleRow()] : []),...(apple || windows || !GOOGLE_CLIENT_ID ? [deviceRow()] : [])),part('physical','Fisik',...previews.map(draw => draw(pictures)))); pictures.forEach(p => p.close());
   const chosen = run && sheet.open && $('formats').querySelector(`[data-format=${run}]`); if (chosen) { chosen.focus(); chosen.click(); }
 }
 /* Equal to the printed formats: one press, and the dates are in a calendar app. */
@@ -2002,7 +2005,7 @@ function digitalRow(id, mark, name, about, then) {
   b.type = 'button'; b.dataset.format = id; b.onclick = then; return b;
 }
 const googleRow = () => digitalRow('google','+','Google Calendar',T('Langsung masuk ke akun Google, tanpa foto'),() => toGoogle());
-const deviceRow = () => digitalRow('device','1',T('Kalender di perangkat'),T(GOOGLE_CLIENT_ID ? 'Untuk Apple dan Outlook, tanpa foto' : 'Untuk Apple, Google, dan Outlook, tanpa foto'),withAccount('device',toDevice));
+const deviceRow = () => digitalRow('device','1',T('Kalender di perangkat'),T(apple ? 'Langsung masuk ke Kalender Apple, tanpa foto' : windows ? 'Langsung masuk ke Outlook, tanpa foto' : 'Untuk Apple, Google, dan Outlook, tanpa foto'),withAccount('device',toDevice));
 async function savePrint(f) {
   if (printing) return; printBusy(true);
   try {
@@ -2015,25 +2018,26 @@ $('closeprint').onclick = () => sheet.close();
 /* What came of it, in a window of its own that waits for an answer: open the result, or go back to the choices. */
 const done = $('done'); let doneUrl = '';
 const dropPdf = () => { const old = doneUrl; doneUrl = ''; if (old) setTimeout(() => URL.revokeObjectURL(old),60000); };
-function showDone({title, text, low = '', pdf, google, mac}) {
+function showDone({title, text, low = '', pdf, google, mac, sub, file}) {
   /* Closed meanwhile: a word in passing is enough. */
   if (!sheet.open) { showToast(title + '.'); return; }
   $('donetitle').textContent = title; $('donetext').textContent = text; $('donelow').textContent = low; $('donelow').hidden = !low;
   dropPdf(); if (pdf) $('doneopen').href = doneUrl = URL.createObjectURL(pdf); if (google) $('opengoogle').href = google;
-  $('doneopen').hidden = !pdf; $('opengoogle').hidden = !google; $('opencal').hidden = $('otherdevice').hidden = !mac;
+  $('doneopen').hidden = !pdf; $('opengoogle').hidden = !google; $('opencal').hidden = !mac; $('otherdevice').hidden = !mac && !file;
+  $('opensub').hidden = !sub; if (sub) { $('opensub').href = sub; $('opensub').target = windows ? '_blank' : ''; $('opensub').rel = 'noopener noreferrer'; $('opensub').textContent = T(windows ? 'Buka Outlook' : 'Buka Kalender'); }
   if (!done.open) done.showModal(); done.querySelector('.dark:not([hidden])').focus();
 }
 $('donesave').onclick = () => done.close();
 $('opencal').onclick = async () => { const r = await fetch('open',{method:'POST'}).catch(() => null); if (!r?.ok) toast(T('Kalender tidak bisa dibuka. Buka aplikasinya langsung.'),'info'); };
-done.onclose = () => { if (done.open) return; dropPdf(); $('doneopen').removeAttribute('href'); for (const id of ['donetitle','donetext','donelow']) $(id).textContent = ''; };
+done.onclose = () => { if (done.open) return; dropPdf(); $('doneopen').removeAttribute('href'); $('opensub').removeAttribute('href'); for (const id of ['donetitle','donetext','donelow']) $(id).textContent = ''; };
 sheet.onclose = () => { if (!printing && !sheet.open) { $('formats').replaceChildren(); for (const id of ['printtitle','printnote']) $(id).textContent = ''; } };
 sheet.onclick = e => { const r = sheet.getBoundingClientRect(); if (e.target === sheet && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) sheet.close(); };
 const GOOGLE_WRONG = {denied:'Izin Google dibatalkan. Belum ada acara yang masuk. Pilih Google Calendar untuk mencoba lagi.', unticked:'Izin kalender belum dicentang. Coba lagi, lalu centang izinnya di jendela Google.', blocked:'Browser memblokir jendela Google. Izinkan pop-up untuk halaman ini, lalu pilih Google Calendar lagi.', refused:'Google menolak permintaan ini. Belum semua acara masuk. Coba lagi nanti.'};
 async function toGoogle() {
   if (printing) return; const items = calendarItems(), title = T('Memasukkan ke Google Calendar'), say = (n,all) => printNote(title,all ? msg('sending',n,all) : T('Semua sudah ada di sana'),'busy',all ? n / all : 1);
-  printBusy(true); if (!hasPass()) printNote(T('Menunggu izin dari Google'),T('Pilih akun, lalu izinkan di jendela yang terbuka.'),'info');
+  printBusy(true); if (!hasPass()) printNote(T('Menunggu izin dari Google'),msg('allow',whoHere()),'info');
   try {
-    if (!hasPass()) { await loadGoogle(); googlePass = {token:await googleToken(), until:Date.now() + 50 * 6e4, who:guest ? guest.me?.email ?? '' : accountMail()}; }
+    if (!hasPass()) { await loadGoogle(); googlePass = {token:await calendarToken(), until:Date.now() + 50 * 6e4, who:whoHere()}; }
     printNote(title,T('Memeriksa yang sudah ada'),'busy'); const news = await addToGoogle(items,googlePass.token,say); printBusy(false); printNote(''); stepDone('out'); showGuide(); showDone({title:T(news ? 'Google Calendar sudah diisi' : 'Tidak ada yang berubah'), text:T(news ? 'Sudah masuk ke Google Calendar, di kalender bernama yoryer 27.' : 'Kalender yoryer 27 sudah berisi semuanya.'), google:'https://calendar.google.com/'});
   } catch (e) { if (e.message === 'refused') googlePass.until = 0; printBusy(false); printWrong(T(GOOGLE_WRONG[e.message] ?? 'Google Calendar tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.')); }
 }
@@ -2054,11 +2058,32 @@ async function addHere() {
   }
   else printWrong(status === 403 && answer.where ? msg('denied',T(answer.where)) : T('Kalender di perangkat ini tidak bisa diisi. Coba lagi.'));
 }
-/* Without the helper a web page has no direct way into the calendar app, on any system. On iPhone the file is opened, so the system itself offers to add the events; elsewhere it is saved. */
+/* No web page may write into a calendar app. But the app itself can follow an address: it opens with the calendar filled in, asks once, and reads the changes by itself after that. */
+const feedItems = () => calendarItems().filter(([id]) => !id.startsWith('date-'));
+async function sendFeed() {
+  const items = feedItems(), {ok, answer} = await call('feed',{items}); if (!ok) return '';
+  mirror.feed = true; write('localStorage','moment-feed',{at:feedPlace(), items:JSON.stringify(items)}); return answer.feed;
+}
+const feedPlace = () => whoHere() + (guest ? ' ' + guest.token : '');
+/* The server knows the events by itself, but not the long breaks they make. */
+let feedTimer = 0;
+function keepFeed() {
+  clearTimeout(feedTimer); if (!mirror.feed || !whoHere()) return;
+  feedTimer = setTimeout(() => { const sent = read('localStorage','moment-feed'); if (mirror.feed && whoHere() && (sent.at !== feedPlace() || sent.items !== JSON.stringify(feedItems()))) sendFeed(); },1500);
+}
+async function follow() {
+  printBusy(true); printNote(T('Menyiapkan kalender'),'','busy');
+  const token = (guest || await sync()) && await sendFeed(); printBusy(false);
+  if (!token) { printWrong(T('Kalender belum bisa disiapkan. Periksa koneksi, lalu coba lagi.')); return; }
+  const address = `${location.origin}/api/kalender.ics?link=${token}`, sub = windows ? 'https://outlook.live.com/calendar/0/addfromweb?' + new URLSearchParams({url:address, name:'yoryer 27'}) : address.replace(/^https?/,'webcal');
+  printNote(''); if (!sheet.open) return; stepDone('out'); showGuide(); showDone({title:T('Satu langkah lagi'), text:T(windows ? 'Setujui di Outlook yang terbuka. Setelah itu, perubahan di sini ikut masuk sendiri.' : 'Pilih Berlangganan di aplikasi Kalender yang terbuka. Setelah itu, perubahan di sini ikut masuk sendiri.'), sub, file:windows});
+  $('opensub').click();
+}
+/* The file is for a system without either app, and for another device. */
 const calendarBlob = () => new Blob([calendarFile()],{type:'text/calendar'});
 function toDevice() {
   if (helper) { addHere(); return; }
-  if (ios) { printNote(T('Kalender akan terbuka'),T('Pilih tambahkan semua acara di sana.'),'info'); location.href = URL.createObjectURL(calendarBlob()); return; }
+  if (apple || windows) { follow(); return; }
   saveCalendar();
 }
 /* No page can open this file in the calendar app, so the pop-up says how, and leads to where Google takes it in. */
@@ -2759,7 +2784,9 @@ async function arrived() {
     closeShare(); $('add').focus({preventScroll:true}); toast(next === 'join' ? msg('isIn',guest.owner) : msg('joined',0)); return;
   }
   login = null; draw(); if (next === 'export') { closeShare(); openExport(format); return; }
-  openShare(next); toast(msg('joined',saved));
+  /* Logging in from the account button ends at the calendar; sharing goes on with sharing. */
+  if (next === 'account') closeShare(); else openShare(next);
+  toast(msg('joined',saved));
 }
 
 /* The own calendar is kept in this browser, so it also works offline and without an account. moment-synced is what browser and account last synced on:
@@ -2914,7 +2941,7 @@ function askParts(date) {
 }
 $('gonemine').onclick = makeMine;
 /* Something changed elsewhere: a friend changed an event, a link was turned off, or the same person did something on another device. */
-let heard = account()?.log.at(-1)?.id, asking = askState().is, askedBy = asks().at(-1)?.id, photosAt = JSON.stringify(sharedAccount(mirror)?.photos ?? {});
+let heard = account()?.log.at(-1)?.at ?? 0, asking = askState().is, askedBy = asks().at(-1)?.id, photosAt = JSON.stringify(sharedAccount(mirror)?.photos ?? {});
 function hear() {
   if (loading) { setTimeout(hear,500); return; }
   if (guest) { const now = JSON.stringify(sharedAccount(mirror)?.photos ?? {}); if (now !== photosAt) { photosAt = now; hearPhotos(); } }
@@ -2927,7 +2954,7 @@ function hear() {
   const a = account(); if (!a) { draw(); if (share.open && !OPEN_STEPS.includes(shareNow)) closeShare(); return; }
   if (synced().mail !== accountMail()) adopt(); else { const was = JSON.stringify(state.events); settle(); if (JSON.stringify(state.events) !== was) redraw(); sync(); syncPhotos(); }
   /* A friend changed something: it is there at once, and is said when no sheet is in the way. */
-  const last = a.log.at(-1); if (last && last.id !== heard) { heard = last.id; if (!last.seen && !note.open && !share.open) toast(msg('did',last.who,last.what,last.event?.name) + '.','info'); }
+  const last = a.log.at(-1); if (last && last.at > heard) { heard = last.at; if (!last.seen && !note.open && !share.open) toast(msg('did',last.who,last.what,last.event?.name) + '.','info'); }
   const who = asks().at(-1); if (who && who.id !== askedBy) { askedBy = who.id; if (!note.open && !share.open) toast(msg('asks',who.name),'info'); }
   showNews(); showMe(); $('invite').hidden ||= !!a.team.length; if (share.open && ['home','team','look','here'].includes(shareNow)) openShare(shareNow);
 }

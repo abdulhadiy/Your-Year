@@ -1,6 +1,20 @@
 /* Print files: three formats, page size and order, photos, long names, failures. Then the user's own calendar. */
 import { readFile } from 'node:fs/promises';
-import { browser, url, out, errs, ok, checkAxe, openMonth, openPrint, addPhotos, finish } from './helpers.mjs';
+import {
+  browser,
+  url,
+  out,
+  errs,
+  ok,
+  checkAxe,
+  openMonth,
+  openPrint,
+  addPhotos,
+  typeDate,
+  loggedIn,
+  feedText,
+  finish,
+} from './helpers.mjs';
 
 const open = async (seed = {}, { path = '', prepare, ...options } = {}) => {
   const c = await browser.newContext({ viewport: { width: 1280, height: 860 }, reducedMotion: 'reduce', ...options });
@@ -327,13 +341,18 @@ async function sheetSteps() {
     );
   ok('two parts: digital, then physical', parts.join() === 'Digital1,Fisik3', parts.join());
   await p.screenshot({ path: `${out}/formats.png` });
-  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-format=device]')]);
-  ok('without the helper it is a calendar file', d.suggestedFilename() === 'yoryer-27.ics');
+  let files = 0;
+  p.on('download', () => files++);
+  await p.click('[data-format=device]');
+  await p.waitForSelector('#done[open]');
   ok(
-    'and a pop-up says so, with the way in for Google Calendar',
-    (await p.innerText('#donetitle')) === 'File kalender sudah diunduh' &&
-      (await p.isVisible('#opengoogle')) &&
-      (await p.isHidden('#doneopen')) &&
+    'the calendar app opens with the calendar, and nothing is downloaded',
+    !files &&
+      (await p.innerText('#donetitle')) === 'Satu langkah lagi' &&
+      (await p.innerText('#opensub')) === 'Buka Kalender' &&
+      /^webcal:\/\/\S+$/.test((await p.evaluate(() => window.apps)).join(' ')) &&
+      (await p.isHidden('#opengoogle')) &&
+      (await p.isHidden('#otherdevice')) &&
       (await p.isHidden('#opencal')),
   );
   await checkAxe(p, 'axe after the calendar file');
@@ -377,6 +396,64 @@ async function sheetSteps() {
   ok('failure is explained and can be tried again', await p.isEnabled('[data-format=mini]'));
 }
 
+/* Every system gets the app it has, and changes that come later reach it. */
+async function systems() {
+  const agent = os => `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/150.0.0.0 Safari/537.36`;
+  for (const [os, name, about] of [
+    ['Windows NT 10.0; Win64; x64', 'Windows', 'Langsung masuk ke Outlook, tanpa foto'],
+    ['iPhone; CPU iPhone OS 20_0 like Mac OS X', 'iPhone', 'Langsung masuk ke Kalender Apple, tanpa foto'],
+    ['Linux; Android 15', 'Android', ''],
+  ]) {
+    const c = await browser.newContext({ viewport: { width: 1200, height: 850 }, userAgent: agent(os) });
+    await c.route('https://accounts.google.com/**', r => r.fulfill({ contentType: 'text/javascript', body: '' }));
+    const p = await c.newPage();
+    p.on('pageerror', e => errs.push(e.message));
+    p.setDefaultTimeout(10000);
+    await p.goto(url + 'google');
+    await loggedIn(p);
+    await p.click('#printout');
+    await p.waitForSelector('[data-format=google]');
+    const row = p.locator('[data-format=device]');
+    ok(`${name}: the row of its own app`, about ? (await row.innerText()).includes(about) : !(await row.count()));
+    if (about) {
+      await row.click();
+      await p.waitForSelector('#done[open]');
+      const [to] = await p.evaluate(() => window.apps);
+      ok(
+        `${name}: that app opens`,
+        name === 'Windows' ? to.startsWith('https://outlook.live.com/calendar/0/addfromweb?url=http') : /^webcal:/.test(to),
+        to,
+      );
+      ok(`${name}: a file only where the way in can fail`, (await p.isVisible('#otherdevice')) === (name === 'Windows'));
+      await checkAxe(p, `axe ${name}`);
+      if (name === 'iPhone') {
+        const breaks = text => (text.match(/UID:break-/g) ?? []).length,
+          before = breaks(await feedText(p));
+        await p.click('#donesave');
+        await p.click('#closeprint');
+        await typeDate(p, 'Kondangan', '2027-08-16');
+        await p.waitForTimeout(2200);
+        const now = await p.evaluate(to => fetch(to.replace('webcal:', location.protocol)).then(r => r.text()), to);
+        ok(
+          'a new event and the breaks it changes reach the app by themselves',
+          /SUMMARY:Kondangan/.test(now) && /cuti|Libur panjang/.test(now) && breaks(now) >= before,
+          String(before),
+        );
+      }
+    }
+    await c.close();
+  }
+  /* Offline: said, and it can be tried again. */
+  const p = await open({ events: [] });
+  await openPrint(p);
+  await p.route('**/api/feed*', r => r.abort());
+  await p.click('[data-format=device]');
+  await p.waitForFunction(() => /belum bisa disiapkan/.test(document.querySelector('#printnote').textContent));
+  ok(
+    'no connection: it says so, and no app opens',
+    (await p.isHidden('#done')) && !(await p.evaluate(() => window.apps)) && (await p.isEnabled('[data-format=device]')),
+  );
+}
 /* A stand-in for Google: the sign-in script and the calendar service. Nothing leaves the test. */
 async function google() {
   const calendars = new Map(),
@@ -395,7 +472,7 @@ async function google() {
     await p.route('https://accounts.google.com/gsi/client', r =>
       r.fulfill({
         contentType: 'text/javascript',
-        body: `window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:async()=>{const a=await answer();a==='yes'?o.callback({access_token:'T',scope:o.scope}):a==='unticked'?o.callback({access_token:'T',scope:'openid'}):o.error_callback({type:a==='blocked'?'popup_failed_to_open':'popup_closed'})}})}}}`,
+        body: `window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:async()=>{(window.asked??=[]).push([o.login_hint,o.prompt]);const a=await answer();a==='yes'?o.callback({access_token:'T',scope:o.scope}):a==='unticked'?o.callback({access_token:'T',scope:'openid'}):o.error_callback({type:a==='blocked'?'popup_failed_to_open':'popup_closed'})}})}}}`,
       }),
     );
     const one = (method, path, body) => {
@@ -480,6 +557,12 @@ async function google() {
   await p.click('#closeshare');
   answer = 'no';
   let r = await stick();
+  const [hint, prompt] = await p.evaluate(() => window.asked[0]);
+  ok(
+    'Google is told which account, so nobody chooses it again',
+    prompt === '' && hint === (await p.evaluate(() => JSON.parse(localStorage['moment-account']).session.email)),
+    `${hint} ${prompt}`,
+  );
   ok('permission refused: nothing added', r.note.startsWith('Izin Google dibatalkan') && !r.done && !calls.length, r.note);
   answer = 'unticked';
   r = await stick();
@@ -563,6 +646,8 @@ async function google() {
 }
 
 await Promise.all(
-  [formats(), noPhotos(), lists(), sheetSteps(), google()].map(q => q.catch(e => ok('suite finished', false, e.message.slice(0, 600)))),
+  [formats(), noPhotos(), lists(), sheetSteps(), google(), systems()].map(q =>
+    q.catch(e => ok('suite finished', false, e.message.slice(0, 600))),
+  ),
 );
 await finish();

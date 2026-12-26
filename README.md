@@ -33,7 +33,7 @@ Tampilan terang atau gelap mengikuti pengaturan perangkat. File cetak selalu ter
 
 ## Menyimpan
 
-Tombol Export menampilkan dua bagian: Digital, berisi kalender di perangkat, lalu Fisik, berisi tiga format cetak. Google Calendar langsung membuka jendela Google. Untuk pilihan lain, kalau belum login, memilihnya membuka login dulu, lalu pilihan itu langsung berjalan. Setelah selesai, muncul pop-up dengan tombol Mengerti dan tombol untuk membuka hasilnya. Foto yang terlalu kecil untuk ukuran cetaknya juga disebut di situ. Setiap format fisik menjadi satu PDF berisi 12 halaman, selalu urut Januari sampai Desember:
+Tombol Export menampilkan dua bagian: Digital, berisi kalender di perangkat, lalu Fisik, berisi tiga format cetak. Pilihannya terbuka setelah login. Setelah selesai, muncul pop-up dengan tombol Mengerti dan tombol untuk membuka hasilnya. Foto yang terlalu kecil untuk ukuran cetaknya juga disebut di situ. Setiap format fisik menjadi satu PDF berisi 12 halaman, selalu urut Januari sampai Desember:
 
 | Format | Ukuran jadi |
 |---|---|
@@ -45,7 +45,7 @@ Semua halaman 300 dpi dan tepat seukuran hasil jadinya. Tepinya kertas putih den
 
 ## Login dan Share
 
-Tombol Share meminta login dulu, lalu menampilkan dua pilihan. Export juga meminta login setelah formatnya dipilih. Fitur lain tidak membutuhkan login. Tombol bulat di kanan atas membuka login, atau akun kalau sudah login, dan pilihan bahasa ada di keduanya. Setelah login tombolnya memakai inisial nama. Kalendernya sama untuk pemilik, teman, dan pemegang link: tanggal, libur panjang, daftar acara, dan foto.
+Tombol Share meminta login dulu, lalu menampilkan dua pilihan. Export juga meminta login dulu, lalu menampilkan pilihannya. Login dari tombol akun langsung kembali ke kalender. Fitur lain tidak membutuhkan login. Tombol bulat di kanan atas membuka login, atau akun kalau sudah login, dan pilihan bahasa ada di keduanya. Setelah login tombolnya memakai inisial nama. Kalendernya sama untuk pemilik, teman, dan pemegang link: tanggal, libur panjang, daftar acara, dan foto.
 
 - **Edit bareng**: undangan untuk satu email. Server mengirimnya ke alamat itu, dan pemilik juga bisa menyalin linknya. Link itu membuka halaman undangan, dan pilihan akun Google muncul sendiri kalau browsernya mengizinkan. Teman login dengan akun Google yang memakai email itu, melihat semua acara dan foto, lalu menambah, mengubah, dan menghapusnya tanpa persetujuan. Tampilannya sama dengan milik pemilik, termasuk Export dan Share. Keduanya bisa membaca siapa mengubah acara apa di Perubahan teman dan mengembalikan acara yang dihapus teman. Hanya pemilik yang bisa mengundang, mengeluarkan teman, dan mematikan link.
 - **Bagikan kalender**: undangan yang sama, tetapi hanya untuk melihat. Selain itu ada Link untuk siapa saja, yang dibuka tanpa login. Isinya selalu mengikuti kalender terbaru. Tanpa login, pilihan bahasa ada di kepala halaman.
@@ -84,10 +84,13 @@ Pilih Google Calendar atau Kalender di perangkat di lembar Export. Caranya mengi
 
 - **Google Calendar**: acara masuk langsung ke kalender baru bernama yoryer 27. Semua acara dikirim sekaligus dalam satu permintaan. Kalau diulang, halaman memeriksa dulu isi kalender itu, lalu hanya mengirim yang berbeda, jadi tidak ada yang dobel. Izin Google disimpan di memori sampai 50 menit atau sampai halaman ditutup. Pilihannya berdiri sendiri di bagian Digital, dan baru muncul setelah `GOOGLE_CLIENT_ID` di `index.html` diisi.
 - **macOS, lewat `npm start`**: acara langsung masuk ke kalender bernama yoryer 27 di aplikasi Kalender, semuanya sekaligus. Server membuat aplikasi kecil dari `calendar.js` di `~/Library/Application Support/yoryer 27`, karena macOS hanya memberi izin kalender kepada aplikasi. Izinnya diminta saat pertama kali, dan sekali lagi setiap `calendar.js` berubah. Kalau aplikasi itu tidak bisa dibuat, server meminta Kalender menulis acaranya satu per satu, dan itu jauh lebih lama. Kalau diulang, acaranya diperbarui dan tidak dobel. Kalender dari nama produk yang lama ikut diganti namanya. Acara lain di kalender itu tidak disentuh. Acara yang pernah masuk lewat file `.ics` dikenali, jadi tidak ditulis lagi, tetapi perubahannya harus dihapus sendiri di Kalender. Kalau kalender itu berada di akun iCloud, isinya ikut muncul di iPhone.
-- **iPhone**: Apple tidak mengizinkan halaman web menulis langsung. Halaman membuka acaranya di Kalender, lalu Anda memilih menambahkan semuanya.
-- **Windows, Android, Linux, dan macOS tanpa server**: halaman menyimpan file `yoryer-27.ics`. Buka dengan aplikasi kalender. Untuk Google Calendar dan Outlook, impor file itu lewat situsnya di komputer.
+- **iPhone, iPad, dan Mac di situs live**: aplikasi Kalender terbuka sendiri lewat alamat `webcal://` ke `/api/kalender.ics`, lalu Anda memilih Berlangganan. Tidak ada file yang diunduh. Setelah itu aplikasi membaca perubahannya sendiri, dengan jeda yang diatur aplikasinya. Halaman web tidak bisa menulis ke Kalender tanpa persetujuan itu.
+- **Windows**: halaman berlangganan Outlook terbuka dengan alamat yang sama. Alamat Outlook itu tidak didokumentasikan Microsoft, jadi unduhan file tetap ada sebagai cadangan.
+- **Android dan Linux**: hanya Google Calendar yang ditampilkan, karena aplikasi kalendernya menampilkan akun Google itu.
 
-Halaman web tidak bisa membuka file kalender langsung di aplikasi, jadi setelah file diunduh pop-upnya menampilkan caranya dan tombol ke halaman impor Google Calendar. Lewat `npm start` di Mac, tombolnya membuka aplikasi Kalender.
+Alamat langganan berbeda untuk setiap orang dan kalender, terbuka tanpa login, dan berhenti saat orang itu tidak boleh lagi melihat kalendernya. Acaranya selalu dari server. Hari libur dan saran libur panjang dihitung halaman, lalu dikirim lagi setiap berubah.
+
+Jendela Google langsung memakai akun yang sedang login, tanpa pilihan akun. Izinnya diminta saat pertama kali, lalu jendelanya menutup sendiri.
 
 Google Calendar sudah aktif lewat proyek Google Cloud bernama yoryer 27, dengan status Testing. Client ID-nya cukup satu untuk semua pengguna. Hanya akun di daftar Test users yang bisa memakainya sampai aplikasinya diterbitkan. Untuk memakai proyek sendiri:
 

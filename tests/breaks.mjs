@@ -1,5 +1,4 @@
 /* Long break suggestions and the downloaded calendar, checked against a separate list of dates and a separate count. */
-import { readFile } from 'node:fs/promises';
 import { browser, url, source, errs, ok, checkAxe, openMonth, calendarFile, finish } from './helpers.mjs';
 
 // typed from the joint ministerial decree for 2027, apart from the page
@@ -174,9 +173,8 @@ async function screen() {
   await openMonth(p, null);
   const shown = await p.locator('#yearbox .off').count();
 
-  const { d, note } = await calendarFile(p);
-  const raw = await readFile(await d.path(), 'utf8');
-  ok('file name and note', d.suggestedFilename() === 'yoryer-27.ics' && note.startsWith('Buka yoryer-27.ics'));
+  const { text: raw, note } = await calendarFile(p);
+  ok('the note says what to press', note.startsWith('Pilih Berlangganan'), note);
   ok('CRLF lines of at most 75 bytes', raw.split('\r\n').every(l => Buffer.byteLength(l) <= 75) && !/[^\r]\n/.test(raw));
   const items = raw
     .replace(/\r\n /g, '')

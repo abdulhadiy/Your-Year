@@ -205,9 +205,10 @@ const accountTest = async () => {
   await logIn(p, 'rani@contoh.id', 'Rani Puspa');
   await p.waitForSelector('[data-format=device]');
   ok('after logging in the choices open by themselves', (await p.isHidden('#sharesheet')) && (await session(p)) === 'rani@contoh.id');
-  const [file] = await Promise.all([p.waitForEvent('download'), p.click('[data-format=device]')]);
-  ok('and a choice runs at once', /\.ics$/.test(file.suggestedFilename()));
-  ok('and its result is there', (await p.isVisible('#done')) && /diunduh/.test(await p.innerText('#donetitle')));
+  await p.click('[data-format=device]');
+  await p.waitForSelector('#done[open]');
+  ok('and a choice runs at once', /^webcal:.*\/api\/kalender\.ics\?link=[\w-]{22}$/.test(await p.getAttribute('#opensub', 'href')));
+  ok('and its result is there', (await p.isVisible('#done')) && /Satu langkah lagi/.test(await p.innerText('#donetitle')));
   await p.click('#donesave');
   const [pdf] = await Promise.all([p.waitForEvent('download'), p.click('[data-format=mini]')]);
   ok('the next one asks nothing', /\.pdf$/.test(pdf.suggestedFilename()));
@@ -461,6 +462,8 @@ const devices = async () => {
   await p.click('#me');
   await logIn(p, 'dimas@contoh.id', 'Dimas');
   await p.waitForFunction(() => document.querySelector('#me').innerText === 'D');
+  await p.waitForSelector('#sharesheet', { state: 'hidden' });
+  ok('logging in from the account button ends at the calendar', await p.isVisible('#yearbox'));
   ok(
     'somebody else who logs in then starts with their own',
     !(await w.accounts())['dimas@contoh.id'].events.length && !(await p.innerText('#datelist')),

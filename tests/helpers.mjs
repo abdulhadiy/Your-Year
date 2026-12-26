@@ -193,6 +193,24 @@ export const out =
 fs.mkdirSync(out, { recursive: true });
 
 export const browser = await chromium.launch({ channel: 'chrome' });
+/* The calendar app of this computer stays closed: the address it would get is kept in the page instead. */
+const newContext = browser.newContext.bind(browser);
+browser.newContext = async options => {
+  const c = await newContext(options);
+  await c.addInitScript(() =>
+    addEventListener(
+      'click',
+      e => {
+        const a = e.target.closest?.('#opensub');
+        if (!a) return;
+        e.preventDefault();
+        (window.apps ??= []).push(a.href);
+      },
+      true,
+    ),
+  );
+  return c;
+};
 export const errs = [];
 
 let passed = 0,
@@ -262,14 +280,19 @@ export async function openPrint(p) {
   await p.waitForSelector('[data-format=device]');
 }
 
-/* Asks for the dates as a calendar file, and closes the sheet again. */
+/* What the calendar app reads at the address it is given. */
+export const feedText = p =>
+  p.evaluate(() => fetch(document.querySelector('#opensub').href.replace('webcal:', location.protocol)).then(r => r.text()));
+/* Asks for the dates in the calendar app, and closes the sheet again. */
 export async function calendarFile(p) {
   await openPrint(p);
-  const [d] = await Promise.all([p.waitForEvent('download'), p.click('[data-format=device]')]);
-  const note = await p.innerText('#donetext');
+  await p.click('[data-format=device]');
+  await p.waitForSelector('#opensub');
+  const note = await p.innerText('#donetext'),
+    text = await feedText(p);
   await p.click('#donesave');
   await p.click('#closeprint');
-  return { d, note };
+  return { text, note };
 }
 
 /* The date in the open sheet, and choosing another one in its calendar. */

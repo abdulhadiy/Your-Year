@@ -79,8 +79,8 @@ await p.goto(own);
 await addFour(p);
 await openPrint(p);
 ok(
-  'the row names no single system',
-  /Apple, Google, dan Outlook/.test(await p.innerText('[data-format=device]')) && !/\bMac\b/.test(await p.innerText('#print')),
+  'the row names the app of this system',
+  /Langsung masuk ke Kalender Apple/.test(await p.innerText('[data-format=device]')) && !/\bMac\b/.test(await p.innerText('#print')),
 );
 await p.click('[data-format=device]');
 ok(
@@ -219,11 +219,9 @@ ok('and not added again', save([trip]) === '{"added":0,"removed":0}');
 const other = await start({ mac: false });
 await p.goto(`http://127.0.0.1:${other.address().port}`);
 await openPrint(p);
-const [file27] = await Promise.all([p.waitForEvent('download'), p.click('[data-format=device]')]);
-ok(
-  'not on a Mac: the same row gives a calendar file',
-  file27.suggestedFilename() === 'yoryer-27.ics' && (await p.innerText('#donetext')).includes('Google Calendar dan Outlook'),
-);
+await p.click('[data-format=device]');
+await p.waitForSelector('#opensub');
+ok('without the helper the calendar app opens at an address', /^webcal:/.test(await p.getAttribute('#opensub', 'href')));
 other.close();
 server.close();
 

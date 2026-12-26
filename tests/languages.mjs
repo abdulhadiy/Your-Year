@@ -1,5 +1,4 @@
 /* Switching EN and ID on every screen: nothing untranslated, nothing lost, the same text after switching back. */
-import fs from 'node:fs';
 import { browser, url, source, errs, ok, openMonth, openPrint, calendarFile, checkAxe, finish, setLang, addFour } from './helpers.mjs';
 
 const EN = eval('({' + source.split('const EN = {')[1].split('\n};')[0] + '})');
@@ -92,7 +91,7 @@ ok(
 await sheet('after printing');
 await p.click('#donesave');
 await p.click('#closeprint');
-const text = fs.readFileSync(await (await calendarFile(p)).d.path(), 'utf8');
+const text = (await calendarFile(p)).text;
 ok('calendar file in English', /Eid al-Fitr/.test(text) && /long break/.test(text) && !/Cuti|Libur/.test(text));
 await p.reload();
 ok(

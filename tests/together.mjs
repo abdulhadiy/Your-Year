@@ -582,7 +582,26 @@ const mailed = async () => {
   await c.close();
 };
 
-const parts = { mailed, together, people, expired, small, words, presence };
+/* A friend from before, also from before changes carried an id: nothing of theirs is shown as news. */
+const past = async () => {
+  const at = Date.now() - 1e6,
+    event = { name: 'test', date: '2027-01-08' },
+    log = [
+      { id: 'a', at, who: 'abdul2', what: 'join' },
+      { id: 'b', at: at + 1, who: 'abdul2', what: 'add', event },
+    ];
+  const { c, open } = await mk({ account: { team: [], log } });
+  const p = await open();
+  await p.waitForTimeout(600);
+  ok('nobody invited: no news on Share', await p.isHidden('#newgifts'));
+  await p.click('#share');
+  await p.click('[data-step=team]');
+  await p.waitForFunction(() => document.querySelector('#sharesheet input'));
+  ok('and Edit together starts with inviting', !/Perubahan teman/.test(await p.innerText('#sharesheet')), await p.innerText('#sharesheet'));
+  await c.close();
+};
+
+const parts = { past, mailed, together, people, expired, small, words, presence };
 await Promise.all(
   Object.entries(parts).map(([name, run]) => run().catch(e => ok(name + ' ran to the end', false, (e.stack ?? e.message).slice(0, 900)))),
 );

@@ -23,6 +23,8 @@ export const SCHEMA = [
   `create table if not exists links (token text primary key, account uuid not null references accounts on delete cascade)`,
   `create table if not exists photos (id uuid primary key, account uuid not null references accounts on delete cascade, data bytea not null, made timestamptz not null default now())`,
   `create table if not exists mails (id uuid primary key, sender text not null, receiver text not null, at timestamptz not null default now())`,
+  /* A calendar app that follows a calendar: whose, for whom, and through which link that person got in. */
+  `create table if not exists feeds (token text primary key, account uuid not null references accounts on delete cascade, person uuid not null references accounts on delete cascade, via text, items jsonb not null, unique (account, person))`,
 ];
 const blank = () => ({ events: [], team: [], viewers: [], asks: [], log: [], view: null, photos: {} });
 
@@ -145,6 +147,70 @@ function roleIn(a, link, me) {
   }
   return null;
 }
+/* What a calendar app reads (RFC 5545). The events are always those of now. The holidays and long breaks are worked out by the page, which sends them again when they change. */
+const FEED = /^202[678]-\d\d-\d\d$/;
+const feedItem = x =>
+  Array.isArray(x) &&
+  /^(holiday|joint|break)-[\w-]{1,60}$/.test(x[0]) &&
+  FEED.test(x[1]) &&
+  FEED.test(x[2]) &&
+  !isNaN(Date.parse(x[1])) &&
+  !isNaN(Date.parse(x[2])) &&
+  x[1] <= x[2] &&
+  typeof x[3] === 'string' &&
+  x[3].length <= 200 &&
+  (x[4] === undefined || (typeof x[4] === 'string' && x[4].length <= 2000));
+function feedFile(events, items) {
+  const plain = date => date.replaceAll('-', ''),
+    next = date => plain(new Date(Date.parse(date) + DAY).toISOString().slice(0, 10)),
+    clean = s => s.replace(/[\\;,]/g, '\\$&').replace(/\s+/g, ' '),
+    stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+  /* Lines are limited to 75 bytes; longer ones continue on a line that starts with a space. */
+  const fold = line => {
+    let out = '',
+      size = 0;
+    for (const c of line) {
+      const n = Buffer.byteLength(c);
+      if (size + n > 73) {
+        out += '\r\n ';
+        size = 1;
+      }
+      out += c;
+      size += n;
+    }
+    return out;
+  };
+  const own = events.map(e => [
+    'date-' + e.date + '-' + [...e.name].map(c => c.codePointAt(0).toString(16)).join(''),
+    e.date,
+    e.date,
+    e.name,
+  ]);
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//yoryer//27//ID',
+    'CALSCALE:GREGORIAN',
+    'X-WR-CALNAME:yoryer 27',
+    'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
+    'X-PUBLISHED-TTL:PT1H',
+    ...[...own, ...items].flatMap(([id, from, to, name, about]) => [
+      'BEGIN:VEVENT',
+      `UID:${id}@your-year`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART;VALUE=DATE:${plain(from)}`,
+      `DTEND;VALUE=DATE:${next(to)}`,
+      `SUMMARY:${clean(name)}`,
+      ...(about ? [`DESCRIPTION:${clean(about)}`] : []),
+      'TRANSP:TRANSPARENT',
+      'END:VEVENT',
+    ]),
+    'END:VCALENDAR',
+    '',
+  ]
+    .map(fold)
+    .join('\r\n');
+}
 async function placeOf(q, link, me, lock) {
   if (!link) return me ? { a: await accountBy(q, me.id, lock), role: { is: 'owner' } } : null;
   const found = (await q(`select account from links where token = $1`, [link])).rows[0],
@@ -160,15 +226,24 @@ async function keep(q, a) {
   for (const t of now) await q(`insert into links (token, account) values ($1, $2) on conflict do nothing`, [t, a.id]);
 }
 
+/* What friends did, as long as they are in. Of somebody who is out only two things stay: what they deleted, so it can still be brought back, and that they left, until that is read. */
+const told = doc =>
+  doc.log.filter(
+    x =>
+      doc.team.some(m => (x.by ? x.by === m.id : m.joined && m.name === x.who)) ||
+      (x.what === 'cut' && !x.back) ||
+      (x.what === 'left' && !x.seen),
+  );
 /* What someone may see of a calendar. Addresses of others and what they changed stay with those who edit it. */
 async function seen(q, a, role, me) {
   const mails = [...new Set(LISTS.flatMap(k => a.doc[k].map(m => m.email)))],
     names = new Map((await q(`select email, name from accounts where email = any($1::text[])`, [mails])).rows.map(r => [r.email, r.name])),
     named = m => ({ ...m, name: names.get(m.email) ?? m.name }),
-    { events, photos, view, log } = a.doc,
+    { events, photos, view } = a.doc,
+    log = told(a.doc),
     here = Object.fromEntries(Object.entries(a.here).map(([tag, at]) => [tag, Date.now() - at]));
   if (role.is === 'out') return { name: a.name, [role.kind]: [{ ...role.m, name: '', email: masked(role.m.email) }] };
-  if (role.is === 'owner') return { ...a.doc, name: a.name, here, ...Object.fromEntries(LISTS.map(k => [k, a.doc[k].map(named)])) };
+  if (role.is === 'owner') return { ...a.doc, log, name: a.name, here, ...Object.fromEntries(LISTS.map(k => [k, a.doc[k].map(named)])) };
   const team = a.doc.team
     .map(named)
     .flatMap(m => (m.email === me?.email ? [m] : m.joined ? [{ id: m.id, name: m.name, joined: m.joined }] : []));
@@ -189,17 +264,19 @@ async function seen(q, a, role, me) {
 async function stateFor(q, link, me) {
   const place = await placeOf(q, link, me);
   if (me && !place?.a && !link) me = null;
+  const feed = !!(me && place) && !!(await q(`select 1 from feeds where account = $1 and person = $2`, [place.a.id, me.id])).rows.length;
   return {
     me: me && { email: me.email, name: me.name },
     owner: !!place && place.a.id === me?.id,
+    feed,
     role: place?.role.is ?? (link ? 'gone' : 'none'),
     calendar: place && (await seen(q, place.a, place.role, me)),
-    rev: place ? `${place.a.rev}.${hash(JSON.stringify([place.a.here, place.role.is, me?.email, me?.name])).slice(0, 12)}` : '',
+    rev: place ? `${place.a.rev}.${hash(JSON.stringify([place.a.here, place.role.is, me?.email, me?.name, feed])).slice(0, 12)}` : '',
   };
 }
 
-const note = (a, who, what, event, was) =>
-  a.doc.log.push({ id: randomUUID(), at: Date.now(), who, what, ...(event && { event }), ...(was && { was }) });
+const note = (a, me, m, what, event, was) =>
+  a.doc.log.push({ id: randomUUID(), at: Date.now(), who: me.name, by: m.id, what, ...(event && { event }), ...(was && { was }) });
 const personIn = (a, list, id) => a.doc[list]?.find(m => m.id === id) ?? no(404, 'gone');
 const kindOf = x => (x === 'viewers' ? 'viewers' : 'team');
 
@@ -237,15 +314,15 @@ const DO = {
       const plain = old && { name: old.name, date: old.date };
       if (!now) {
         a.doc.events = all.filter(e => e !== old);
-        note(a, me.name, 'cut', { ...old });
+        note(a, me, role.m, 'cut', { ...old });
       } else if (old) {
         if (keyOf(old) === keyOf(now)) return;
         Object.assign(old, now);
-        note(a, me.name, 'edit', now, plain);
+        note(a, me, role.m, 'edit', now, plain);
       } else {
         if (all.length >= MAX.events) no(400, 'many');
         all.push({ ...now, from: me.name, by: 'm:' + role.m.id });
-        note(a, me.name, 'add', now);
+        note(a, me, role.m, 'add', now);
       }
       a.doc.events.sort(byDate);
     },
@@ -322,13 +399,13 @@ const DO = {
       if (!role.m || role.m.joined) return;
       role.m.joined = Date.now();
       role.m.name = me.name;
-      if (role.kind === 'team') note(a, me.name, 'join');
+      if (role.kind === 'team') note(a, me, role.m, 'join');
     },
   },
   leave: {
     may: ['edit'],
     do({ a, role, me }) {
-      note(a, me.name, 'left');
+      note(a, me, role.m, 'left');
       a.doc.team = a.doc.team.filter(m => m !== role.m);
     },
   },
@@ -447,6 +524,38 @@ export function makeHandler({ db, google, mail }) {
         await act.do({ q, body, me, ...place });
         await keep(q, place.a);
         return json(await stateFor(q, link, me));
+      });
+    },
+    /* An address for a calendar app, one for each person and calendar. It opens without logging in, because such an app cannot. */
+    async 'POST feed'(request, link) {
+      const { items } = await readJson(request);
+      if (!Array.isArray(items) || items.length > 200 || !items.every(feedItem)) no(400, 'wrong');
+      return db.transaction(async q => {
+        const me = (await sessionOf(q, request)) ?? no(401, 'login'),
+          place = (await placeOf(q, link, me)) ?? no(410, 'gone');
+        if (place.role.is === 'out') no(403, 'refused');
+        const { rows } = await q(
+          `insert into feeds (token, account, person, via, items) values ($1, $2, $3, $4, $5)
+           on conflict (account, person) do update set via = excluded.via, items = excluded.items returning token`,
+          [token(), place.a.id, me.id, link, JSON.stringify(items)],
+        );
+        return json({ feed: rows[0].token });
+      });
+    },
+    /* Ends as soon as that person may no longer see the calendar. */
+    async 'GET kalender.ics'(request, link) {
+      const q = db.query,
+        feed = (await q(`select * from feeds where token = $1`, [link])).rows[0] ?? no(404, 'gone'),
+        a = await accountBy(q, feed.account),
+        role = feed.via ? roleIn(a, feed.via, await accountBy(q, feed.person)) : a.id === feed.person && { is: 'owner' };
+      if (!role || role.is === 'out') no(404, 'gone');
+      return new Response(feedFile(a.doc.events, feed.items), {
+        headers: {
+          'content-type': 'text/calendar; charset=utf-8',
+          'content-disposition': 'inline; filename="yoryer-27.ics"',
+          'cache-control': 'private, no-store',
+          'x-content-type-options': 'nosniff',
+        },
       });
     },
     /* Sends an invitation by email. It is counted before it goes, so many at once cannot pass the limits. */

@@ -253,6 +253,99 @@ ok(
 );
 
 const jar = rani.cookie();
+/* A calendar app follows an address of its own. */
+{
+  const owner = person(),
+    friend = person(),
+    items = [
+      ['holiday-2027-01-01', '2027-01-01', '2027-01-01', 'Tahun Baru'],
+      ['break-2027-01-01-x', '2027-01-01', '2027-01-03', 'Libur panjang; 3 hari', 'Tahun Baru'],
+    ];
+  await owner.login('langganan@contoh.id', 'Langganan');
+  await friend.login('ikut@contoh.id', 'Ikut');
+  await owner.act('events', { add: [E1] });
+  const make = (who, link, list = items) => who.ask('POST', 'feed', { link, body: { items: list } }),
+    read = async token => {
+      const r = await nobody.ask('GET', 'kalender.ics', { link: token });
+      return { status: r.status, text: r.status === 200 ? Buffer.from(r.data).toString() : '', type: r.headers.get('content-type') };
+    };
+  ok('not logged in: no address', (await make(nobody)).status === 401);
+  ok(
+    'only holidays and breaks are taken from the page',
+    (
+      await Promise.all(
+        [
+          ['date-x', '2027-01-01', '2027-01-01', 'x'],
+          ['holiday-1', '2027-01-02', '2027-01-01', 'x'],
+          ['holiday-1', 'x', 'x', 'x'],
+          null,
+        ].map(x => make(owner, undefined, [x])),
+      )
+    ).every(r => r.status === 400),
+  );
+  const { feed } = (await make(owner)).data,
+    first = await read(feed);
+  ok('the app reads it without logging in', first.status === 200 && /^text\/calendar/.test(first.type), JSON.stringify(first));
+  ok('events, holidays and breaks', /SUMMARY:Arisan/.test(first.text) && /Tahun Baru/.test(first.text) && /panjang\\; 3/.test(first.text));
+  ok('all day, up to and including the last', /DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270104/.test(first.text));
+  await owner.act('events', { add: [E2], cut: [E1] });
+  const later = (await read(feed)).text;
+  ok('a change is there at the next reading', /Rahasia/.test(later) && !/Arisan/.test(later));
+  ok('asking again keeps the address', (await make(owner)).data.feed === feed && (await owner.state()).feed === true);
+  ok('the address opens nothing else', (await nobody.state(feed)).role === 'gone');
+  await owner.act('view', { on: true });
+  const view = (await owner.state()).calendar.view.token,
+    theirs = (await make(friend, view)).data.feed;
+  ok('who looks gets an address of their own', theirs !== feed && /Rahasia/.test((await read(theirs)).text));
+  await owner.act('view', { on: false });
+  ok('it ends with the link', (await read(theirs)).status === 404 && (await read(feed)).status === 200);
+  await owner.ask('DELETE', 'account');
+  ok('and all end with the account', (await read(feed)).status === 404);
+}
+/* What friends did is told while they are in. */
+{
+  const owner = person(),
+    friend = person();
+  await owner.login('pemilik@contoh.id', 'Pemilik');
+  await friend.login('teman@contoh.id', 'Teman');
+  await owner.act('events', { add: [E1] });
+  const told = async () => (await owner.state()).calendar.log.map(x => x.what).join(),
+    team = async () => (await owner.state()).calendar.team[0],
+    invite = async () => {
+      await owner.act('invite', { kind: 'team', email: 'teman@contoh.id' });
+      const { id, token } = await team(),
+        link = 'bareng=' + token;
+      return { id, link };
+    };
+  ok('nobody invited: nothing to tell', (await told()) === '');
+  let m = await invite();
+  ok('an invitation alone tells nothing', (await told()) === '');
+  const join = l => friend.act('join', {}, l.link);
+  let r = await join(m);
+  if (r.status !== 200) r = await friend.act('join', {}, (m.link = m.link.split('=')[1]));
+  ok('the friend is in', r.status === 200, String(r.status));
+  await friend.act('edit', { now: { name: 'test', date: '2027-01-08' } }, m.link);
+  ok('while they are in it is told', (await told()) === 'join,add', await told());
+  await owner.act('remove', { kind: 'team', id: m.id });
+  ok('once they are taken out it is not', (await told()) === '', await told());
+  const bare = m.link.length === 22;
+  m = await invite();
+  if (bare) m.link = m.link.split('=')[1];
+  ok('and does not come back with a new invitation', (await told()) === '', await told());
+  await join(m);
+  await friend.act('edit', { was: E1 }, m.link);
+  await owner.act('remove', { kind: 'team', id: m.id });
+  ok('what they deleted can still be brought back', (await told()) === 'cut', await told());
+  await owner.act('back', { id: (await owner.state()).calendar.log[0].id });
+  ok('and after that it is gone too', (await told()) === '' && (await owner.state()).calendar.events.some(e => e.name === 'Arisan'));
+  m = await invite();
+  if (bare) m.link = m.link.split('=')[1];
+  await join(m);
+  await friend.act('leave', {}, m.link);
+  ok('leaving by themselves is told', (await told()) === 'left', await told());
+  await owner.act('read');
+  ok('until it is read', (await told()) === '', await told());
+}
 await rani.ask('POST', 'logout');
 ok('logged out, also with the old cookie', (await nobody.ask('GET', 'state', { headers: { cookie: jar } })).data.role === 'none');
 await rani.login('rani@contoh.id', 'Nama Google');

@@ -63,7 +63,7 @@ const back = async () => {
     p = await open();
   await openMonth(p, 2);
   await openPrint(p);
-  await Promise.all([p.waitForEvent('download'), p.click('[data-format=device]')]);
+  await p.click('[data-format=device]');
   await p.waitForSelector('#done[open]');
   await p.goBack();
   await p.waitForSelector('#page[data-view=year]');
