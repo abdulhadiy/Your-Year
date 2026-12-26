@@ -132,7 +132,7 @@ const people = async () => {
   await p.click('#me');
   await openMore(p);
   await p.click('#etc button:has-text("Keluar")');
-  await p.click('#sharebody .step button:text-is("Keluar")');
+  await p.click('#sharebody .dark:text-is("Keluar")');
   await p.waitForSelector('#sharesheet', { state: 'hidden' });
   await loggedIn(p);
   await p.reload();

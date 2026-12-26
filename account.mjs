@@ -9,8 +9,7 @@ export const GOOGLE_CLIENT_ID = '666931964448-b1u9q6jdb5jf4acr66mo52ea6t32cdpj.a
 
 const DAY = 864e5,
   SESSION = 90 * DAY,
-  INVITE = 7 * DAY,
-  VIEW_UNTIL = Date.UTC(2028, 1, 1) - 1;
+  INVITE = 7 * DAY;
 const MAX = { team: 10, log: 50, asks: 20, events: 1000, photos: 4, json: 300_000, photo: 4_000_000 };
 /* Invitations by email in one day: from one person, to one address, and from everyone, which is just below what Resend sends for free. */
 const MAILS = { from: 20, to: 3, all: 90 };
@@ -28,7 +27,7 @@ export const SCHEMA = [
   /* A calendar app that follows a calendar: whose, for whom, and through which link that person got in. */
   `create table if not exists feeds (token text primary key, account uuid not null references accounts on delete cascade, person uuid not null references accounts on delete cascade, via text, items jsonb not null, unique (account, person))`,
 ];
-const blank = () => ({ events: [], team: [], viewers: [], asks: [], log: [], view: null, photos: {} });
+const blank = () => ({ events: [], team: [], viewers: [], asks: [], log: [], photos: {} });
 
 const token = () => randomBytes(16).toString('base64url');
 const hash = text => createHash('sha256').update(text).digest('hex');
@@ -142,7 +141,6 @@ const cookie = (request, value, age) =>
 /* What someone is to a calendar: its owner, a friend who edits, someone who looks, or nobody yet, with an invitation for another address. */
 function roleIn(a, link, me) {
   if (!link) return { is: 'owner' };
-  if (alive(a.doc.view)?.token === link) return { is: 'view' };
   for (const kind of ['team', 'viewers']) {
     const m = a.doc[kind].find(m => m.token === link && open(m));
     if (m) return { is: me?.email !== m.email ? 'out' : kind === 'team' ? 'edit' : 'view', m, kind };
@@ -221,9 +219,11 @@ async function placeOf(q, link, me, lock) {
   return role ? { a, role } : null;
 }
 async function keep(q, a) {
+  /* There used to be a link for anyone. It opens nothing any more. */
+  delete a.doc.view;
   a.doc.log = a.doc.log.slice(-MAX.log);
   await q(`update accounts set doc = $2, rev = rev + 1 where id = $1`, [a.id, JSON.stringify(a.doc)]);
-  const now = [a.doc.view, ...a.doc.team, ...a.doc.viewers].filter(Boolean).map(l => l.token);
+  const now = [...a.doc.team, ...a.doc.viewers].map(l => l.token);
   await q(`delete from links where account = $1 and not (token = any($2::text[]))`, [a.id, now]);
   for (const t of now) await q(`insert into links (token, account) values ($1, $2) on conflict do nothing`, [t, a.id]);
 }
@@ -241,7 +241,7 @@ async function seen(q, a, role, me) {
   const mails = [...new Set(LISTS.flatMap(k => a.doc[k].map(m => m.email)))],
     names = new Map((await q(`select email, name from accounts where email = any($1::text[])`, [mails])).rows.map(r => [r.email, r.name])),
     named = m => ({ ...m, name: names.get(m.email) ?? m.name }),
-    { events, photos, view } = a.doc,
+    { events, photos } = a.doc,
     log = told(a.doc),
     here = Object.fromEntries(Object.entries(a.here).map(([tag, at]) => [tag, Date.now() - at]));
   if (role.is === 'out') return { name: a.name, [role.kind]: [{ ...role.m, name: '', email: masked(role.m.email) }] };
@@ -249,16 +249,14 @@ async function seen(q, a, role, me) {
   const team = a.doc.team
     .map(named)
     .flatMap(m => (m.email === me?.email ? [m] : m.joined ? [{ id: m.id, name: m.name, joined: m.joined }] : []));
-  if (role.is === 'edit') return { name: a.name, events, photos, view: alive(view), log, team, here };
+  if (role.is === 'edit') return { name: a.name, events, photos, log, team, here };
   return {
     name: a.name,
     events,
     photos,
     here,
-    /* The link for anyone is not told to someone with a link of their own, or taking that one back would mean nothing. */
-    view: role.m ? null : alive(view),
     team,
-    viewers: role.m ? [named(role.m)] : [],
+    viewers: [named(role.m)],
     asks: a.doc.asks.filter(x => x.email === me?.email),
   };
 }
@@ -343,14 +341,6 @@ const DO = {
       for (const x of a.doc.log) x.seen = true;
     },
   },
-  view: {
-    may: ['owner', 'edit'],
-    do({ a, body, role }) {
-      if (body.on) a.doc.view = alive(a.doc.view) ?? { token: token(), made: Date.now(), until: VIEW_UNTIL };
-      else if (role.is === 'owner') a.doc.view = null;
-      else no(403, 'refused');
-    },
-  },
   invite: {
     may: ['owner'],
     do({ a, body, me }) {
@@ -414,8 +404,7 @@ const DO = {
   ask: {
     may: ['view'],
     do({ a, me }) {
-      if (!me) no(401, 'login');
-      if (a.id === me.id || a.doc.team.some(m => m.email === me.email && open(m))) no(409, 'double');
+      if (a.doc.team.some(m => m.email === me.email && open(m))) no(409, 'double');
       if (a.doc.asks.some(x => x.email === me.email)) return;
       if (a.doc.asks.length >= MAX.asks) no(409, 'full');
       a.doc.asks.push({ id: randomUUID(), email: me.email, name: me.name, at: Date.now() });

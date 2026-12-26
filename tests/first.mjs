@@ -101,12 +101,12 @@ for (const [w, h] of [
   await p.click('#firstshare');
   await logIn(p);
   await p.click('[data-step=look]');
-  await press(p, 'Link for anyone');
-  await press(p, 'Create link');
+  await p.fill('#mate', 'sari@contoh.id');
+  await p.click('#sharebody [type=submit]');
   await p.waitForSelector('#sharelink');
   await p.keyboard.press('Escape');
   await p.waitForSelector('#guide', { state: 'hidden' });
-  ok(`${w}px: a link finishes it`, await p.isVisible('#datelist li'));
+  ok(`${w}px: an invitation finishes it`, await p.isVisible('#datelist li'));
   await p.reload();
   ok(`${w}px: and it stays away`, await p.isHidden('#guide'));
 }

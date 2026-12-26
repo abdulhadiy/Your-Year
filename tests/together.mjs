@@ -317,6 +317,7 @@ const people = async () => {
   await checkAxe(g, 'axe me');
   await shot(g, 'me');
   await press(g, 'Keluar');
+  await press(g, 'Keluar');
   await g.waitForSelector('#join:not([hidden])');
   ok('logged out: nothing to see', (await g.isVisible('#join')) && !(await g.innerText('body')).includes('Futsal'));
   await enter(g, DIMAS, null);

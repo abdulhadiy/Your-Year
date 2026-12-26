@@ -1,5 +1,5 @@
 /* Showing only the events of some people, in a calendar several people fill in. And who can only look has to ask its owner before anything can be changed. */
-import { crowd, logIn, soon, errs, ok, checkAxe, finish, out } from './helpers.mjs';
+import { crowd, soon, errs, ok, checkAxe, finish, out } from './helpers.mjs';
 
 const EVENTS = [
   { name: 'Ulang Tahun Ibu', date: '2027-01-12' },
@@ -23,11 +23,17 @@ const TEAM = [friend('d', 'Dimas', EDIT), friend('b', 'Budi', 'budi'.padEnd(22, 
 const mk = ({ width = 1280, height = 800, team = TEAM, events = EVENTS, ...rest } = {}) =>
   crowd({
     accounts: {
-      [RANI]: { name: 'Rani', events, view: { token: LOOK, made: Date.now(), until: Date.now() + 1e9 }, team },
+      [RANI]: {
+        name: 'Rani',
+        events,
+        viewers: [{ id: 's', email: 'sari@contoh.id', name: 'Sari', token: LOOK, until: Date.now() + 1e9, joined: Date.now() - 1e6 }],
+        team,
+      },
+      'sari@contoh.id': { name: 'Sari' },
       ...Object.fromEntries(TEAM.map(m => [m.email, { name: m.name }])),
     },
     owner: RANI,
-    people: { ['#bareng=' + EDIT]: 'dimas@contoh.id' },
+    people: { ['#bareng=' + EDIT]: 'dimas@contoh.id', ['#lihat=' + LOOK]: 'sari@contoh.id' },
     seeds: { 'moment-lang': { lang: 'id' }, 'moment-seen': { begin: true, move: true } },
     errs,
     viewport: { width, height },
@@ -293,12 +299,7 @@ const looking = async () => {
   ok('T asks', !(await v.evaluate(() => document.querySelector('#note').open)) && /Rani akan melihat/.test(await body(v)));
   await v.keyboard.press('Escape');
   await v.keyboard.press('s');
-  ok('Share is there, with asking to edit', /Edit bareng\s+Minta akses edit/.test(await body(v)));
-  await v.click('[data-step=open]');
-  ok(
-    'the link they came with can be passed on, not turned off',
-    (await v.inputValue('#sharelink')).endsWith('#lihat=' + LOOK) && (await v.locator('#sharebody .hold').count()) === 0,
-  );
+  ok('Share asks to edit too, and gives no link away', /Rani akan melihat/.test(await body(v)) && !(await v.locator('#sharelink').count()));
   await v.keyboard.press('Escape');
   await v.keyboard.press('/');
   await v.fill('#q', 'Zzz');
@@ -322,7 +323,6 @@ const looking = async () => {
   await v.keyboard.press('Escape');
   await v.click('#add');
   await press(v, 'Kirim permintaan');
-  await logIn(v, 'sari@contoh.id', 'Sari');
   await v.waitForFunction(() => document.querySelector('#add').innerText === 'Permintaan terkirim');
   const asks = (await rani(w)).asks;
   ok(
@@ -337,6 +337,8 @@ const looking = async () => {
   await p.bringToFront();
   await p.click('#share');
   await p.click('[data-step=team]');
+  /* The request comes in with the next look at the server. */
+  await p.waitForSelector('.asking');
   ok('only the owner decides', /Sari/.test(await body(p)));
   await p.click('#sharebody button:has-text("Terima")');
   await v.waitForFunction(() => document.querySelector('#add').innerText === 'Edit kalender ini');
@@ -349,15 +351,14 @@ const looking = async () => {
   ok('after a yes it can', await soon(async () => (await rani(w)).events.some(e => e.name === 'Dari Sari' && e.from === 'Sari')));
 };
 
-/* Export works for who only looks, after logging in. */
+/* Export works for who only looks. */
 const exporting = async () => {
   const { open, w } = await mk();
   const v = await open('#lihat=' + LOOK);
   await v.keyboard.press('e');
-  ok('export asks to log in', (await v.innerText('#sharetitle')) === 'Login' && /export/.test(await body(v)));
-  await logIn(v, 'sari@contoh.id', 'Sari');
+  await v.waitForSelector('[data-format=mini]');
   const [file] = await Promise.all([v.waitForEvent('download', { timeout: 20000 }), v.click('[data-format=mini]')]);
-  ok('and then runs, without sending a request', /\.pdf$/.test(file.suggestedFilename()) && !(await rani(w)).asks.length);
+  ok('who only looks can export, without sending a request', /\.pdf$/.test(file.suggestedFilename()) && !(await rani(w)).asks.length);
 };
 
 const parts = { stays, exporting, owner, others, small, looking };

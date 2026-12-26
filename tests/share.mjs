@@ -45,12 +45,13 @@ const session = p => p.evaluate(() => JSON.parse(localStorage['moment-account'] 
 const design = p => p.evaluate(() => JSON.parse(localStorage['moment-design'] || '{}'));
 const title = p => p.innerText('#sharetitle');
 const press = (p, text) => p.click(`#sharebody button:text-is("${text}"), #etc button:has(> span:text-is("${text}"))`);
-/* The link for anyone is one of two ways to let others look. */
-const anyone = async p => {
-  if (await p.locator('#sharebody :is(button:text-is("Link untuk siapa saja"),button:text-is("Link for anyone"),.row.wide)').count())
-    await p.click(
-      '#sharebody :is(button:text-is("Link untuk siapa saja"),button:text-is("Link for anyone"),.row.wide:has-text("siapa saja"),.row.wide:has-text("anyone"))',
-    );
+/* Invites one address to look, and gives its link. */
+const SARI = 'sari@contoh.id';
+const invite = async (p, mail = SARI) => {
+  await p.fill('#mate', mail);
+  await go(p);
+  await p.waitForSelector('#sharelink');
+  return p.inputValue('#sharelink');
 };
 const go = p => p.click('#sharebody [type=submit]');
 const hold = async (p, text) => {
@@ -93,27 +94,26 @@ const owner = async () => {
       (await p.locator('.facts .can').count()) === 2 &&
       (await p.locator('.facts .not').count()) === 1,
   );
-  await anyone(p);
   ok('the events are in the account', await soon(async () => (await w.accounts())['rani@contoh.id'].events.length === 3));
 
-  /* The view link holds every event, now and later. */
-  ok('nothing to choose: everyone sees all events', (await p.locator('#sharebody input').count()) === 0);
-  ok(
-    'it says so before there is a link',
-    /semua acara dan foto di kalender ini, termasuk yang ditambahkan nanti \(sekarang 3 acara\)/.test(await p.innerText('#sharebody')),
-  );
-  await checkAxe(p, 'axe before the link');
-  await press(p, 'Buat link');
-  await p.waitForSelector('#sharelink');
-  const look = await p.inputValue('#sharelink');
-  ok(
-    'what the link does, and the same last day as before it was made',
-    /Siapa saja yang punya link[\s\S]+Hanya melihat[\s\S]+sekarang 3 acara[\s\S]+Sampai 31 Januari 2028/.test(await p.innerText('.facts')),
-  );
+  /* Only people who were invited, and only logged in. */
+  ok('there is no link for anyone', !/siapa saja/i.test(await p.innerText('#sharebody')));
+  const look = await invite(p);
   ok('the link has 128 random bits', /#lihat=[\w-]{22}$/.test(look));
   await p.waitForFunction(() => document.querySelector('#toast').innerText.includes('Link disalin'));
   ok('and is copied', (await p.evaluate(() => window.copied)) === look);
   const v = await other(look);
+  ok(
+    'without logging in it shows nothing',
+    (await v.isVisible('#join')) &&
+      !/Arisan/.test(await v.evaluate(() => document.querySelector('#datelist').textContent + document.body.innerText)),
+  );
+  ok(
+    'no account button there, but the language',
+    (await v.isHidden('#me')) && (await v.locator('.tools [data-lang]:visible').count()) === 2,
+  );
+  await logIn(v, SARI, 'Sari', '#joingo');
+  await v.waitForSelector('#sharesheet', { state: 'hidden' });
   const seen = await v.innerText('body');
   ok('the view page names the owner', (await v.title()) === 'Kalender Rani 2027');
   ok(
@@ -130,10 +130,10 @@ const owner = async () => {
   await checkAxe(v, 'axe view page');
   await v.click('#closeshare');
   await v.keyboard.press('e');
-  await v.waitForSelector('#sharesheet[open] #google');
+  await v.waitForSelector('#printsheet[open], dialog[open] [data-format=device]');
   await v.keyboard.press('Escape');
   await v.keyboard.press('s');
-  ok('the shortcuts work there too', await v.isVisible('#sharesheet[open] [data-step=open]'));
+  ok('the shortcuts work there too', (await v.innerText('#sharetitle')) === 'Minta akses edit');
   await v.keyboard.press('Escape');
 
   /* A new event is there without doing anything. */
@@ -141,10 +141,6 @@ const owner = async () => {
   await v.fill('#q', 'arisan');
   ok('looking for an event works there too', /Arisan/.test(await v.innerText('#hits')));
   await v.keyboard.press('Escape');
-  ok(
-    'no account button there, but the language',
-    (await v.isHidden('#me')) && (await v.locator('.tools [data-lang]:visible').count()) === 2,
-  );
   await p.bringToFront();
   await p.keyboard.press('Escape');
   await p.click('#yearbox [data-date="2027-10-05"]');
@@ -154,18 +150,16 @@ const owner = async () => {
   ok('the link follows the calendar', true);
   await p.click('#share');
   await p.click('[data-step=look]');
-  await anyone(p);
+  await p.click('.row.wide:has-text("Sari")');
   ok('and stays the same link', (await p.inputValue('#sharelink')) === look);
 
   /* Off is off. */
-  const p2 = p.locator('#sharebody .hold');
-  await p2.hover();
+  await p.hover('#sharebody .hold');
   await p.mouse.down();
   await p.waitForTimeout(400);
   await p.mouse.up();
-  ok('a short press does not turn the link off', !!(await w.accounts())['rani@contoh.id'].view);
-  ok('turning it off says what stays with others', /tetap punya salinannya/.test(await p.innerText('#why')));
-  await hold(p, 'Matikan');
+  ok('a short press takes nobody out', (await w.accounts())['rani@contoh.id'].viewers.length === 1);
+  await hold(p, 'Keluarkan');
   await v.waitForSelector('#gone:not([hidden])');
   ok('the open page closes at once', !(await v.innerText('body')).includes('Ulang Tahun Ibu'));
   const dead = await other(url + '#titip=nonsense'),
@@ -238,19 +232,25 @@ const accountTest = async () => {
   ok('the name can be changed', await soon(async () => (await w.accounts())['rani@contoh.id'].name === 'Rani P'));
   ok('and the initials follow', (await p.innerText('#me')) === 'RP');
   await press(p, 'Keluar');
-  ok('leaving keeps the calendar unless told otherwise', await p.isChecked('.tick input >> nth=0'));
-  await p.click('.tick >> nth=1');
-  ok('not said until asked for', !/3 acara dihapus/.test(await p.innerText('#sharebody')) && (await p.isHidden('#why')));
-  await p.hover('#sharebody .hold');
-  await p.waitForSelector('#why:popover-open');
-  ok('deleting says how much', /3 acara dihapus dari browser ini/.test(await p.innerText('#why')));
-  await checkAxe(p, 'axe logging out');
-  await hold(p, 'Keluar dan hapus');
+  ok(
+    'logging out is asked once, with nothing to choose about this browser',
+    /Apakah Anda yakin mau keluar\?/.test(await p.innerText('#sharebody')) && (await p.locator('#sharebody input').count()) === 0,
+  );
+  await checkAxe(p, 'axe log out');
+  await p.screenshot({ path: out + '/log-out.png' });
+  await press(p, 'Batal');
+  ok('no leads back to the account', !!(await session(p)) && (await title(p)) === 'Akun');
+  await openMore(p);
+  await press(p, 'Keluar');
+  await press(p, 'Keluar');
   await p.waitForSelector('#sharesheet', { state: 'hidden' });
   ok('the initials are gone too', !(await p.innerText('#me')));
   ok(
-    'gone from this browser',
-    (await design(p)).events.length === 0 && !(await session(p)) && (await w.accounts())['rani@contoh.id'].events.length === 3,
+    'logging out empties this browser, and the account keeps everything',
+    (await design(p)).events.length === 0 &&
+      !(await p.innerText('#datelist')).trim() &&
+      !(await session(p)) &&
+      (await w.accounts())['rani@contoh.id'].events.length === 3,
   );
   await p.evaluate(() => {
     const d = {
@@ -275,18 +275,45 @@ const accountTest = async () => {
   ok('nothing about it below the button', !/yang hilang/.test(await p.innerText('#sharebody')));
   await p.hover('#sharebody .hold');
   await p.waitForSelector('#why:popover-open');
-  ok('deleting names what is lost', /4 acara dan 0 link/.test(await p.innerText('#why')));
+  ok('deleting names what is lost', /4 acara dan 0 link[^]*browser ini ikut terhapus/.test(await p.innerText('#why')));
   await hold(p, 'Hapus akun');
   await p.waitForSelector('#sharesheet', { state: 'hidden' });
-  ok('the account is gone, the calendar stays', !Object.keys(await w.accounts()).length && (await design(p)).events.length === 4);
+  ok('the account is gone, and the calendar with it', !Object.keys(await w.accounts()).length && !(await design(p)).events.length);
+  await p.click('#yearbox [data-date="2027-01-12"]');
+  await p.fill('#ename', 'Ulang Tahun Ibu');
+  await p.click('#savenote');
+
+  /* Closing the sheet while the server still answers loses nothing. */
+  await p.click('#share');
+  await p.route('**/api/login*', async r => {
+    await new Promise(next => setTimeout(next, 700));
+    await r.continue();
+  });
+  await logIn(p, 'rani@contoh.id', null);
+  await p.waitForTimeout(250);
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#myname');
+  ok('a sheet closed too early comes back for the name', (await title(p)) === 'Nama yang dilihat teman');
+  await p.route('**/api/name*', async r => {
+    await new Promise(next => setTimeout(next, 700));
+    await r.continue();
+  });
+  await p.fill('#myname', 'Rani');
+  await go(p);
+  await p.waitForTimeout(250);
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(() => document.querySelector('#toast').innerText.includes('disimpan ke akun'));
+  ok(
+    'closed while the name is saved: logged in, nothing opens, the event is in the account',
+    (await p.locator('dialog[open]').count()) === 0 && (await soon(async () => (await w.accounts())['rani@contoh.id'].events.length === 1)),
+  );
 
   /* The server cannot do it: the choice stays and says so. */
   await p.click('#share');
-  await logIn(p);
   await p.click('[data-step=look]');
-  await anyone(p);
   await p.route('**/api/do*', r => r.abort());
-  await press(p, 'Buat link');
+  await p.fill('#mate', SARI);
+  await go(p);
   await p.waitForSelector('#sharenote:not([hidden])');
   ok('a failed link says so', /belum bisa dibuat/.test(await p.innerText('#sharenote')) && (await p.locator('#sharelink').count()) === 0);
   await c.close();
@@ -328,12 +355,13 @@ const small = async () => {
     await logIn(p);
     await fits(p, 'share');
     await p.click('[data-step=look]');
-    await anyone(p);
     await fits(p, 'before the link');
-    await press(p, 'Buat link');
-    await p.waitForSelector('#sharelink');
+    const link = await invite(p);
     await fits(p, 'link');
-    const g = await other(await p.inputValue('#sharelink'));
+    const g = await other(link);
+    await fits(g, 'invited');
+    await logIn(g, SARI, 'Sari', '#joingo');
+    await g.waitForSelector('#sharesheet', { state: 'hidden' });
     await fits(g, 'view');
     if (width === 375) await checkAxe(g, 'axe view page, phone and dark');
     await p.bringToFront();
@@ -359,15 +387,14 @@ const words = async () => {
   ok('Google fills in the name', (await p.inputValue('#myname')) === 'Rani');
   await go(p);
   await p.click('[data-step=look]');
-  await anyone(p);
-  await press(p, 'Buat link');
-  await p.waitForSelector('#sharelink');
-  const link = await p.inputValue('#sharelink');
+  const link = await invite(p);
   await p.keyboard.press('Escape');
   await p.click('#yearbox [data-date="2027-03-19"]');
   await p.fill('#ename', '<img src=x onerror=alert(1)>');
   await p.click('#savenote');
   const g = await other(link, { lang: {} });
+  await logIn(g, SARI, 'Sari', '#joingo');
+  await g.waitForSelector('#sharesheet', { state: 'hidden' });
   ok(
     'the page follows the language of the browser',
     (await g.title()) === "Rani's calendar 2027" && (await g.innerText('#add')) === 'Request to edit',
@@ -385,7 +412,7 @@ const words = async () => {
     await p.click(`[data-step=${step}]`);
     text += await p.innerText('#sharesheet');
     if (step === 'look') {
-      await anyone(p);
+      await p.click('.row.wide');
       text += await p.innerText('#sharesheet');
       await p.click('#shareback');
     }
@@ -395,8 +422,21 @@ const words = async () => {
   await p.click('#me');
   await openMore(p);
   text += await p.innerText('#sharesheet');
+  await p.keyboard.press('Escape');
+  await c.setOffline(true);
+  await p.click('#yearbox [data-date="2027-11-07"]');
+  await p.fill('#ename', 'Offline');
+  await p.click('#savenote');
+  await p.click('#me');
+  await openMore(p);
   await press(p, 'Log out');
   text += await p.innerText('#sharesheet');
+  await press(p, 'Log out');
+  await p.waitForSelector('#sharebody .hold:has-text("Log out without saving")');
+  text += (await p.innerText('#sharesheet')) + (await p.locator('#why').textContent());
+  await press(p, 'Try saving again');
+  await p.waitForSelector('#sharenote:not([hidden])');
+  text += await p.innerText('#sharenote');
   const left = text.match(/\b(teman|titipan|kalender|acara|tanggal|akun|dari|hari|belum|bagikan|matikan|salin|keluar|hapus)\b/gi);
   ok('sharing is all in English', !left, String(left));
   await c.close();
@@ -452,8 +492,11 @@ const devices = async () => {
   await p.click('#me');
   await openMore(p);
   await press(p, 'Keluar');
-  await p.click('.tick >> nth=1');
-  await hold(p, 'Keluar dan hapus');
+  await press(p, 'Keluar');
+  await p.waitForFunction(() => document.querySelector('#sharetitle').textContent === 'Belum tersimpan di akun');
+  await checkAxe(p, 'axe not saved yet');
+  await p.screenshot({ path: out + '/not-saved.png' });
+  await press(p, 'Coba simpan lagi');
   await p.waitForSelector('#sharenote:not([hidden])');
   ok(
     'logging out does not delete what is not in the account yet',
@@ -468,9 +511,15 @@ const devices = async () => {
   await p.click('#me');
   await openMore(p);
   await press(p, 'Keluar');
-  await p.click('#sharebody .step button:text-is("Keluar")');
+  await press(p, 'Keluar');
   await p.waitForSelector('#sharesheet', { state: 'hidden' });
-  ok('logged out, the calendar is still in this browser', (await p.innerText('#datelist')).includes('Rahasia'));
+  ok(
+    'logged out, nothing of it is left in this browser',
+    !(await p.innerText('#datelist')).includes('Rahasia') && !(await design(p)).events.length,
+  );
+  await p.reload();
+  await settled(p);
+  ok('nor after loading the page again', !(await p.innerText('#datelist')).includes('Rahasia'));
   await p.click('#me');
   await logIn(p, 'dimas@contoh.id', 'Dimas');
   await p.waitForFunction(() => document.querySelector('#me').innerText === 'D');
@@ -481,6 +530,15 @@ const devices = async () => {
     !(await w.accounts())['dimas@contoh.id'].events.length && !(await p.innerText('#datelist')),
   );
   ok('and nothing of Rani is gone', (await w.accounts())['rani@contoh.id'].events.length === 6);
+
+  /* The login of the other device ends on the server: its copy goes too, unless something is only there. */
+  await q.context().clearCookies();
+  await q.reload();
+  await q.waitForFunction(() => !JSON.parse(localStorage['moment-design']).events.length);
+  ok(
+    'a login that ended elsewhere empties that browser',
+    !(await session(q)) && (await w.accounts())['rani@contoh.id'].events.length === 6,
+  );
   await c.close();
 };
 
@@ -536,6 +594,39 @@ const rest = async () => {
   await p.keyboard.press('Escape');
   await p.click('#me');
   ok('closed again the next time', await p.isHidden('#etc'));
+  await p.keyboard.press('Escape');
+
+  /* The server takes no changes: what is only here stays through a login that ended, and goes only when that is chosen. */
+  const broken = r => r.fulfill({ status: 500, contentType: 'application/json', body: '{"why":"broken"}' });
+  await p.route('**/api/do*', broken);
+  await p.click('#yearbox [data-date="2027-10-05"]');
+  await p.fill('#ename', 'Hanya di sini');
+  await p.click('#savenote');
+  await p.waitForSelector('#note', { state: 'hidden' });
+  await c.clearCookies();
+  await p.unroute('**/api/do*', broken);
+  await p.reload();
+  await p.waitForFunction(() => !document.querySelector('#me').innerText);
+  await p.waitForTimeout(500);
+  ok(
+    'a login that ended keeps what never reached the account',
+    (await design(p)).events.some(e => e.name === 'Hanya di sini'),
+  );
+  await p.route('**/api/do*', broken);
+  await p.click('#me');
+  await logIn(p, 'rani@contoh.id', null);
+  await p.waitForSelector('#sharesheet', { state: 'hidden' });
+  await p.click('#me');
+  await openMore(p);
+  await press(p, 'Keluar');
+  await press(p, 'Keluar');
+  await p.waitForSelector('#sharebody .hold');
+  await hold(p, 'Keluar tanpa menyimpan');
+  await p.waitForSelector('#sharesheet', { state: 'hidden' });
+  ok(
+    'logging out without saving is possible, and loses only that',
+    !(await session(p)) && !(await design(p)).events.length && (await w.accounts())['rani@contoh.id'].events.length === 3,
+  );
   await c.close();
 };
 

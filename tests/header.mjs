@@ -19,11 +19,17 @@ const team = ['Dimas', 'Budi', 'Lina'].map((name, i) => ({
 const mk = async (width, { hash = '', height = 800, busy = 0, lang = 'id', time, ...rest } = {}) => {
   const { w, open } = await crowd({
     accounts: {
-      [RANI]: { name: 'Rani', events, view: { token: LOOK, made: Date.now(), until: Date.now() + 1e10 }, team },
+      [RANI]: {
+        name: 'Rani',
+        events,
+        viewers: [{ id: 's', email: 'sari@contoh.id', name: 'Sari', token: LOOK, until: Date.now() + 1e9, joined: Date.now() - 1e6 }],
+        team,
+      },
+      'sari@contoh.id': { name: 'Sari' },
       ...Object.fromEntries(team.map(m => [m.email, { name: m.name }])),
     },
     owner: RANI,
-    people: { ['#bareng=' + EDIT]: 'dimas@contoh.id' },
+    people: { ['#bareng=' + EDIT]: 'dimas@contoh.id', ['#lihat=' + LOOK]: 'sari@contoh.id' },
     seeds: { 'moment-lang': { lang }, 'moment-seen': { begin: true, move: true } },
     errs,
     viewport: { width, height },

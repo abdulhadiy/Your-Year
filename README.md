@@ -48,7 +48,7 @@ Semua halaman 300 dpi dan tepat seukuran hasil jadinya. Tepinya kertas putih den
 Tombol Share meminta login dulu, lalu menampilkan dua pilihan. Export juga meminta login dulu, lalu menampilkan pilihannya. Login dari tombol akun langsung kembali ke kalender. Fitur lain tidak membutuhkan login. Tombol bulat di kanan atas membuka login, atau akun kalau sudah login, dan pilihan bahasa ada di keduanya. Setelah login tombolnya memakai inisial nama. Kalendernya sama untuk pemilik, teman, dan pemegang link: tanggal, libur panjang, daftar acara, dan foto.
 
 - **Edit bareng**: undangan untuk satu email. Server mengirimnya ke alamat itu, dan pemilik juga bisa menyalin linknya. Link itu membuka halaman undangan, dan pilihan akun Google muncul sendiri kalau browsernya mengizinkan. Teman login dengan akun Google yang memakai email itu, melihat semua acara dan foto, lalu menambah, mengubah, dan menghapusnya tanpa persetujuan. Tampilannya sama dengan milik pemilik, termasuk Export dan Share. Keduanya bisa membaca siapa mengubah acara apa di Perubahan teman dan mengembalikan acara yang dihapus teman. Hanya pemilik yang bisa mengundang, mengeluarkan teman, dan mematikan link.
-- **Bagikan kalender**: undangan yang sama, tetapi hanya untuk melihat. Selain itu ada Link untuk siapa saja, yang dibuka tanpa login. Isinya selalu mengikuti kalender terbaru. Tanpa login, pilihan bahasa ada di kepala halaman.
+- **Bagikan kalender**: undangan yang sama, tetapi hanya untuk melihat. Isinya selalu mengikuti kalender terbaru. Tidak ada link yang terbuka tanpa login. Di halaman undangan pilihan bahasa ada di kepala halaman.
 - **Minta akses edit**: halaman lihat sama dengan halaman pemilik, termasuk nama pembuat acara, Export, dan Share. Bedanya, tombol utamanya Minta akses edit, dan menambah acara atau foto juga membuka permintaan itu. Setelah diterima, tombol utamanya menjadi Edit kalender ini. Yang belum login diminta login dulu, lalu permintaannya sampai ke pemilik di Share, Edit bareng, untuk diterima atau ditolak.
 - **Semua orang dan Orang**: dua tombol di atas daftar acara, muncul kalau kalender diisi lebih dari satu orang, dan tetap terlihat saat daftar digulir. Semua orang menampilkan semuanya. Lewat Orang, pilih Saya, satu teman, atau beberapa orang sekaligus, lalu kalender dan daftar hanya menampilkan acara mereka. Pemilik kalender juga bisa menekan Tambah orang di menu itu untuk mengundang teman. Pencarian, Export, dan cetak tetap berisi semuanya.
 
@@ -56,7 +56,7 @@ Saat pemilik atau teman sedang mengubah acara, inisialnya muncul di samping tomb
 
 Login memakai Google. Server memeriksa ke Google bahwa izinnya memang dibuat untuk halaman ini, lalu memberi cookie yang tidak bisa dibaca skrip. Semua hak diperiksa di server pada setiap permintaan, di `account.mjs`: halaman hanya menampilkan yang diizinkan server. Aturannya ada di [spesifikasinya](docs/leyline/specs/2026-12-25-share-login.md), dan `tests/rights.mjs` mencoba setiap larangan langsung ke server.
 
-Kalender sendiri selalu disimpan di browser dulu, jadi tetap jalan tanpa login dan tanpa internet. Setelah login, perubahannya dikirim ke akun dan perubahan dari perangkat lain diambil. Selama kalender dibagikan dan halamannya terbuka, halaman menanyakan perubahan setiap 4 sampai 12 detik, dan berhenti setelah 10 menit tanpa sentuhan.
+Kalender sendiri selalu disimpan di browser dulu, jadi tetap jalan tanpa login dan tanpa internet. Setelah login, perubahannya dikirim ke akun dan perubahan dari perangkat lain diambil. Kalendernya lalu milik akun: keluar atau menghapus akun mengosongkan salinan di browser itu, setelah semuanya tersimpan di akun. Selama kalender dibagikan dan halamannya terbuka, halaman menanyakan perubahan setiap 4 sampai 12 detik, dan berhenti setelah 10 menit tanpa sentuhan.
 
 ## Pintasan keyboard
 
@@ -170,8 +170,8 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 | `toast.mjs` | Pesan status setiap tindakan, acara di lembar tanggal, dan letak pesan dan tombol Tambah acara di berbagai lebar layar |
 | `hold.mjs` | Hapus acara dengan menahan tombol 2 detik: mouse, keyboard, pembaca layar, serta isian yang rata dan lembar yang turun, juga dengan gerak dikurangi |
 | `refresh.mjs` | Klik logo: kilau, skeleton, data dibaca ulang, dan tidak ada yang hilang |
-| `share.mjs` | Login yang dibatalkan dan ditolak, link lihat yang mengikuti kalender, link yang mati, export setelah login, akun, dua perangkat dan dua orang di satu browser, dua bahasa, dan lebar 320 sampai 700px |
-| `guest.mjs` | Kalender yang sama untuk pemilik, teman, dan pemegang link, foto di ketiganya, kalender sendiri, undangan lihat dan edit untuk satu akun Google, minta akses edit, bahasa di kepala halaman, dan lebar 320 sampai 900px |
+| `share.mjs` | Login yang dibatalkan dan ditolak, undangan lihat yang mengikuti kalender, undangan yang dimatikan, export setelah login, akun, dua perangkat dan dua orang di satu browser, dua bahasa, dan lebar 320 sampai 700px |
+| `guest.mjs` | Kalender yang sama untuk pemilik, teman yang mengedit, dan teman yang hanya melihat, foto di ketiganya, kalender sendiri, undangan lihat dan edit untuk satu akun Google, minta akses edit, bahasa di kepala halaman, dan lebar 320 sampai 900px |
 | `search.mjs` | Pencarian: pintasan, hasil menurut nama, teman, bulan, dan tanggal, pilihan dengan keyboard, tanpa hasil, dan lebar 320 sampai 960px |
 | `together.mjs` | Edit bareng: undangan untuk satu email, perubahan dari dua sisi, catatan perubahan, siapa yang sedang mengubah, mengeluarkan dan meninggalkan, dua bahasa, dan lebar 320 sampai 700px |
 | `why.mjs` | Akibat dari Hapus akun, Keluarkan, Matikan link, dan tombol sejenis: muncul saat disorot, saat fokus keyboard, dan saat disentuh |

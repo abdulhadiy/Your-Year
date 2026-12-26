@@ -97,18 +97,16 @@ await rani.act('events', { cut: [{ name: 'P', date: '2027-01-02' }] });
 
 /* Without a link or an account there is nothing. */
 ok('nobody sees nothing', (await nobody.state()).calendar === null);
-for (const what of ['events', 'view', 'invite', 'remove', 'read'])
-  ok(`nobody: ${what} is refused`, (await nobody.act(what)).status === 401);
+for (const what of ['events', 'invite', 'remove', 'read']) ok(`nobody: ${what} is refused`, (await nobody.act(what)).status === 401);
 await other.login('orang@lain.id', 'Orang');
 ok('another account sees only its own', (await other.state()).calendar.events.length === 0);
 
 /* The link to look. */
-const view = (await rani.act('view', { on: true })).data.calendar.view.token;
-ok('the link has 128 random bits', /^[\w-]{22}$/.test(view));
-ok('and is made once', (await rani.act('view', { on: true })).data.calendar.view.token === view);
 const invited = await rani.act('invite', { kind: 'team', email: 'Dimas@Contoh.id ' }),
   edit = invited.data.calendar.team[0].token;
-const look = (await rani.act('invite', { kind: 'viewers', email: 'sari@contoh.id' })).data.calendar.viewers[0].token;
+const look = (await rani.act('invite', { kind: 'viewers', email: 'sari@contoh.id' })).data.calendar.viewers[0].token,
+  view = (await rani.act('invite', { kind: 'viewers', email: 'orang@lain.id' })).data.calendar.viewers[1].token;
+ok('the link has 128 random bits', /^[\w-]{22}$/.test(view));
 for (const [name, email, status] of [
   ['the own address', 'rani@contoh.id', 400],
   ['no address', 'rani', 400],
@@ -116,13 +114,20 @@ for (const [name, email, status] of [
 ])
   ok(`not invited: ${name}`, (await rani.act('invite', { kind: 'team', email })).status === status);
 
-const seen = await nobody.state(view);
-ok('who has the link sees the events', seen.role === 'view' && seen.calendar.events.length === 2);
+ok('the link alone opens nothing', (await nobody.state(view)).role === 'out' && !(await nobody.state(view)).calendar.events);
+/* There used to be a link for anyone. */
+const OLD = 'umum'.padEnd(22, 'x');
+await w.change('rani@contoh.id', a => void (a.view = { token: OLD, made: 1, until: Date.now() + 1e9 }));
+ok('an old link for anyone opens nothing', (await nobody.state(OLD)).role === 'gone' && (await other.state(OLD)).role === 'gone');
+ok('and cannot be made', (await rani.act('view', { on: true })).status >= 400);
+await other.act('join', {}, view);
+const seen = await other.state(view);
+ok('who is invited sees the events', seen.role === 'view' && seen.calendar.events.length === 2);
 {
   const all = JSON.stringify(seen);
   ok(
     'no addresses, no changes and no other links',
-    !/@/.test(all) && !seen.calendar.log && !all.includes(edit) && !all.includes(look),
+    !/(rani|sari|dimas)@/.test(all) && !seen.calendar.log && !all.includes(edit) && !all.includes(look),
     all,
   );
 }
@@ -131,7 +136,6 @@ const CHANGES = {
   edit: { now: { name: 'X', date: '2027-01-01' } },
   back: { id: 'x' },
   read: {},
-  view: { on: false },
   invite: { kind: 'team', email: 'x@y.id' },
   extend: { id: 'x' },
   remove: { id: 'x' },
@@ -164,7 +168,6 @@ await dimas.act('edit', { now: { name: 'Futsal', date: '2027-04-07' } }, edit);
 }
 for (const what of ['events', 'read', 'invite', 'extend', 'remove', 'answer', 'ask'])
   ok(`who edits cannot: ${what}`, (await dimas.act(what, CHANGES[what] ?? {}, edit)).status === 403);
-ok('who edits cannot turn the link off', (await dimas.act('view', { on: false }, edit)).status === 403);
 ok(
   'a change from an old version is refused',
   (await dimas.act('edit', { was: { name: 'Lama', date: '2027-06-02' }, now: E1 }, edit)).status === 409,
@@ -197,10 +200,11 @@ await send(rani, photo.id, jpeg);
 await rani.act('photos', { month: 3, was: [], list: [photo] });
 ok(
   'a photo is there for who has the link',
-  (await nobody.ask('GET', 'photo', { link: view, id: photo.id })).data.byteLength === jpeg.length,
+  (await other.ask('GET', 'photo', { link: view, id: photo.id })).data.byteLength === jpeg.length &&
+    (await nobody.ask('GET', 'photo', { link: view, id: photo.id })).status === 404,
 );
 {
-  const r = await nobody.ask('GET', 'photo', { link: view, id: photo.id });
+  const r = await other.ask('GET', 'photo', { link: view, id: photo.id });
   ok('and is not kept in between', /no-store/.test(r.headers.get('cache-control')) && r.headers.get('content-type') === 'image/jpeg');
 }
 ok(
@@ -220,7 +224,7 @@ await sari.act('join', {}, look);
 const asked = await sari.act('ask', {}, look);
 ok('a request is there', asked.data.calendar.asks.length === 1 && asked.data.role === 'view');
 ok('others who look do not see it', (await other.state(view)).calendar.asks.length === 0);
-ok('who has an own link does not get the link for anyone', !JSON.stringify(asked.data).includes(view));
+ok('nor the link of someone else', !JSON.stringify(asked.data).includes(view));
 const id = (await rani.state()).calendar.asks[0].id;
 ok('nobody can accept their own', (await sari.act('answer', { id, yes: true }, look)).status === 403);
 await rani.act('answer', { id, yes: false });
@@ -234,14 +238,12 @@ ok(
   (await rani.act('remove', { kind: 'viewers', id: (await rani.state()).calendar.viewers[0].id })).status === 200 &&
     (await sari.state(look)).role === 'gone',
 );
-await rani.act('view', { on: false });
+await rani.act('remove', { kind: 'viewers', id: (await rani.state()).calendar.viewers[0].id });
 ok(
   'a link that is off opens nothing',
-  (await nobody.state(view)).role === 'gone' && (await nobody.ask('GET', 'photo', { link: view, id: photo.id })).status === 404,
+  (await other.state(view)).role === 'gone' && (await other.ask('GET', 'photo', { link: view, id: photo.id })).status === 404,
 );
-ok('and a new one is another link', (await rani.act('view', { on: true })).data.calendar.view.token !== view);
 await w.change('rani@contoh.id', a => {
-  a.view.until = Date.now() - 1;
   a.team.push({ id: 'lama', email: 'sari@contoh.id', name: '', token: 'lama'.padEnd(22, 'x'), until: Date.now() - 1, joined: null });
 });
 await w.db.query(`insert into links select $1, id from accounts where email = 'rani@contoh.id'`, ['lama'.padEnd(22, 'x')]);
@@ -293,11 +295,11 @@ const jar = rani.cookie();
   ok('a change is there at the next reading', /Rahasia/.test(later) && !/Arisan/.test(later));
   ok('asking again keeps the address', (await make(owner)).data.feed === feed && (await owner.state()).feed === true);
   ok('the address opens nothing else', (await nobody.state(feed)).role === 'gone');
-  await owner.act('view', { on: true });
-  const view = (await owner.state()).calendar.view.token,
+  await owner.act('invite', { kind: 'viewers', email: 'ikut@contoh.id' });
+  const { id, token: view } = (await owner.state()).calendar.viewers[0],
     theirs = (await make(friend, view)).data.feed;
   ok('who looks gets an address of their own', theirs !== feed && /Rahasia/.test((await read(theirs)).text));
-  await owner.act('view', { on: false });
+  await owner.act('remove', { kind: 'viewers', id });
   ok('it ends with the link', (await read(theirs)).status === 404 && (await read(feed)).status === 200);
   await owner.ask('DELETE', 'account');
   ok('and all end with the account', (await read(feed)).status === 404);

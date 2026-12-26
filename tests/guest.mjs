@@ -8,17 +8,21 @@ const EVENTS = [
 ];
 const RANI = 'rani@contoh.id',
   DIMAS = 'dimas@contoh.id',
+  SARI = 'sari@contoh.id',
   LOOK = 'lihat'.padEnd(22, 'x'),
+  LOOK2 = 'lihat2'.padEnd(22, 'x'),
   EDIT = 'edit'.padEnd(22, 'x');
 const member = { id: 'd', email: DIMAS, name: 'Dimas', token: EDIT, until: Date.now() + 1e9, joined: Date.now() - 1e6 };
+const looks = (id, email, name, token) => ({ id, email, name, token, until: Date.now() + 1e9, joined: Date.now() - 1e6 });
 const mk = ({ width = 1280, height = 800, lang = 'id', account = {}, ...rest } = {}) =>
   crowd({
     accounts: {
-      [RANI]: { name: 'Rani', events: EVENTS, view: { token: LOOK, made: Date.now(), until: Date.now() + 1e9 }, ...account },
+      [RANI]: { name: 'Rani', events: EVENTS, viewers: [looks('s', SARI, 'Sari', LOOK), looks('t', DIMAS, 'Dimas', LOOK2)], ...account },
+      [SARI]: { name: 'Sari' },
       [DIMAS]: { name: 'Dimas' },
     },
     owner: RANI,
-    people: { ['#bareng=' + EDIT]: DIMAS },
+    people: { ['#bareng=' + EDIT]: DIMAS, ['#lihat=' + LOOK]: SARI, ['#lihat=' + LOOK2]: DIMAS },
     seeds: { 'moment-lang': { lang }, 'moment-seen': { begin: true, move: true } },
     errs,
     viewport: { width, height },
@@ -160,8 +164,6 @@ const same = async () => {
   await g.click('#donesave');
   await g.click('#closeprint');
   await g.keyboard.press('s');
-  ok('and opens Share', (await g.locator('#sharebody [data-step]').count()) === 2);
-  await g.click('[data-step=team]');
   ok(
     'who is in, without inviting or removing',
     /Rani\s+Pemilik kalender\s+[\s\S]*Dimas\s+Anda/.test(await body(g)) &&
@@ -171,17 +173,16 @@ const same = async () => {
   );
   await checkAxe(g, 'axe share for a friend');
   await shot(g, 'friend-team');
-  await g.click('#shareback');
-  await g.click('[data-step=look]');
-  ok(
-    'the view link can be passed on, not turned off',
-    (await g.inputValue('#sharelink')).endsWith('#lihat=' + LOOK) && (await g.locator('#sharebody .hold').count()) === 0,
-  );
+  ok('no link to pass on', !(await g.locator('#sharelink').count()) && (await g.isHidden('#shareback')));
   await g.keyboard.press('Escape');
 
   /* Without the link there are no photos either. */
   await p.evaluate(() =>
-    fetch('/api/do', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"what":"view","on":false}' }),
+    fetch('/api/do', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{"what":"remove","kind":"viewers","id":"s"}',
+    }),
   );
   await v.waitForSelector('#gone:not([hidden])');
   ok('a link that ended shows no photo', (await v.locator('.page img').count()) === 0);
@@ -195,19 +196,16 @@ const mine = async () => {
     v = await open('#lihat=' + LOOK);
   await p.click('#yearbox [data-month="1"]');
   await addPhotos(p, [await picture(p, '#d9603b')]);
-  ok('no account button there', await v.isHidden('#me'));
-  ok(
-    'the language stands in the header',
-    (await v.isVisible('#headlang [data-lang=en]')) && (await v.getAttribute('#headlang [data-lang=id]', 'aria-pressed')) === 'true',
-  );
-  await v.click('#headlang [data-lang=en]');
+  ok('who looks has an account', (await v.innerText('#me')) === 'S' && (await v.isHidden('#headlang')));
+  await v.click('#me');
+  await openMore(v);
+  await v.click('#sharebody [data-lang=en]');
   await v.waitForFunction(() => document.documentElement.lang === 'en' && !('loading' in document.documentElement.dataset));
-  ok(
-    'and changes the page',
-    (await v.innerText('#add')) === 'Request to edit' && (await v.getAttribute('#headlang [data-lang=en]', 'aria-pressed')) === 'true',
-  );
+  ok('the language changes the page', (await v.innerText('#add')) === 'Request to edit');
   await checkAxe(v, 'axe view only, English');
-  await v.click('#headlang [data-lang=id]');
+  await v.click('#me');
+  await openMore(v);
+  await v.click('#sharebody [data-lang=id]');
   await v.waitForFunction(() => document.documentElement.lang === 'id' && !('loading' in document.documentElement.dataset));
   ok('the main button is to ask', (await v.innerText('#add')) === 'Minta akses edit' && !/kalenderku/.test(await v.innerText('body')));
   await v.click('#add');
@@ -215,17 +213,9 @@ const mine = async () => {
   await checkAxe(v, 'axe asking');
   await shot(v, 'request');
   await press(v, 'Kirim permintaan');
-  ok('sending starts with logging in', (await v.innerText('#sharetitle')) === 'Login' && /meminta akses edit/.test(await body(v)));
-  await checkAxe(v, 'axe log in to ask');
-  await shot(v, 'login');
-  await v.keyboard.press('Escape');
-  ok('without it nothing happens', v.url().includes('#lihat='));
-  await v.keyboard.press('t');
-  await press(v, 'Kirim permintaan');
-  await logIn(v, 'sari@contoh.id', 'Sari');
   await v.waitForFunction(() => document.querySelector('#add').innerText === 'Permintaan terkirim');
   ok(
-    'then it is sent, and the button says so',
+    'it is sent at once, and the button says so',
     /Permintaan terkirim/.test(await body(v)) && (await v.innerText('#add')) === 'Permintaan terkirim',
   );
   await v.click('#closeshare');
@@ -276,10 +266,11 @@ const mine = async () => {
       return a.events.map(e => e.name).join() === 'Wisuda' && a.photos[1]?.length === 1;
     }),
   );
-  await press(v, 'Link untuk siapa saja');
-  await press(v, 'Buat link');
+  await v.fill('#mate', DIMAS);
+  await go(v);
   const link = await v.inputValue('#sharelink'),
     w = await open(link.slice(link.indexOf('#')));
+  await logIn(w, DIMAS, null, '#joingo');
   await w.waitForSelector('#yearbox .minis img');
   ok('its link shows its own events and photos', /Wisuda/.test(await list(w)) && !/Arisan/.test(await list(w)));
   await v.keyboard.press('Escape');
@@ -300,29 +291,18 @@ const mine = async () => {
       }),
   );
   ok(
-    'deleting that account keeps what is in this browser, and nothing on the server',
-    left === '1' && !(await all.accounts())['sari@contoh.id'] && (await all.db.query('select * from photos')).rows.length === 1,
+    'deleting that account takes its photos out of this browser and off the server',
+    left === '' && !(await all.accounts())['sari@contoh.id'] && (await all.db.query('select * from photos')).rows.length === 1,
     left,
   );
   await w.waitForSelector('#gone:not([hidden])');
 
-  /* The owner opens their own link. */
-  const q = await open('#lihat=' + LOOK, 'owner');
-  await q.click('#add');
-  await press(q, 'Kirim permintaan');
-  await logIn(q, RANI, null);
-  await q.waitForFunction(() => /sendiri/.test(document.querySelector('#sharebody').innerText));
-  await q.click('#closeshare');
-  ok('for the owner the button leads home', (await q.innerText('#add')) === 'Buka kalenderku');
-  await q.click('#add');
-  await own(q);
-  ok('the owner gets the calendar they had', await soon(async () => /Arisan/.test(await list(q))));
   await c.close();
 };
 
 /* Inviting an address, for looking and for editing: the same steps. */
 const invited = async () => {
-  const { c, open, w: all } = await mk({ account: { view: null } });
+  const { c, open, w: all } = await mk({ account: { viewers: [] } });
   const p = await open(),
     sheets = {};
   for (const [step, kind, mail] of [
@@ -390,6 +370,9 @@ const invited = async () => {
       await soon(async () => (await all.accounts())[mail].name === 'Nama Baru' && (await g.innerText('#me')) === 'NB'),
     );
     await press(g, 'Keluar');
+    ok(kind + ': logging out asks first', /Apakah Anda yakin mau keluar\?/.test(await body(g)) && /akun yang sama/.test(await body(g)));
+    await checkAxe(g, `axe log out, ${kind}`);
+    await press(g, 'Keluar');
     await g.waitForSelector('#join:not([hidden])');
     ok(
       kind + ': logged out there is nothing to see',
@@ -443,16 +426,11 @@ const asking = async () => {
   );
   await checkAxe(v, 'axe a date, with asking');
   await shot(v, 'ask');
-  await press(v, 'Minta akses edit');
-  ok('that needs an account', (await v.innerText('#sharetitle')) === 'Login' && !(await rani(all)).asks.length);
-  await v.click('#shareback');
-  ok('back leads to the date', /13 April/.test(await v.innerText('#sharetitle')));
-  await press(v, 'Minta akses edit');
   /* The message is there only for a moment, so it is awaited before it can come. */
   const heard = p.waitForFunction(() => /Sari minta akses edit/.test(document.querySelector('#toast').innerText));
-  await logIn(v, 'sari@contoh.id', 'Sari');
+  await press(v, 'Minta akses edit');
   await v.waitForFunction(() => /Permintaan terkirim/.test(document.querySelector('#sharebody').innerText));
-  ok('after that it is sent by itself', /Permintaan terkirim/.test(await body(v)) && /13 April/.test(await v.innerText('#sharetitle')));
+  ok('it is sent at once', /Permintaan terkirim/.test(await body(v)) && /13 April/.test(await v.innerText('#sharetitle')));
   await heard;
   await shot(v, 'asked');
   ok(
@@ -476,11 +454,10 @@ const asking = async () => {
   ok('declined: said once, and not asked again', (await v.locator('#sharebody button').count()) === 0 && (await p.isHidden('#newgifts')));
   await v.keyboard.press('Escape');
 
-  const w = await open('#lihat=' + LOOK, 'dimas');
+  const w = await open('#lihat=' + LOOK2);
   await w.click('#yearbox [data-date="2027-01-12"]');
   ok('asking is there on a date with an event too', /Ulang Tahun Ibu/.test(await body(w)));
   await press(w, 'Minta akses edit');
-  await logIn(w, DIMAS, null);
   await p.waitForSelector('.asking');
   await press(p, 'Terima');
   await p.waitForFunction(() => !document.querySelector('.asking'));
@@ -502,12 +479,6 @@ const asking = async () => {
     (await design(p)).events.some(e => e.name === 'Futsal' && e.from === 'Dimas'),
   );
 
-  const o = await open('#lihat=' + LOOK, 'owner');
-  await o.click('#yearbox [data-date="2027-04-13"]');
-  await press(o, 'Minta akses edit');
-  await logIn(o, RANI, null);
-  await o.waitForFunction(() => /sendiri/.test(document.querySelector('#sharebody').innerText));
-  ok('the owner is not asked to ask', /kalender Anda sendiri/.test(await body(o)) && !(await rani(all)).asks.some(x => x.email === RANI));
   await c.close();
 };
 
@@ -571,13 +542,13 @@ const small = async () => {
       const g = await open('#bareng=' + EDIT);
       await fits(g, 'friend');
       await g.click('#share');
-      await g.click('[data-step=team]');
       await fits(g, 'friend-team');
-      await g.click('#shareback');
       await g.click('#closeshare');
       await g.click('#me');
       await openMore(g);
       await fits(g, 'friend-account');
+      await press(g, 'Keluar');
+      await fits(g, 'log-out');
       await press(g, 'Keluar');
       await g.waitForSelector('#join:not([hidden])');
       await fits(g, 'invited');
@@ -607,8 +578,6 @@ const words = async () => {
   await v.click('#yearbox [data-date="2027-04-13"]');
   text += await body(v);
   await press(v, 'Request to edit');
-  text += await body(v);
-  await logIn(v, 'sari@contoh.id', 'Sari');
   await v.waitForFunction(() => /Request sent/.test(document.querySelector('#sharebody').innerText));
   await p.waitForSelector('#newgifts:not([hidden])');
   text += await body(v);
@@ -620,7 +589,6 @@ const words = async () => {
   await v.waitForFunction(() => /declined/.test(document.querySelector('#sharebody').innerText));
   text += await body(v);
   await g.click('#share');
-  await g.click('[data-step=team]');
   text += await body(g);
   const left = text.match(/\b(teman|kalender|acara|permintaan|akun|dari|hari|belum|akses|keluar|anda|tolak|terima|mengedit|hanya)\b/gi);
   ok('all of it is in English', !left && text.length > 600, String(left));

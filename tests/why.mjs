@@ -13,7 +13,7 @@ const mk = async ({ lang = 'id', width = 1280, height = 800, ...rest } = {}, has
       [RANI]: {
         name: 'Rani',
         events,
-        view: { token: LOOK, made: Date.now(), until: Date.now() + 1e10 },
+        viewers: [{ id: 's', email: 'sari@contoh.id', name: 'Sari', token: LOOK, until: Date.now() + 1e9, joined: Date.now() - 1e6 }],
         team: [mate('dimas', 'Dimas', EDIT, 1), mate('budi', '', WAIT, null)],
       },
       'dimas@contoh.id': { name: 'Dimas' },
@@ -45,27 +45,13 @@ const place = p =>
 /* Every button of this kind has it, and nothing is left in the sheet itself. */
 const STEPS = [
   ['delete the account', async p => (await p.click('#me'), openMore(p)), /1 acara dan 1 link/],
-  [
-    'log out and delete',
-    async p => {
-      await p.click('#me');
-      await openMore(p);
-      await p.click('#etc button:has-text("Keluar")');
-      await p.click('#sharebody .tick >> nth=1');
-    },
-    /1 acara dihapus dari browser ini/,
-  ],
-  [
-    'turn off the link',
-    async p => {
-      await p.click('#share');
-      await p.click('[data-step=look]');
-    },
-    /Link tidak bisa dibuka lagi/,
-    true,
-  ],
   ['remove a friend', async p => friend(p, 'Dimas'), /Aksesnya langsung berhenti\. Acara yang sudah ditambahkan tetap ada/],
   ['take back an invitation', async p => friend(p, 'budi@contoh.id'), /linknya tidak bisa dibuka lagi/],
+  [
+    'remove who only looks',
+    async p => (await p.click('#share'), await p.click('[data-step=look]'), p.click('.row.wide:has-text("Sari")')),
+    /^Aksesnya langsung berhenti\.$/,
+  ],
   ['leave a calendar', async p => (await p.click('#me'), openMore(p)), /tidak bisa lagi mengedit/, false, '#bareng=' + EDIT],
 ];
 const friend = async (p, name) => {
@@ -76,7 +62,6 @@ const friend = async (p, name) => {
 const every = async ([name, go, said, more, hash]) => {
   const p = await mk({}, hash);
   await go(p);
-  if (more && !(await p.locator(hold).count())) await p.click('#sharebody button:has-text("Siapa saja")').catch(() => {});
   await p.waitForSelector(hold);
   await p.mouse.move(2, 2);
   ok(`${name}: not in the sheet`, !said.test(await p.innerText('#sharebody')) && (await p.isHidden('#why')));
