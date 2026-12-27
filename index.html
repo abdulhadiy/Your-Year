@@ -541,6 +541,8 @@ dialog::backdrop{background:var(--shade)}
 .or{display:flex;align-items:center;gap:var(--s3);color:var(--muted);font-size:var(--t0)}
 .or::before,.or::after{content:'';flex:1;height:1px;background:var(--line)}
 #sharebody .hint a{color:inherit;text-underline-offset:2px;display:flex;align-items:center;min-height:44px;width:max-content}
+#sharebody .kept{text-align:center}
+#sharebody .kept a{margin-inline:auto}
 /* Google's sign keeps its own colours. */
 .googlesign{flex:none;width:20px;height:20px}
 #google{display:flex;align-items:center;justify-content:center;gap:var(--s2)}
@@ -2765,7 +2767,7 @@ const STEPS = {
     return [T('Login'),para(T(why)),steps(go),
       /* Opened from the account button, where the language and the rest are too. */
       login.next === 'account' && etc(),
-      el('p','hint',T('Acara dan foto Anda disimpan di akun ini.'),policy)];
+      el('p','hint kept',T('Acara dan foto Anda disimpan di akun ini.'),policy)];
   },
   /* Only the first time. Google's own name is filled in already. */
   name() {
