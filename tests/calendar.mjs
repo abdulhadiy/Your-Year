@@ -2,8 +2,8 @@
 import { browser, url, errs, ok, checkAxe, openMonth, finish, landed, out } from './helpers.mjs';
 
 const events = [
-  { name: 'Kumpul Keluarga', date: '2027-04-21' },
-  { name: 'Arisan', date: '2027-04-21' },
+  { name: 'Kumpul Keluarga', date: '2027-04-17' },
+  { name: 'Arisan', date: '2027-04-17' },
 ];
 const mk = async (width, height, options = {}, now) => {
   const c = await browser.newContext({ viewport: { width, height }, ...options });
@@ -20,9 +20,12 @@ const day = d => `[data-date="${d}"]`;
 const chosen = p => p.getAttribute('#stage [data-date][tabindex="0"]', 'data-date');
 
 /* What the hint promises is what happens: the event is really added, and the date then says the same break. */
+/* What the hint says. The strip of days below it is a picture of the same. */
+const words = async p => (await p.locator('#tip p').allInnerTexts()).join('\n');
+
 async function promised() {
   const p = await mk(1440, 900),
-    flat = async () => (await p.innerText('#tip')).replace(/\n+/g, '|'),
+    flat = async () => (await words(p)).replace(/\n+/g, '|'),
     away = async () => {
       await p.mouse.move(5, 500);
       await p.waitForSelector('#tip', { state: 'hidden' });
@@ -38,7 +41,7 @@ async function promised() {
           .join(),
       ),
     plain = await bands();
-  for (const d of ['2027-07-07', '2027-04-28', '2027-10-13', '2027-05-25', '2027-04-19', '2027-04-20', '2027-03-10', '2027-01-05']) {
+  for (const d of ['2027-07-05', '2027-04-30', '2027-10-15', '2027-03-16', '2027-04-16', '2027-04-18', '2027-03-10', '2027-01-05']) {
     await away();
     await p.hover(day(d));
     await p.waitForSelector('#tip', { state: 'visible' });
@@ -97,22 +100,21 @@ async function promised() {
 
 async function hover() {
   const p = await mk(1440, 900);
-  const tip = () => p.innerText('#tip');
-  await p.hover(day('2027-04-21'));
+  const tip = () => words(p);
+  await p.hover(day('2027-04-17'));
   ok(
     'hover lists the events and the break',
-    (await tip()).replace(/\n+/g, '|') ===
-      'Kumpul Keluarga|Arisan|Ambil cuti di tanggal ini|Libur panjang 5 hari|17-21 April, cuti tanggal 19-21',
+    (await tip()).replace(/\n+/g, '|') === 'Kumpul Keluarga|Arisan|Libur panjang 3 hari|16-18 April, cuti tanggal 16',
     await tip(),
   );
   await checkAxe(p, 'axe hover');
-  await p.hover(day('2027-04-20'));
+  await p.hover(day('2027-04-16'));
   await p.waitForFunction(() => /Ambil cuti/.test(document.querySelector('#tip').innerText));
   ok(
     'a leave day says what taking it gives, and what for',
     (await tip())
       .replace(/\n+/g, '|')
-      .startsWith('Ambil cuti di tanggal ini|Libur panjang 5 hari|17-21 April, cuti tanggal 19-21|Karena Kumpul Keluarga dan Arisan'),
+      .startsWith('Ambil cuti di tanggal ini|Libur panjang 3 hari|16-18 April, cuti tanggal 16|Karena Kumpul Keluarga dan Arisan'),
     await tip(),
   );
   await p.hover(day('2027-08-17'));
@@ -122,7 +124,7 @@ async function hover() {
     /^Proklamasi Kemerdekaan[^|]*\|Libur panjang 4 hari\|14-17 Agustus, cuti tanggal 16/.test((await tip()).replace(/\n+/g, '|')),
     await tip(),
   );
-  await p.hover(day('2027-04-21'));
+  await p.hover(day('2027-04-17'));
   await p.waitForFunction(() => /^Kumpul/.test(document.querySelector('#tip').innerText));
   const box = await p.locator('#tip').boundingBox();
   await p.mouse.move(box.x + box.width / 2, box.y + box.height - 6, { steps: 6 });
@@ -135,7 +137,7 @@ async function hover() {
   ok('hover names a holiday', (await tip()).startsWith('Proklamasi Kemerdekaan'));
   await p.keyboard.press('Escape');
   ok('Escape hides it', await p.isHidden('#tip'));
-  await p.hover(day('2027-07-07'));
+  await p.hover(day('2027-07-05'));
   ok('nothing flashes on an empty date', await p.isHidden('#tip'));
   await p.waitForSelector('#tip', { state: 'visible' });
   const flat = async () => (await tip()).replace(/\n+/g, '|');
@@ -145,11 +147,40 @@ async function hover() {
     await flat(),
   );
   await p.screenshot({ path: out + '/empty-date.png' });
+  const drawn = () =>
+    p.evaluate(() => ({
+      days: [...document.querySelectorAll('#tip .runrow b')].map(b => b.innerText).join(),
+      yours: [...document.querySelectorAll('#tip .yours b')].map(b => b.innerText).join(),
+      leave: [...document.querySelectorAll('#tip .runrow em')].map(e => e.innerText + ' ' + e.style.gridColumn).join(),
+      rows: document.querySelectorAll('#tip .runrow').length,
+      hidden: document.querySelector('#tip .run').getAttribute('aria-hidden'),
+      fits: tip.scrollWidth <= tip.clientWidth,
+    }));
+  const july = JSON.stringify(await drawn());
+  ok(
+    'the break is drawn too: its days, the event and the leave',
+    july === JSON.stringify({ days: '3,4,5', yours: '5', leave: 'Cuti 3 / span 1', rows: 1, hidden: 'true', fits: true }),
+    july,
+  );
+  await p.hover(day('2027-03-16'));
+  await p.waitForFunction(() => /11 hari/.test(document.querySelector('#tip').innerText));
+  const march = await drawn();
+  ok(
+    'a long one takes two rows',
+    march.rows === 2 && march.days === '6,7,8,9,10,11,12,13,14,15,16' && march.leave === 'Cuti 5 / span 1' && march.fits,
+    JSON.stringify(march),
+  );
   await checkAxe(p, 'axe hover on an empty date');
-  await p.hover(day('2027-06-30'));
+  await p.hover(day('2027-07-07'));
+  await p.waitForFunction(() => /^Tambah acara/.test(document.querySelector('#tip').innerText));
+  ok(
+    'no break is promised where one leave day is not enough',
+    (await p.locator('#tip .run').count()) === 0 && !(await p.locator('#yearbox .may').count()),
+  );
+  await p.hover(day('2027-07-02'));
   ok('and the hint does not cover the date above', (await p.isVisible('#tip')) && (await tip()).startsWith('Kalau tambah acara'));
   await p.keyboard.press('t');
-  ok('T adds to the date under the pointer', (await p.innerText('#notetitle')) === 'Rabu, 30 Juni', await p.innerText('#notetitle'));
+  ok('T adds to the date under the pointer', (await p.innerText('#notetitle')) === 'Jumat, 2 Juli', await p.innerText('#notetitle'));
   await p.keyboard.press('Escape');
   await p.hover(day('2027-08-17'));
   ok('a holiday has its name and the hint', /Kemerdekaan[^]*Tambah acara\s*T$/.test(await tip()), await tip());
@@ -159,8 +190,8 @@ async function hover() {
   ok('away from the dates T asks for the date', (await p.innerText('#notetitle')) === 'Acara baru', await p.innerText('#notetitle'));
   await p.keyboard.press('Escape');
   await p.evaluate(() => (location.hash = '#2027-07'));
-  await p.waitForSelector('#stage ' + day('2027-07-07'));
-  await p.hover('#stage ' + day('2027-07-07'));
+  await p.waitForSelector('#stage ' + day('2027-07-05'));
+  await p.hover('#stage ' + day('2027-07-05'));
   await p.waitForSelector('#tip', { state: 'visible' });
   ok('the same in a month', (await tip()).startsWith('Kalau tambah acara'));
   await p.keyboard.press('Escape');
@@ -192,7 +223,7 @@ async function hover() {
   ok('stays inside the window', !bad.length, bad.join());
   await p.mouse.move(5, 500);
   await p.waitForSelector('#tip', { state: 'hidden' });
-  await p.focus(day('2027-04-20'));
+  await p.focus(day('2027-04-16'));
   await p.keyboard.press('ArrowRight');
   ok('keyboard focus shows it in the year', (await tip()).startsWith('Kumpul Keluarga'));
   await p.keyboard.press('Enter');
@@ -200,16 +231,16 @@ async function hover() {
   await p.keyboard.press('Escape');
   await p.click('#yearbox [data-month="3"]');
   await p.waitForSelector('#month', { state: 'visible' });
-  await p.focus('#stage ' + day('2027-04-20'));
+  await p.focus('#stage ' + day('2027-04-16'));
   await p.keyboard.press('ArrowRight');
   ok(
     'its month, with the date chosen',
     (await p.innerText('#pvmonth')) === 'April 2027' &&
       (await p.locator('#stage [data-date][tabindex="0"]').count()) === 1 &&
-      (await p.evaluate(() => document.activeElement.dataset.date)) === '2027-04-21' &&
+      (await p.evaluate(() => document.activeElement.dataset.date)) === '2027-04-17' &&
       (await p.isHidden('#side')),
   );
-  await p.hover('#stage ' + day('2027-04-21'));
+  await p.hover('#stage ' + day('2027-04-17'));
   await p.waitForSelector('#page:not([data-flying])');
   ok('hover works in the month', (await tip()).startsWith('Kumpul Keluarga'));
   await p.click('#next');

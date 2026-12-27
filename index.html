@@ -692,8 +692,8 @@ dialog::backdrop{background:var(--shade)}
 /* What a date holds, while the pointer or keyboard focus is on it. */
 .tip{position:fixed;z-index:7;max-width:min(17rem,100vw - 2*var(--side));padding:var(--s2) var(--s3);border-radius:var(--radius);color:var(--ink);font-size:var(--t1);--glass:var(--glass-text)}
 .tip p{overflow-wrap:anywhere}
-/* Only a hint: it does not stand in the way of the dates above. */
-.tip[data-hint]{pointer-events:none}
+/* Only a hint: it does not stand in the way of the dates around it. */
+.tip:is([data-hint],:has(.add)){pointer-events:none}
 .tip p+.act{margin-top:var(--s1)}
 /* What a button takes away with it. Solid, because it lies on a glass sheet. */
 .why{inset:auto;margin:0;border:0;max-width:min(19rem,100vw - 2*var(--side));padding:var(--s3);background:var(--face) var(--paper);box-shadow:var(--lift);line-height:1.4;text-wrap:pretty}
@@ -714,6 +714,21 @@ dialog::backdrop{background:var(--shade)}
 @keyframes rise{from{opacity:0;transform:translate(-50%,14px)}}
 /* An action names its key next to it. */
 .tip .act{display:flex;align-items:center;gap:var(--s2)}
+.tip .add svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.tip .add kbd{margin-inline-start:auto}
+.tip .run+.act{margin:var(--s3) calc(-1*var(--s3)) 0;padding:var(--s2) var(--s3) 0;border-top:1px solid var(--line)}
+/* The break in the hint, drawn like the calendar draws it. */
+.run{display:grid;gap:var(--s2);min-width:max(13rem,calc(var(--n)*1.7rem));margin-top:var(--s2);font-size:var(--t0);line-height:1.25rem;text-align:center;font-variant-numeric:tabular-nums}
+.runrow{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.runrow span{grid-row:1;display:grid;justify-items:center;gap:2px}
+.runrow i{color:var(--muted);font-style:normal}
+.runrow b{position:relative;display:grid;place-items:center;width:100%;height:1.75rem;background:linear-gradient(var(--cut),var(--cut)) 0 100%/100% 1px no-repeat,var(--groove) var(--break);font-weight:400}
+.runrow .first b{border-start-start-radius:var(--radius);border-end-start-radius:var(--radius)}
+.runrow .last b{border-start-end-radius:var(--radius);border-end-end-radius:var(--radius)}
+.runrow .red b{font-weight:700}
+.runrow .yours b{z-index:0;color:var(--on-solid);font-weight:600}
+.runrow .yours b::before{content:"";position:absolute;z-index:-1;inset:0;width:1.6rem;height:1.6rem;margin:auto;border-radius:50%;background:var(--sheen) var(--solid);box-shadow:var(--set)}
+.runrow em{grid-row:2;justify-self:stretch;display:flex;justify-content:center;margin:var(--s1) 5px 0;border-top:2px solid var(--control);font-style:normal;font-weight:600;white-space:nowrap}
 kbd{min-width:24px;padding:1px 6px;border-radius:7px;background:var(--tile) var(--press);box-shadow:var(--raise);font:500 var(--t0)/20px var(--sans);text-align:center}
 @media(hover:hover){#photoadd{display:flex;align-items:center;justify-content:space-between}#photoadd:is(:hover,:focus-visible)::after{content:'F';min-width:24px;border-radius:7px;background:var(--tile) var(--press);box-shadow:var(--raise);font:500 var(--t0)/22px var(--sans);text-align:center;content:'F'/''}}
 
@@ -1535,13 +1550,13 @@ function picture(m = state.month) {
 
 const holidaysIn = m => HOLIDAYS.filter(h => h[0] === m+1).map(([month,days,name]) => [month,days,T(name)]);
 const leaveIn = m => LEAVE.filter(h => h[0] === m+1);
-/* Long breaks. A day is free on a weekend, a national holiday or collective leave. A break is a run of at least three days that asks for at most three leave days.
+/* Long breaks. A day is free on a weekend, a national holiday or collective leave. A break is a run of at least three days that asks for at most one leave day.
    First come the breaks that the holidays make by themselves: each day off counts 1, each leave day costs 2, and the set with the highest total is kept.
    An event never undoes one of those. A date inside a break changes nothing. A date outside gets a break of its own or makes a neighbour longer, whichever asks
    for the fewest leave days in all, then the most days off, then the earlier one. None of this looks at where in a break the date is, so one more event
    inside a break that is already suggested leaves every break as it was.
    No two breaks touch. The weekend of 1-2 January of the next year is included, so the last days of December can become a break too. */
-const DAYS = 367, MAX_LEAVE = 3, isoOf = i => new Date(Date.UTC(YEAR,0,1+i)).toISOString().slice(0,10);
+const DAYS = 367, MAX_LEAVE = 1, isoOf = i => new Date(Date.UTC(YEAR,0,1+i)).toISOString().slice(0,10);
 const indexOf = date => (Date.parse(date) - Date.UTC(YEAR,0,1)) / 864e5;
 function findBreaks(events = state.events) {
   const names = new Map(), joint = new Set(), own = new Map();
@@ -3168,6 +3183,25 @@ function breakLines(x) {
   return [...(x.take ? [['',T('Ambil cuti di tanggal ini')]] : []),['rest',msg('breakDays',rest.days)],['muted',msg('breakAbout',rangeText(rest),leaveText(rest))],...(from.length && !x.own.length && !x.hol && !x.joint ? [['muted',msg('breakFrom',from.slice(0,2),from.length - 2)]] : [])];
 }
 let tipTimer = 0;
+/* The break as a piece of the calendar: its days on the band, your events solid, and a line under the days that need leave. A long one takes two rows. The words above say the same. */
+function breakStrip(rest, adding) {
+  const days = [], own = new Set(shown().map(e => e.date)); if (adding) own.add(adding);
+  for (let at = Date.parse(rest.from), end = Date.parse(rest.to); at <= end; at += DAY) days.push(new Date(at).toISOString().slice(0,10));
+  const rows = Math.ceil(days.length / 9), n = Math.ceil(days.length / rows), box = el('div','run'); box.setAttribute('aria-hidden','true'); box.style.setProperty('--n',n);
+  for (let i = 0; i < days.length; i += n) {
+    const row = el('div','runrow'), part = days.slice(i,i + n);
+    part.forEach((date,j) => {
+      const m = +date.slice(5,7) - 1, d = +date.slice(8), off = date.startsWith(YEAR) && [...holidaysIn(m),...leaveIn(m)].some(h => h[1].includes(d));
+      const cell = el('span',[own.has(date) ? 'yours' : off && 'red', i + j === 0 && 'first', i + j === days.length - 1 && 'last'].filter(Boolean).join(' '),el('i','',weekLetters()[new Date(date).getUTCDay()]),el('b','',String(d))); cell.style.gridColumn = j + 1; row.append(cell);
+      if (rest.take.includes(date) && !(j && rest.take.includes(part[j-1]))) {
+        let k = 1; while (rest.take.includes(part[j+k])) k++;
+        const line = el('em','',T('Cuti')); line.style.gridColumn = `${j + 1} / span ${k}`; row.append(line);
+      }
+    });
+    box.append(row);
+  }
+  return box;
+}
 /* While the hint names a break that is not there yet, the calendar carries its bands as they would be. Only dates that differ are touched, and they get their own band back when the hint goes. */
 let foreseen = [];
 function foresee(date) {
@@ -3187,7 +3221,8 @@ function showTip(b) {
   const lines = !date ? (count ? [['',msg('events',count)]] : []) : [...x.own.map(name => ['own',name]), ...(x.hol || x.joint ? [['',x.hol || T('Cuti bersama')]] : []), ...(x.rest ? breakLines(x) : [])];
   /* A date without an event of its own says how to add one, and which long break that would make. Alone it waits a moment, so nothing flashes on the way to another date. */
   const free = date && !viewing && !x.own.length, then = free && breakWith(date).find(b => b.from <= date && date <= b.to), more = then && then.key !== x.rest?.key ? [['muted if',T('Kalau tambah acara di sini')],['rest',msg('breakDays',then.days)],['muted',msg('breakAbout',rangeText(then),leaveText(then))]] : [];
-  const content = [...[...lines,...more].map(([cls,text]) => el('p',cls,text)),...(free ? [el('p','act',el('span','',T('Tambah acara')),el('kbd','','T'))] : [])];
+  const said = list => list.map(([cls,text]) => el('p',cls,text));
+  const content = [...said(lines),...(x?.rest ? [breakStrip(x.rest)] : []),...said(more),...(more.length ? [breakStrip(then,date)] : []),...(free ? [el('p','act add',svg('','0 0 20 20',MARK.add),el('span','',T('Tambah acara')),el('kbd','','T'))] : [])];
   if (!content.length) { leaveTip(); return; }
   if (free && !lines.length) {
     clearTimeout(tipTimer);
@@ -3203,12 +3238,13 @@ function placeTip(b, content, date, below = false, span = null) {
   /* Never over the name of the month and its photo button. */
   const roof = (date ? b : null)?.closest('.month')?.firstChild.getBoundingClientRect().bottom ?? 8, over = !below && r.top - h - 3 > roof;
   let top = over ? r.top - h - 3 : r.bottom + 3;
-  /* A break that the calendar shows ahead stays in sight: the first of these places that covers none of its dates and lies inside the window. */
-  if (span) {
-    const rows = [...$(view === 'year' ? 'yearbox' : 'stage').querySelectorAll('[data-date]')].filter(x => span.from <= x.dataset.date && x.dataset.date <= span.to).map(box), near = rows.filter(x => Math.abs(x.left - r.left) < r.width * 7);
+  /* A break that the calendar shows ahead stays in sight: the first of these places that covers none of its dates and lies inside the window. Without such a break, only the date itself is kept in sight. */
+  if (date) {
+    const rows = !span ? [r] : [...$(view === 'year' ? 'yearbox' : 'stage').querySelectorAll('[data-date]')].filter(x => span.from <= x.dataset.date && x.dataset.date <= span.to).map(box), near = rows.filter(x => Math.abs(x.left - r.left) < r.width * 7);
     const ends = near.length ? near : [r], left = parseFloat(tip.style.left), beside = Math.max(roof + 3,Math.min(innerHeight - h - 8,r.top + r.height / 2 - h / 2));
-    const clear = ([x,y]) => x >= 8 && x + w <= document.documentElement.clientWidth - 8 && y >= 8 && y + h <= innerHeight - 8 && !rows.some(d => d.left < x + w && d.right > x && d.top < y + h && d.bottom > y);
-    const spot = [[left,top],...(over ? [[left,r.bottom + 3]] : []),...[Math.min(...ends.map(x => x.top)) - h - 3].filter(y => y > roof).map(y => [left,y]),[left,Math.max(...ends.map(x => x.bottom)) + 3],[Math.max(...ends.map(x => x.right)) + 6,beside],[Math.min(...ends.map(x => x.left)) - w - 6,beside]].find(clear);
+    const m = (b.closest('.month') ?? b).getBoundingClientRect(), low = innerHeight - h - 8;
+    const inside = ([x,y]) => x >= 8 && x + w <= document.documentElement.clientWidth - 8 && y >= 8 && y + h <= innerHeight - 8, clear = ([x,y]) => inside([x,y]) && !rows.some(d => d.left < x + w && d.right > x && d.top < y + h && d.bottom > y);
+    const spots = [[left,top],...(over ? [[left,r.bottom + 3]] : []),...[Math.min(...ends.map(x => x.top)) - h - 3].filter(y => y > roof).map(y => [left,y]),[left,Math.max(...ends.map(x => x.bottom)) + 3],[Math.max(...ends.map(x => x.right)) + 6,beside],[Math.min(...ends.map(x => x.left)) - w - 6,beside],[r.right + 6,beside],[r.left - w - 6,beside],[m.right + 6,low],[m.left - w - 6,low],[r.right + 6,low],[r.left - w - 6,low]], spot = spots.find(clear) ?? spots.find(inside);
     if (spot) { tip.style.left = spot[0] + 'px'; top = spot[1]; }
   }
   tip.style.top = top + 'px';
