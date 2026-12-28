@@ -32,7 +32,7 @@ async function make() {
   const p = await mk();
   await p.click('[data-date="2027-02-13"]');
   ok('More is closed at first', (await p.isHidden('#morebody')) && (await p.getAttribute('#morehead', 'aria-expanded')) === 'false');
-  ok('and says what is in it', (await sum(p)) === 'Ulangi dan catatan', await sum(p));
+  ok('and says what is in it', (await sum(p)) === 'Jam, ulangi, catatan', await sum(p));
   await p.fill('#ename', 'Arisan');
   await p.focus('#morehead');
   await p.keyboard.press('Enter');
@@ -107,7 +107,7 @@ async function monthly() {
 async function lastDate() {
   const p = await mk([{ name: 'test', date: '2027-06-16', to: '2027-06-17' }]);
   await p.click('#datelist button');
-  ok('several dates cannot repeat', (await sum(p)) === 'Catatan');
+  ok('several dates cannot repeat', (await sum(p)) === 'Jam dan catatan', await sum(p));
   await more(p);
   ok('so the choice is not there', (await p.isHidden('#repeatrow')) && (await p.isVisible('#enote')));
   await checkAxe(p, 'sheet with a last date');

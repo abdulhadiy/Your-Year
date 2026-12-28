@@ -221,6 +221,26 @@ ok(
 );
 ok('an event of another browser stays', save([trip], 'b2') === '{"added":0,"removed":0}' && names() === 'Libur,Mama');
 ok('one deleted in the same browser goes', save([trip]) === '{"added":0,"removed":1}' && names() === 'Libur', names());
+const timed = { id: 'date-9', from: '2027-05-01', to: '2027-05-01', name: 'Rapat', about: '' },
+  hours = { start: '2027-05-01T09:00', end: '2027-05-01T10:30' },
+  meeting = () => stored.find(e => e.summary === 'Rapat');
+ok(
+  'a time that is half there or cannot be is refused',
+  (await post([{ ...timed, start: hours.start }])) === 400 && (await post([{ ...timed, start: 'x', end: 'y' }])) === 400,
+);
+ok(
+  'an event that gets a time is written again',
+  save([timed, trip]) === '{"added":1,"removed":0}' && save([{ ...timed, ...hours }, trip]) === '{"added":1,"removed":1}',
+);
+ok(
+  'at its time, not for the whole day',
+  !meeting().alldayEvent &&
+    +meeting().startDate === +new Date(2027, 4, 1, 9) &&
+    +meeting().endDate === +new Date(2027, 4, 1, 10, 30) - 1000,
+  JSON.stringify(meeting()),
+);
+ok('and a second time nothing changes', save([{ ...timed, ...hours }, trip]) === '{"added":0,"removed":0}');
+save([trip]);
 for (const old of ['Your Year 2027', 'Yoryer 2027', '2027 yoryer']) {
   calendars[0].name = old;
   run([JSON.stringify({ name: 'yoryer 27', was: ['2027 yoryer', 'Yoryer 2027', 'Your Year 2027'], browser: 'b1', events: [trip] })]);

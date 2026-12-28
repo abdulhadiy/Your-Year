@@ -494,6 +494,9 @@ async function google() {
         body: `window.google={accounts:{oauth2:{initTokenClient:o=>({requestAccessToken:async()=>{(window.asked??=[]).push([o.login_hint,o.prompt]);const a=await answer();a==='yes'?o.callback({access_token:'T',scope:o.scope}):a==='unticked'?o.callback({access_token:'T',scope:'openid'}):o.error_callback({type:a==='blocked'?'popup_failed_to_open':'popup_closed'})}})}}}`,
       }),
     );
+    /* Google gives a time back as a moment with its distance to UTC. */
+    const moment = x => (x?.dateTime ? { dateTime: new Date(x.dateTime).toISOString() } : x),
+      given = e => ({ ...e, start: moment(e.start), end: moment(e.end) });
     const one = (method, path, body) => {
       const [, calendar, , id] = path.split('?')[0].split('/').filter(Boolean);
       if (!calendar) {
@@ -503,7 +506,7 @@ async function google() {
       }
       const events = calendars.get(calendar)?.events;
       if (!events) return [404];
-      if (method === 'GET') return [200, { items: [...events.values()] }];
+      if (method === 'GET') return [200, { items: [...events.values()].map(given) }];
       if (method === 'DELETE') return [events.delete(id) ? 204 : 410];
       if (method === 'POST' && events.has(body.id)) return [409];
       if (!/^[a-v0-9]{5,1024}$/.test(body.id)) return [400];
@@ -552,6 +555,7 @@ async function google() {
   const events = [
     { name: 'Ulang Tahun Ibu', date: '2027-01-12' },
     { name: 'Kumpul', date: '2027-12-31' },
+    { name: 'Rapat', date: '2027-02-13', at: '23:30' },
   ];
   const p = await open({ events }, { path: 'google', prepare });
   const stick = async () => {
@@ -607,6 +611,14 @@ async function google() {
     r.note,
   );
   ok('events are whole days', own('Ulang Tahun Ibu').start.date === '2027-01-12' && own('Ulang Tahun Ibu').end.date === '2027-01-13');
+  ok(
+    'an event with a time is at that time, in the time zone of the user',
+    own('Rapat').start.dateTime === '2027-02-13T23:30:00' &&
+      own('Rapat').end.dateTime === '2027-02-14T00:30:00' &&
+      own('Rapat').start.timeZone === Intl.DateTimeFormat().resolvedOptions().timeZone &&
+      !own('Rapat').start.date,
+    JSON.stringify(own('Rapat')),
+  );
   ok('the last day of the year ends in the next', own('Kumpul').end.date === '2028-01-01', own('Kumpul').end.date);
   ok('holidays and breaks too', list().some(e => e.summary.includes('Idul Fitri')) && list().length > 20, String(list().length));
   await openPrint(p);

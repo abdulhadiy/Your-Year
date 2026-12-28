@@ -85,6 +85,7 @@ Sejak permintaan 24 Desember 2026 semua komponen meniru material iOS 26. Isi ada
 | Hanya Bahasa Indonesia | Pemilik produk meminta pilihan bahasa dihapus dan memilih Indonesia. |
 | Merah hanya untuk Hapus dan kesalahan | Sama seperti tindakan menghapus di iOS. Kesalahan selalu berupa kalimat. |
 | Catatan dan pengulangan ada di baris Lainnya yang tertutup | Pemilik produk memintanya. Menambah acara tetap hanya butuh nama. Baris yang tertutup menyebut isinya, misalnya "Mingguan, ada catatan", jadi tidak ada yang tersembunyi. |
+| Jam dipilih dengan roda di dalam lembar, dan hanya satu | Daftar jam bawaan browser tidak bisa diberi gaya dan menutupi lembar. Rodanya terbuka seperti kalender kecil di baris Tanggal, dan yang di tengah yang terpilih. Pemilik produk meminta satu jam tanpa jam selesai. |
 | Acara rutin berupa lingkaran abu-abu bergaris, bukan lingkaran penuh | Satu acara mingguan menandai sampai 53 tanggal. Dengan lingkaran penuh, acara lain dan libur panjang tenggelam. |
 | Acara rutin tidak memicu saran libur panjang | Arisan setiap Jumat bukan alasan cuti setiap minggu. |
 | Satu baris Tanggal, tanpa Mulai dan Sampai | Pemilik produk memintanya. Kalender kecilnya bekerja seperti kalender di belakangnya: klik untuk satu tanggal, tarik untuk beberapa. Jadi satu cara memilih untuk semua tempat, dan kembali ke satu tanggal cukup satu klik. |

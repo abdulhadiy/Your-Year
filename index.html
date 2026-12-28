@@ -292,6 +292,32 @@ h2{font-size:var(--t2);font-weight:600;line-height:1.3}
 #more #moresum{display:block;flex:1;min-width:0;max-width:none;overflow:hidden;color:color-mix(in srgb,var(--ink) 50%,var(--muted));text-align:right;text-overflow:ellipsis}
 #repeat button{min-width:0;padding:0 var(--s3)}
 @media(max-width:374px){#repeatrow{gap:var(--s2)}#repeat button{min-width:44px;padding:0 6px;font-size:var(--t0)}}
+/* The time opens a wheel in the sheet, the way the date opens its calendar. The one in the middle is chosen. */
+#timelabel{margin-right:auto}
+#timerow{gap:0}
+#timerow .value{margin-left:0}
+/* Its circle ends where the date above it ends. */
+#timerow .value:has(+#timeless:not([hidden])){margin-right:0}
+#timeless{margin-right:calc(var(--s3) - 10px)}
+.value span[data-empty]{color:color-mix(in srgb,var(--ink) 80%,var(--muted))}
+.value[aria-expanded=true] span[data-empty]{color:var(--on-solid)}
+.clock{--row:44px;position:relative;display:flex;justify-content:center;gap:var(--s5);height:calc(var(--row) * 4.4);font-variant-numeric:tabular-nums}
+.clock::before,.clock::after{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
+.clock::before{content:'';width:min(15rem,100% - var(--s5));height:var(--row);border-radius:12px;background:var(--tile) var(--press);box-shadow:var(--raise)}
+.clock::after{content:attr(data-colon);font-weight:600}
+.wheel{position:relative;z-index:1;width:88px;padding-block:calc(var(--row) * 1.7);overflow-y:auto;overscroll-behavior:contain;scroll-snap-type:y mandatory;scrollbar-width:none;border-radius:12px;-webkit-mask:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wheel::-webkit-scrollbar{display:none}
+.wheel div{display:grid;place-items:center;height:var(--row);scroll-snap-align:center;color:color-mix(in srgb,var(--ink) 45%,var(--muted));cursor:pointer}
+.wheel [aria-selected=true]{color:var(--ink);font-weight:600}
+@media(hover:hover){.wheel div:hover{color:var(--ink)}}
+/* The mask would cut a ring around the wheel, so it is drawn around the chosen number. */
+.wheel:focus-visible{outline:none}
+.wheel:focus-visible [aria-selected=true]{outline:2px solid var(--ink);outline-offset:-4px;border-radius:12px}
+#timeless{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
+#timeless svg{width:24px;height:24px;padding:5px;border-radius:50%;background:var(--press);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
+@media(hover:hover){#timeless:hover svg{background:var(--fill-press);color:var(--ink)}}
+#timeless:active svg{background:var(--solid);color:var(--on-solid)}
+.datelist .at{flex:none;color:color-mix(in srgb,var(--ink) 45%,var(--muted));font-size:var(--t0);font-variant-numeric:tabular-nums}
 #enote{min-height:5.5rem;max-height:11rem}
 .said{white-space:pre-line;overflow-wrap:anywhere}
 .dayrow .said{margin-top:2px;color:var(--ink)}
@@ -1195,6 +1221,8 @@ try { setMode(JSON.parse(localStorage.getItem('moment-mode'))?.mode); } catch { 
       <div class="rows etc" id="more">
         <button type="button" class="row wide" id="morehead" aria-expanded="false" aria-controls="morebody"><span>Lainnya</span><span class="fixed" id="moresum"></span><svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7.5L10 13.5L16 7.5"/></svg></button>
         <div class="etcbody" id="morebody" hidden>
+          <div class="row" id="timerow"><span id="timelabel">Jam</span><button type="button" class="value" id="eat" aria-labelledby="timelabel eattext" aria-expanded="false" aria-controls="clock"><span id="eattext">Pilih jam</span></button><button type="button" id="timeless" aria-label="Hapus jam" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M15 5L5 15"/></svg></button></div>
+          <div class="clock" id="clock" hidden><div class="wheel" id="hours" role="listbox" tabindex="0" aria-label="Pukul"></div><div class="wheel" id="minutes" role="listbox" tabindex="0" aria-label="Menit"></div></div>
           <div class="row langrow" id="repeatrow"><span id="repeatlabel">Ulangi</span><div class="lang" id="repeat" role="group" aria-labelledby="repeatlabel"><button type="button" data-repeat="">Tidak</button><button type="button" data-repeat="week">Mingguan</button><button type="button" data-repeat="month">Bulanan</button></div></div>
           <div class="row"><label for="enote">Catatan</label><textarea id="enote" maxlength="500" rows="3"></textarea></div>
         </div>
@@ -1273,7 +1301,7 @@ const EN = {
   'Isra Mikraj Nabi Muhammad S.A.W. 1449 Hijriah':"Isra and Mi'raj of the Prophet Muhammad 1449 AH",
   'Ulang Tahun Ibu':"Mom's Birthday", 'Hari Jadi':'Anniversary', 'Kumpul Keluarga':'Family Gathering', 'Ulang Tahun Ayah':"Dad's Birthday",
   'Ambil cuti di tanggal ini':'Take leave on this day', 'Lainnya':'More', 'Catatan':'Note', 'Ulangi':'Repeat', 'Tidak':'No', 'Mingguan':'Weekly', 'Bulanan':'Monthly', 
-  'Ulangi dan catatan':'Repeat and note', 'Ada catatan':'Has a note', 'Catatan diubah':'Note changed', 'Misalnya tempat, jam, atau barang bawaan':'Such as the place, the time or what to bring',
+  'Jam, ulangi, catatan':'Time, repeat, note', 'Jam dan catatan':'Time and note', 'Jam':'Time', 'Pukul':'Hour', 'Menit':'Minute', 'Hapus jam':'Remove the time', 'Pilih jam':'Choose a time', 'catatan':'note', 'Ada catatan':'Has a note', 'Catatan diubah':'Note changed', 'Misalnya tempat atau barang bawaan':'Such as the place or what to bring',
   'Perubahan berlaku untuk semua tanggal ulangannya.':'Changes apply to every date it repeats on.', 'Semua tanggal ulangannya ikut terhapus.':'Every date it repeats on is deleted too.', 'Lihat pembuat':'View author', 'terbuka di tab baru':'opens in a new tab', 'Laporkan bug':'Report a bug', 'Apa yang terjadi?':'What happened?', 'Ceritakan apa yang Anda lakukan dan apa yang salah.':'Say what you did and what went wrong.', 'Tulis dulu apa yang terjadi.':'Write what happened first.', 'Kirim laporan':'Send report', 'Mengirim laporan':'Sending report', 'Laporan terkirim. Terima kasih.':'Report sent. Thank you.', 'Batas laporan hari ini sudah tercapai.':'The limit for reports today has been reached.', 'Laporan belum terkirim.':'The report was not sent.', 'Dikirim ke pembuat yoryer 27':'Sent to the maker of yoryer 27', 'Jenis browser dan ukuran layar ikut terkirim':'Your browser type and screen size are included', 'Isi kalender tidak ikut terkirim':'Your calendar is not included', 'Tanpa nama dan email Anda':'Without your name or email',
   'Cuti bersama':'Collective leave', 'Cuti':'Leave', 'Libur panjang':'Long break', 'Tanggal Anda':'Your dates',
   'Pilih foto JPG, PNG, atau WebP.':'Choose a JPG, PNG or WebP photo.', 'Foto ini tidak bisa dibuka. Coba simpan sebagai JPG dulu.':'This photo cannot be opened. Try saving it as a JPG first.',
@@ -1345,7 +1373,7 @@ const NAMES = {id:[...MONTHS], en:['January','February','March','April','May','J
 const weekLetters = () => [...(lang === 'en' ? 'SMTWTFS' : 'MSSRKJS')];
 const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const MSG = {id:{
-    every:(k,d) => k === 'week' ? `setiap ${localDate(d,{weekday:'long'})}` : `setiap tanggal ${+d.slice(8)}`, everyShort:(k,d) => k === 'week' ? `tiap ${localDate(d,{weekday:'short'})}` : 'tiap bulan', startsAt:(x,d) => `${x} mulai ${d}`,
+    every:(k,d) => k === 'week' ? `setiap ${localDate(d,{weekday:'long'})}` : `setiap tanggal ${+d.slice(8)}`, clock:a => `mulai ${a}`, everyShort:(k,d) => k === 'week' ? `tiap ${localDate(d,{weekday:'short'})}` : 'tiap bulan', startsAt:(x,d) => `${x} mulai ${d}`,
     dates:n => `${n} tanggal ditandai`, till:d => `sampai ${d}`, removed:x => `${x} dihapus.`, added:(d,x) => `${d} ditandai: ${x}.`, edited:x => `${x} disimpan.`, askDelete:x => `Hapus ${x}?`, first:n => `Foto ${n} sekarang foto pertama.`,
     photos:n => `${n} foto`, photo:(i,w) => `Foto ${i}, ${w}`, move:(i,w) => `Geser foto ${i}, ${w}`, addTo:w => `Tambah foto, ${w}`,
 full:n => `Maksimal ${MAX_PHOTOS} foto. ${n} foto tidak ditambahkan.`, photosAdded:(n,m) => `${n} foto ditambahkan ke ${m}.`,
@@ -1369,7 +1397,7 @@ full:n => `Maksimal ${MAX_PHOTOS} foto. ${n} foto tidak ditambahkan.`, photosAdd
     stepAt:(n,all) => `Langkah ${n} dari ${all}`, persons:n => `${n} orang`, showing:(n,all) => `${n} dari ${all} acara ditampilkan.`, askedTo:x => `Permintaan terkirim ke ${x}.`,
     denied:w => `Izin kalender belum diberikan. Buka Pengaturan Sistem, Privasi & Keamanan, ${w}, beri akses penuh, lalu coba lagi.`
 }, en:{
-    every:(k,d) => k === 'week' ? `every ${localDate(d,{weekday:'long'})}` : `every month on day ${+d.slice(8)}`, everyShort:(k,d) => k === 'week' ? `every ${localDate(d,{weekday:'short'})}` : 'monthly', startsAt:(x,d) => `${x} from ${d}`,
+    every:(k,d) => k === 'week' ? `every ${localDate(d,{weekday:'long'})}` : `every month on day ${+d.slice(8)}`, clock:a => `starts ${a}`, everyShort:(k,d) => k === 'week' ? `every ${localDate(d,{weekday:'short'})}` : 'monthly', startsAt:(x,d) => `${x} from ${d}`,
     dates:n => `${many(n,'date')} marked`, till:d => `until ${d}`, removed:x => `${x} deleted.`, added:(d,x) => `${d} marked: ${x}.`, edited:x => `${x} saved.`, askDelete:x => `Delete ${x}?`, first:n => `Photo ${n} is now the first photo.`,
     photos:n => many(n,'photo'), photo:(i,w) => `Photo ${i}, ${w}`, move:(i,w) => `Drag photo ${i}, ${w}`, full:n => `Up to ${MAX_PHOTOS} photos. ${many(n,'photo')} not added.`, photosAdded:(n,m) => `${many(n,'photo')} added to ${m}.`,
     page:n => `Page ${n} of 12`, fileAt:x => `The file is ${x}, in your downloads.`, lowPrint:list => `Photos in ${list.length > 1 ? `${list.slice(0,-1).join(', ')} and ${list.at(-1)}` : list[0]} may look blurry, because they are too small for this print size.`, more:n => `+${n} more`,
@@ -1408,7 +1436,15 @@ const say = text => { $('live').textContent = ''; setTimeout(() => $('live').tex
 const fit = (text, most = 28) => { let out = ''; for (const c of text) { if (out.length + c.length > most) break; out += c; } return out; };
 const validDate = d => { if (typeof d !== 'string' || !/^2027-\d\d-\d\d$/.test(d)) return false; const x = new Date(d + 'T00:00:00Z'); return !isNaN(x) && x.toISOString().slice(0,10) === d; };
 /* An event is on one date, or on every date from date to to. */
-const endOf = e => e.to ?? e.date, plainEvent = ({name,date,to,repeat,note}) => ({name, date, ...(to && {to}), ...(repeat && {repeat}), ...(note && {note})});
+const endOf = e => e.to ?? e.date, plainEvent = ({name,date,to,at,repeat,note}) => ({name, date, ...(to && {to}), ...(at && {at}), ...(repeat && {repeat}), ...(note && {note})});
+/* at: the time it starts, on the clock of wherever it is read. Without it, it takes the whole day. */
+const validTime = t => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t), byWhen = (x, y) => x.date.localeCompare(y.date) || (x.at ?? '').localeCompare(y.at ?? '');
+const clockText = t => lang === 'en' ? t : t.replace(':','.'), timeText = e => !e.at ? '' : e.to ? msg('clock',clockText(e.at)) : clockText(e.at);
+/* For another calendar, which also wants an end: an hour later, or for several dates the end of the last. */
+function minutesOf(e, date) {
+  const [h,m] = e.at.split(':'), late = !!e.to || h === '23';
+  return {start:date + 'T' + e.at, end:isoOf(indexOf(e.to ?? date) + late) + 'T' + (e.to ? '00:00' : String((+h + 1) % 24).padStart(2,'0') + ':' + m)};
+}
 /* repeat: an event on one date comes back every week, or every month on the same day, until the end of the year. A month without that day is left out. */
 const isOn = (e, date) => e.date <= date && (!e.repeat ? date <= endOf(e) : e.repeat === 'month' ? date.slice(8) === e.date.slice(8) : (indexOf(date) - indexOf(e.date)) % 7 === 0);
 const datesOf = e => !e.repeat ? [e.date] : e.repeat === 'week' ? Array.from({length:Math.floor((364 - indexOf(e.date)) / 7) + 1},(_,i) => isoOf(indexOf(e.date) + 7 * i)) : MONTHS.map((_,m) => dateOf(m,partsOf(e).d)).filter(d => d >= e.date && validDate(d));
@@ -1500,7 +1536,7 @@ const inviteIn = s => together ? teamIn(s) : viewing ? viewerIn(s) : null;
 /* Editing together. An account also holds team, one entry for each invited address, and log, what those people changed. */
 const teamIn = s => { for (const a of Object.values(s.accounts)) { const m = a.team?.find(m => m.token === guest.token); if (m && (m.joined || alive(m))) return {a,m}; } return null; };
 const meIn = s => { const found = teamIn(s); return found?.m.joined && mailIn(s) === found.m.email ? found : null; };
-const keyOf = e => e.date + (e.to ? '/' + e.to : '') + e.name + (e.repeat ? '\n' + e.repeat : '') + (e.note ? '\n\n' + e.note : ''), tagOf = m => 'm:' + m.id;
+const keyOf = e => e.date + (e.to ? '/' + e.to : '') + e.name + (e.at ? '\n@' + e.at : '') + (e.repeat ? '\n' + e.repeat : '') + (e.note ? '\n\n' + e.note : ''), tagOf = m => 'm:' + m.id;
 function load() {
   if (!guest) return restore(read('localStorage','moment-design'));
   if (together) {
@@ -1531,8 +1567,8 @@ function restore(raw) {
   const s = fresh();
   if (Array.isArray(raw.events)) s.events = raw.events.filter(e => e && typeof e.name === 'string' && e.name.trim() && validDate(e.date))
     /* from and by: the friend who added it. */
-    .map(e => ({name:fit(e.name), date:e.date, ...(validDate(e.to) && e.to > e.date ? {to:e.to} : ['week','month'].includes(e.repeat) && {repeat:e.repeat}), ...(typeof e.note === 'string' && e.note.trim() && {note:fit(e.note.trim(),500).trim()}), ...(typeof e.from === 'string' && e.from && {from:fit(e.from)}), ...(typeof e.by === 'string' && {by:e.by})}));
-  translateExamples(s.events);
+    .map(e => ({name:fit(e.name), date:e.date, ...(validDate(e.to) && e.to > e.date ? {to:e.to} : ['week','month'].includes(e.repeat) && {repeat:e.repeat}), ...(validTime(e.at) && {at:e.at}), ...(typeof e.note === 'string' && e.note.trim() && {note:fit(e.note.trim(),500).trim()}), ...(typeof e.from === 'string' && e.from && {from:fit(e.from)}), ...(typeof e.by === 'string' && {by:e.by})}));
+  s.events.sort(byWhen); translateExamples(s.events);
   if (Number.isInteger(raw.month) && raw.month >= 0 && raw.month < 12) s.month = raw.month;
   return s;
 }
@@ -1704,13 +1740,13 @@ function findBreaks(events = state.events) {
 const dayText = date => localDate(date,{day:'numeric',month:'long',...(date.startsWith(YEAR) ? {} : {year:'numeric'})});
 const rangeText = b => b.from.slice(0,7) === b.to.slice(0,7) ? `${+b.from.slice(8)}-${dayText(b.to)}` : `${dayText(b.from)} - ${dayText(b.to)}`;
 /* When an event is: its date, or its first and last. */
-const whenText = e => e.to ? rangeText({from:e.date, to:e.to}) : e.repeat ? msg('startsAt',upper(everyText(e)),dayText(e.date)) : dayText(e.date);
+const whenText = e => (e.to ? rangeText({from:e.date, to:e.to}) : e.repeat ? msg('startsAt',upper(everyText(e)),dayText(e.date)) : dayText(e.date)) + (e.at ? ', ' + timeText(e) : '');
 
 /* What each date of a month carries, for both views and the images. */
 function daysOf(m, breaks, events = shown()) {
   const length = new Date(YEAR,m+1,0).getDate();
   return Array.from({length},(_,i) => {
-    const d = i+1, date = dateOf(m,d), rest = breaks.find(b => b.from <= date && date <= b.to), has = events.filter(e => isOn(e,date));
+    const d = i+1, date = dateOf(m,d), rest = breaks.find(b => b.from <= date && date <= b.to), has = events.filter(e => isOn(e,date)).sort((a,b) => (a.at ?? '').localeCompare(b.at ?? ''));
     return {d, date, last:d === length, has, own:has.map(e => e.name), mark:has.some(e => e.repeat || e.date === date || endOf(e) === date), routine:has.length > 0 && has.every(e => e.repeat), before:has.some(e => e.to && e.date < date), after:has.some(e => endOf(e) > date), hol:holidaysIn(m).find(h => h[1].includes(d))?.[2],
       joint:leaveIn(m).some(h => h[1].includes(d)), rest, take:!!rest?.take.includes(date)};
   });
@@ -1844,7 +1880,7 @@ function showDates() {
   $('datelist').replaceChildren(...MONTHS.flatMap((name,m) => {
     const list = shown().filter(e => partsOf(e).m === m); if (!list.length) return [];
     const head = el('h3','',name,' ',el('span','count',msg('events',list.length))), rows = el('ul','',...list.map((e,i) => {
-      const b = el('button','',el('span',list[i-1]?.date === e.date && !e.to && !list[i-1].to && !e.repeat && !list[i-1].repeat ? 'when again' : e.repeat ? 'when routine' : 'when',String(partsOf(e).d),el('span','sr',' ' + name)),el('span','n',e.name),el('span','week',e.to ? msg('till',e.to.slice(0,7) === e.date.slice(0,7) ? String(+e.to.slice(8)) : localDate(e.to,{day:'numeric',month:'short'})) : e.repeat ? msg('everyShort',e.repeat,e.date) : localDate(e.date,{weekday:'short'}))); b.type = 'button'; b.onclick = () => viewing ? openShare('day',e.date) : openNote(e); return el('li','',b);
+      const b = el('button','',el('span',list[i-1]?.date === e.date && !e.to && !list[i-1].to && !e.repeat && !list[i-1].repeat ? 'when again' : e.repeat ? 'when routine' : 'when',String(partsOf(e).d),el('span','sr',' ' + name)),el('span','n',e.name),el('span','week',e.to ? msg('till',e.to.slice(0,7) === e.date.slice(0,7) ? String(+e.to.slice(8)) : localDate(e.to,{day:'numeric',month:'short'})) : e.repeat ? msg('everyShort',e.repeat,e.date) : localDate(e.date,{weekday:'short'})),...(e.at ? [' ',el('span','at',clockText(e.at))] : [])); b.type = 'button'; b.onclick = () => viewing ? openShare('day',e.date) : openNote(e); return el('li','',b);
     }));
     head.id = 'list-' + m; rows.setAttribute('aria-labelledby',head.id); return [el('section','',head,rows)];
   }));
@@ -1897,10 +1933,10 @@ function draw() {
   if (view === 'year') { showYear(breaks); showPhotoErrors(); } else showMonth(breaks);
   showDates(); paintRange();
 }
-/* What goes into the user's own calendar: marked dates, the holidays and the suggested breaks. Each row: id, first day, last day, name, details. */
+/* What goes into the user's own calendar: marked dates, the holidays and the suggested breaks. Each row: id, first day, last day, name, details, and for an event with a time its first and last minute. */
 function calendarItems() {
   /* An event that comes back is written on each of its dates. By id, because another one can have the same name on one of them. */
-  const own = new Map(); for (const e of state.events) for (const d of datesOf(e)) { const id = 'date-' + d + (e.to ? '-' + e.to : '') + '-' + [...e.name].map(c => c.codePointAt(0).toString(16)).join(''); own.set(id,[id,d,e.to ?? d,e.name,...(e.note ? [e.note] : [])]); }
+  const own = new Map(); for (const e of state.events) for (const d of datesOf(e)) { const id = 'date-' + d + (e.to ? '-' + e.to : '') + '-' + [...e.name].map(c => c.codePointAt(0).toString(16)).join(''); own.set(id,[id,d,e.to ?? d,e.name,...(e.note || e.at ? [e.note] : []),...(e.at ? [minutesOf(e,d)] : [])]); }
   const items = [...own.values()];
   MONTHS.forEach((_,m) => {
     for (const [,days,name] of holidaysIn(m)) items.push(['holiday-' + dateOf(m,days[0]),dateOf(m,days[0]),dateOf(m,days.at(-1)),name]);
@@ -1909,14 +1945,14 @@ function calendarItems() {
   for (const b of findBreaks()) items.push(['break-' + b.key.replace('/','-'),b.from,b.to,msg('icsBreak',b.days,b.take.map(dayText).join(', ')),[...b.own,...b.why].join(', ')]);
   return items;
 }
-/* The same as a file, as all-day events in the iCalendar format (RFC 5545). */
+/* The same as a file in the iCalendar format (RFC 5545). A time is written as a moment (UTC), so no app has to guess the time zone. */
 function calendarFile() {
   const next = date => isoOf(indexOf(date)+1).replaceAll('-',''), clean = s => s.replace(/[\\;,]/g,'\\$&').replace(/\s*\n\s*/g,'\\n').replace(/\s+/g,' ');
   /* Lines are limited to 75 bytes; longer ones continue on a line that starts with a space. */
   const fold = line => { let out = '', size = 0; for (const c of line) { const n = new TextEncoder().encode(c).length; if (size + n > 73) { out += '\r\n '; size = 1; } out += c; size += n; } return out; };
-  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g,''), items = calendarItems();
+  const moment = t => (t ? new Date(t) : new Date()).toISOString().replace(/[-:]|\.\d+/g,''), stamp = moment(), items = calendarItems();
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//yoryer//27//ID','CALSCALE:GREGORIAN',`X-WR-CALNAME:yoryer 27`,
-    ...items.flatMap(([id,from,to,name,about]) => ['BEGIN:VEVENT',`UID:${id}@your-year`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${from.replaceAll('-','')}`,`DTEND;VALUE=DATE:${next(to)}`,`SUMMARY:${clean(name)}`,...(about ? [`DESCRIPTION:${clean(about)}`] : []),'TRANSP:TRANSPARENT','END:VEVENT']),
+    ...items.flatMap(([id,from,to,name,about,time]) => ['BEGIN:VEVENT',`UID:${id}@your-year`,`DTSTAMP:${stamp}`,...(time ? [`DTSTART:${moment(time.start)}`,`DTEND:${moment(time.end)}`] : [`DTSTART;VALUE=DATE:${from.replaceAll('-','')}`,`DTEND;VALUE=DATE:${next(to)}`]),`SUMMARY:${clean(name)}`,...(about ? [`DESCRIPTION:${clean(about)}`] : []),'TRANSP:TRANSPARENT','END:VEVENT']),
     'END:VCALENDAR',''].map(fold).join('\r\n');
 }
 function saveFile(blob, name) {
@@ -1945,7 +1981,7 @@ function printPlans() {
 function printList(m, days) {
   const span = list => list.length > 1 && list.at(-1) - list[0] === list.length - 1 ? `${list[0]}-${list.at(-1)}` : list.join(', '), rows = [], add = (list, name, rank) => rows.push({at:list[0], when:span(list), name, rank});
   const month = dateOf(m,1).slice(0,7), edges = (from, to) => (from.startsWith(month) ? '' : msg('since',dayText(from))) + (to.startsWith(month) ? '' : msg('until',dayText(to)));
-  for (const e of new Set(days.flatMap(x => x.has))) add(days.filter(x => x.has.includes(e)).map(x => x.d),e.name + (e.repeat ? '' : edges(e.date,endOf(e))),0);
+  for (const e of new Set(days.flatMap(x => x.has))) add(days.filter(x => x.has.includes(e)).map(x => x.d),e.name + (e.at && !e.to ? ', ' + clockText(e.at) : '') + (e.repeat ? '' : edges(e.date,endOf(e))),0);
   for (const name of new Set(days.map(x => x.hol).filter(Boolean))) add(days.filter(x => x.hol === name).map(x => x.d),name,1);
   for (const x of days) if (x.joint && !days[x.d-2]?.joint) { const run = days.slice(x.d-1); add(run.slice(0,run.findIndex(y => !y.joint)).map(y => y.d),T('Cuti bersama'),1); }
   for (const b of new Set(days.map(x => x.rest).filter(Boolean))) {
@@ -2097,6 +2133,7 @@ async function googleBatch(token, jobs) {
 }
 const pause = ms => new Promise(go => setTimeout(go,ms)), tooFast = (status, text) => status === 429 || status === 403 && /rateLimit/i.test(text) || status >= 500;
 const googleError = status => new Error([401,403].includes(status) ? 'refused' : 'google ' + status);
+const zoneHere = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 /* Makes the calendar in Google equal to this one, in a calendar of its own. First it asks once what is there, then sends only the differences, many at a time. So a second time nothing doubles, and it is done sooner. Returns how many changed. */
 const GOOGLE_PART = 50;
 async function addToGoogle(items, token, say) {
@@ -2107,11 +2144,11 @@ async function addToGoogle(items, token, say) {
     return r;
   };
   /* Google allows only the digits and the letters a to v in an id, so it is written in hexadecimal. */
-  const events = items.map(([id,from,to,name,about]) => ({id:[...new TextEncoder().encode(id)].map(b => b.toString(16).padStart(2,'0')).join(''), status:'confirmed', summary:name, ...(about && {description:about}),
-    start:{date:from}, end:{date:isoOf(indexOf(to) + 1)}, transparency:'transparent'}));
+  const zone = zoneHere(), events = items.map(([id,from,to,name,about,time]) => ({id:[...new TextEncoder().encode(id)].map(b => b.toString(16).padStart(2,'0')).join(''), status:'confirmed', summary:name, ...(about && {description:about}),
+    ...(time ? {start:{dateTime:time.start + ':00', timeZone:zone}, end:{dateTime:time.end + ':00', timeZone:zone}} : {start:{date:from}, end:{date:isoOf(indexOf(to) + 1)}}), transparency:'transparent'}));
   const there = new Map(), at = () => `/${encodeURIComponent(saved.calendar)}/events`;
   const look = async (page = '') => {
-    const r = await call('GET',`${at()}?maxResults=2500&showDeleted=true&fields=nextPageToken,items(id,status,summary,description,start/date,end/date)${page && '&pageToken=' + encodeURIComponent(page)}`);
+    const r = await call('GET',`${at()}?maxResults=2500&showDeleted=true&fields=nextPageToken,items(id,status,summary,description,start(date,dateTime),end(date,dateTime))${page && '&pageToken=' + encodeURIComponent(page)}`);
     if ([404,410].includes(r.status)) return false; if (!r.ok) throw googleError(r.status);
     const {items = [], nextPageToken} = await r.json(); for (const e of items) there.set(e.id,e); return nextPageToken ? look(nextPageToken) : true;
   };
@@ -2120,7 +2157,8 @@ async function addToGoogle(items, token, say) {
     const r = await call('POST','',{summary:'yoryer 27'}); if (!r.ok) throw googleError(r.status);
     there.clear(); saved = {calendar:(await r.json()).id, events:[]}; write('localStorage',kept,saved);
   }
-  const same = (a,b) => a.status !== 'cancelled' && a.summary === b.summary && (a.description ?? '') === (b.description ?? '') && a.start?.date === b.start.date && a.end?.date === b.end.date;
+  /* Google gives a moment back with its distance to UTC. */
+  const when = x => x?.date ?? (x?.dateTime ? new Date(x.dateTime).getTime() : ''), same = (a,b) => a.status !== 'cancelled' && a.summary === b.summary && (a.description ?? '') === (b.description ?? '') && when(a.start) === when(b.start) && when(a.end) === when(b.end);
   const put = e => ({method:'PUT', path:`${at()}/${e.id}`, body:e}), known = new Set(saved.events), wanted = new Set(events.map(e => e.id));
   let jobs = events.filter(e => !there.has(e.id) || !same(there.get(e.id),e)).map(e => there.has(e.id) ? put(e) : {method:'POST', path:at(), body:e});
   for (const id of known) if (!wanted.has(id)) { if (there.has(id) && there.get(id).status !== 'cancelled') jobs.push({method:'DELETE', path:`${at()}/${id}`, id}); else known.delete(id); }
@@ -2237,7 +2275,7 @@ function browserId() {
   const place = photoPlace(), key = 'moment-browser' + (place && '-' + place); let {id} = read('localStorage',key); if (!id) { id = crypto.randomUUID(); write('localStorage',key,{id}); } return id;
 }
 async function addHere() {
-  const events = calendarItems().map(([id,from,to,name,about = '']) => ({id,from,to,name,about})), doing = T('Memasukkan ke kalender');
+  const events = calendarItems().map(([id,from,to,name,about = '',time]) => ({id,from,to,name,about,...time})), doing = T('Memasukkan ke kalender');
   printBusy(true); printNote(doing,msg('putting',events.length),'busy'); let status = 0, answer = {};
   /* Normally done within a second. Longer means the system is asking for permission, or the app is being made. */
   const slow = setTimeout(() => printNote(doing,T('Kalau muncul permintaan izin, pilih akses penuh.'),'busy'),2000);
@@ -2252,15 +2290,15 @@ async function addHere() {
 /* No web page may write into a calendar app. But the app itself can follow an address: it opens with the calendar filled in, asks once, and reads the changes by itself after that. */
 const feedItems = () => calendarItems().filter(([id]) => !id.startsWith('date-'));
 async function sendFeed() {
-  const items = feedItems(), {ok, answer} = await call('feed',{items}); if (!ok) return '';
-  mirror.feed = true; write('localStorage','moment-feed',{at:feedPlace(), items:JSON.stringify(items)}); return answer.feed;
+  const items = feedItems(), {ok, answer} = await call('feed',{items, zone:zoneHere()}); if (!ok) return '';
+  mirror.feed = true; write('localStorage','moment-feed',{at:feedPlace(), zone:zoneHere(), items:JSON.stringify(items)}); return answer.feed;
 }
 const feedPlace = () => whoHere() + (guest ? ' ' + guest.token : '');
 /* The server knows the events by itself, but not the long breaks they make. */
 let feedTimer = 0;
 function keepFeed() {
   clearTimeout(feedTimer); if (!mirror.feed || !whoHere()) return;
-  feedTimer = setTimeout(() => { const sent = read('localStorage','moment-feed'); if (mirror.feed && whoHere() && (sent.at !== feedPlace() || sent.items !== JSON.stringify(feedItems()))) sendFeed(); },1500);
+  feedTimer = setTimeout(() => { const sent = read('localStorage','moment-feed'); if (mirror.feed && whoHere() && (sent.at !== feedPlace() || sent.zone !== zoneHere() || sent.items !== JSON.stringify(feedItems()))) sendFeed(); },1500);
 }
 async function follow() {
   printBusy(true); printNote(T('Menyiapkan kalender'),'','busy');
@@ -2443,18 +2481,66 @@ function foldRow(head, body, then = () => {}) {
 const note = $('note'), ask = $('ask');
 /* date is the clicked date: it is then the title, and the sheet also shows what is already on it. Without one, the date is typed. */
 let editing = null, noteDate = null, before = '', opener = null, pressedOutside = false;
-const typed = () => [$('ename').value,noteValue,noteEnd,$('enote').value,noteEnd > noteValue ? '' : repeats].join('|');
+const typed = () => [$('ename').value,noteValue,noteEnd,$('enote').value,noteEnd > noteValue ? '' : repeats,noteAt].join('|');
 /* The rest of an event: its note, and for one date whether it comes back. */
-let repeats = '';
+let repeats = '', noteAt = '';
 const seriesHint = () => editing?.repeat ? T('Perubahan berlaku untuk semua tanggal ulangannya.') : '';
-const extras = () => ({repeat:noteEnd > noteValue ? '' : repeats, note:fit($('enote').value.trim(),500).trim()});
+const extras = () => ({repeat:noteEnd > noteValue ? '' : repeats, note:fit($('enote').value.trim(),500).trim(), at:noteAt});
+/* Only the first word begins with a capital. */
+const summary = parts => parts.filter(Boolean).map((s,i) => i ? s.toLowerCase() : s).join(', ');
 function showMore() {
-  const {repeat, note} = extras(), one = noteEnd === noteValue; $('repeatrow').hidden = !one;
+  const {repeat, note, at} = extras(), one = noteEnd === noteValue; $('repeatrow').hidden = !one;
   for (const b of $('repeat').children) b.setAttribute('aria-pressed',b.dataset.repeat === repeats);
-  $('moresum').textContent = $('morehead').getAttribute('aria-expanded') === 'true' ? '' : [repeat && T(repeat === 'week' ? 'Mingguan' : 'Bulanan'),note && (repeat ? T('Ada catatan').toLowerCase() : T('Ada catatan'))].filter(Boolean).join(', ') || T(one ? 'Ulangi dan catatan' : 'Catatan');
+  $('moresum').textContent = $('morehead').getAttribute('aria-expanded') === 'true' ? '' : summary([at && clockText(at),repeat && T(repeat === 'week' ? 'Mingguan' : 'Bulanan'),note && T(at && repeat ? 'catatan' : 'Ada catatan')]) || T(one ? 'Jam, ulangi, catatan' : 'Jam dan catatan');
+  $('timeless').hidden = !at; $('eattext').firstChild.data = at ? clockText(at) : T('Pilih jam'); $('eattext').toggleAttribute('data-empty',!at);
 }
 $('repeat').onclick = e => { const b = e.target.closest('[data-repeat]'); if (b) { repeats = b.dataset.repeat; showMore(); } };
 $('enote').oninput = showMore;
+/* The wheels go by five minutes. Any other minute can be typed, and is then between them. */
+const wheels = [$('hours'),$('minutes')], two = n => String(n).padStart(2,'0'), atParts = () => noteAt.split(':');
+let typedNow = '', typedAt = 0;
+function drawWheel(box) {
+  const minutes = box === $('minutes'), now = atParts()[+minutes], all = Array.from({length:minutes ? 12 : 24},(_,i) => two(minutes ? i * 5 : i)); if (!all.includes(now)) all.push(now);
+  box.replaceChildren(...all.sort().map(v => { const o = el('div','',v); o.id = box.id + v; o.setAttribute('role','option'); return o; }));
+}
+/* Marks what is chosen. go: also turns the wheel to it. */
+function paintWheel(box, go = '') {
+  const now = atParts()[+(box === $('minutes'))]; for (const o of box.children) o.setAttribute('aria-selected',o.textContent === now);
+  const on = $(box.id + now); box.setAttribute('aria-activedescendant',on.id); if (!go) return;
+  const top = [...box.children].indexOf(on) * on.offsetHeight; box.aim = Math.abs(box.scrollTop - top) < 1 ? null : top; box.scrollTo({top, behavior:still.matches ? 'auto' : go});
+}
+function setWheel(box, v, go) {
+  const parts = atParts(); parts[+(box === $('minutes'))] = v; noteAt = parts.join(':'); if (!$(box.id + v)) drawWheel(box); paintWheel(box,go); showMore();
+}
+for (const box of wheels) {
+  box.onscroll = () => {
+    if (!noteAt || !box.children.length || $('clock').hidden) return;
+    if (box.aim != null) { if (Math.abs(box.scrollTop - box.aim) < 1) box.aim = null; return; }
+    const o = box.children[Math.max(0,Math.min(box.children.length - 1,Math.round(box.scrollTop / box.firstChild.offsetHeight)))]; if (o.getAttribute('aria-selected') !== 'true') setWheel(box,o.textContent);
+  };
+  /* Whoever turns it takes over from where it was going. */
+  for (const type of ['wheel','touchstart']) box.addEventListener(type,() => { box.aim = null; },{passive:true});
+  box.onclick = e => { const o = e.target.closest('[role=option]'); if (o) setWheel(box,o.textContent,'smooth'); };
+  box.onkeydown = e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return; const all = [...box.children], i = all.findIndex(o => o.getAttribute('aria-selected') === 'true');
+    const to = {ArrowUp:i - 1, ArrowDown:i + 1, Home:0, End:all.length - 1}[e.key];
+    if (to !== undefined) { e.preventDefault(); if (all[to]) setWheel(box,all[to].textContent,'smooth'); }
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); wheels[+(e.key === 'ArrowRight')].focus(); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openClock(false); $('eat').focus(); }
+    else if (/^\d$/.test(e.key)) {
+      e.preventDefault(); const most = box === $('hours') ? 23 : 59; typedNow = Date.now() - typedAt < 1500 && +(typedNow + e.key) <= most && typedNow.length === 1 ? typedNow + e.key : e.key; typedAt = Date.now(); setWheel(box,two(typedNow),'smooth');
+    }
+  };
+  box.onblur = () => { typedNow = ''; };
+}
+function openClock(on) {
+  $('clock').hidden = !on; $('eat').setAttribute('aria-expanded',on); if (!on) return;
+  openPicker(false); noteAt ||= '09:00'; $('clock').dataset.colon = lang === 'en' ? ':' : '.'; showMore();
+  for (const box of wheels) { drawWheel(box); paintWheel(box,'auto'); }
+  $('clock').scrollIntoView({block:'nearest', behavior:still.matches ? 'auto' : 'smooth'});
+}
+$('eat').onclick = () => openClock($('clock').hidden);
+$('timeless').onclick = () => { openClock(false); noteAt = ''; showMore(); $('eat').focus(); };
 const openMore = foldRow($('morehead'),$('morebody'),showMore);
 $('morehead').onclick = () => openMore($('morehead').getAttribute('aria-expanded') !== 'true');
 /* The date row opens a small calendar in the sheet itself, as in Calendar on iPhone. */
@@ -2494,7 +2580,7 @@ function paintPicks() {
 }
 /* From one date to another, in any order. */
 function pickRange(a, b, focus = true) { const [from,to] = inOrder({a,b}); setNoteDate(from,to,b); setError('ename',''); if (from < to) say(rangeText({from,to})); if (focus) $('pickdays').querySelector(`[data-pick="${pickStop}"]`).focus({preventScroll:true}); }
-function openPicker(on) { $('picker').hidden = !on; $('edate').setAttribute('aria-expanded',on); }
+function openPicker(on) { if (on) openClock(false); $('picker').hidden = !on; $('edate').setAttribute('aria-expanded',on); }
 $('edate').onclick = () => { openPicker($('picker').hidden); pickMonth = +noteValue.slice(5,7)-1; pickStop = noteValue; drawPicker(); if (!$('picker').hidden) $('picker').scrollIntoView({block:'nearest'}); };
 /* Dates are chosen as in the calendar behind the sheet: a click is one date, dragging is several, and with a finger the date is held first.
    Shift with a click or an arrow key goes on from the date that was chosen last. trace is the press: from where, up to where, and the button it began on. */
@@ -2557,7 +2643,7 @@ function dayRows(x, own, date) {
     const words = [kindIcon(kind),el('span','n',el('b','',name),' ',el('small','',about),...(said ? [' ',el('small','said',said)] : []))]; if (!open) return el('li','',el('div','dayrow',...words));
     const b = el('button','dayrow',...words,' ',el('span','edit',T('Ubah'),chevron())); b.type = 'button'; b.onclick = open; return el('li','',b);
   };
-  const rows = own.map(e => row('own',e.name,(guest ? (together && e.by === tagOf(guest.me) ? T('Acara Anda') : msg('from',e.from || guest.owner)) : e.from ? msg('from',e.from) : T('Acara Anda')) + (e.to ? ', ' + whenText(e) : e.repeat ? ', ' + everyText(e) : ''),viewing ? null : () => ifDone(() => openNote(e,date)),e.note));
+  const rows = own.map(e => row('own',e.name,(guest ? (together && e.by === tagOf(guest.me) ? T('Acara Anda') : msg('from',e.from || guest.owner)) : e.from ? msg('from',e.from) : T('Acara Anda')) + (e.to ? ', ' + whenText(e) : [e.repeat && everyText(e),timeText(e)].filter(Boolean).map(t => ', ' + t).join('')),viewing ? null : () => ifDone(() => openNote(e,date)),e.note));
   const off = new Set(), all = [].concat(x);
   for (const x of all) { const name = x.hol || x.joint && T('Cuti bersama'); if (name && !off.has(name)) { off.add(name); rows.push(row(x.hol ? 'hol' : 'joint',name,T('Hari libur'))); } }
   for (const rest of new Set(all.map(x => x.rest).filter(Boolean))) rows.push(row('rest',msg('breakDays',rest.days),msg('breakAbout',rangeText(rest),leaveText(rest))));
@@ -2569,7 +2655,7 @@ function openNote(e = null, date = null, name = '', to = date) {
   if (viewing) { openAsk(date); return; }
   if (e) e = state.events.find(x => keyOf(x) === keyOf(e)) ?? e;
   hideToast(); editing = e; noteDate = date; if (!note.open) opener = document.activeElement; hideTip(); $('addform').reset(); setError('ename',''); $('ename-h').textContent = seriesHint();
-  $('enote').value = e?.note ?? ''; $('enote').placeholder = T('Misalnya tempat, jam, atau barang bawaan'); repeats = e?.repeat ?? ''; openMore(false,true); if (e?.repeat) $('deletenote').dataset.why = T('Semua tanggal ulangannya ikut terhapus.'); else delete $('deletenote').dataset.why;
+  $('enote').value = e?.note ?? ''; $('enote').placeholder = T('Misalnya tempat atau barang bawaan'); openClock(false); noteAt = e?.at ?? ''; repeats = e?.repeat ?? ''; openMore(false,true); if (e?.repeat) $('deletenote').dataset.why = T('Semua tanggal ulangannya ikut terhapus.'); else delete $('deletenote').dataset.why;
   $('notetitle').textContent = e ? T('Ubah acara') : T('Acara baru'); $('deletenote').hidden = !e; resetHold();
   $('savenote').textContent = e ? T('Simpan perubahan') : T('Tambah acara'); $('ename').placeholder = e ? '' : T('Misalnya Arisan');
   $('noteday').replaceChildren(); $('noteday').hidden = true;
@@ -2688,8 +2774,8 @@ $('addform').onsubmit = async ev => {
     const was = editing, why = await editTogether(now); if (!note.open) { if (why) toast(T(why),'info'); return; } if (why) { setError('ename',T(why)); $('ename').focus(); return; }
     if (!was) track('add_event',{by:'friend'}); toast(was ? msg('edited',name) : msg('added',whenText(now),name)); closeNote(view === 'month' || noteDate ? null : $('add')); return;
   }
-  const {to, repeat, note:old, ...rest} = editing ?? {}, e = {...rest,...now}, land = dateAfter(e), m = +land.slice(5,7)-1;
-  state.events = [...state.events.filter(x => x !== editing),e].sort((x,y) => x.date.localeCompare(y.date)); state.month = m; if (!isShown(e)) makers.add(makerOf(e));
+  const {to, at, repeat, note:old, ...rest} = editing ?? {}, e = {...rest,...now}, land = dateAfter(e), m = +land.slice(5,7)-1;
+  state.events = [...state.events.filter(x => x !== editing),e].sort(byWhen); state.month = m; if (!isShown(e)) makers.add(makerOf(e));
   if (noteDate) dayStop = land;
   /* The month follows the event to its date. */
   if (view === 'month') { dayStop = land; history.replaceState(null,'',monthHash(m)); leavePhotos(); }
@@ -2769,7 +2855,7 @@ share.onclick = e => { const r = share.getBoundingClientRect(); if (e.target ===
 for (const [d,close] of [[note,leaveNote],[sheet,() => sheet.close()],[share,closeShare]]) {
   let from = null, by = 0, pulling = false, trail = [];
   d.addEventListener('touchstart',e => {
-    const t = e.touches[0]; from = null; if (pulling || !narrowTools.matches || e.touches.length > 1 || visualViewport.scale > 1.01 || t.clientY < d.getBoundingClientRect().top || e.target.closest('input,textarea,#deletenote,.hold')) return;
+    const t = e.touches[0]; from = null; if (pulling || !narrowTools.matches || e.touches.length > 1 || visualViewport.scale > 1.01 || t.clientY < d.getBoundingClientRect().top || e.target.closest('input,textarea,#deletenote,.hold,.clock')) return;
     for (let n = e.target; n !== d.parentElement; n = n.parentElement) if (n.scrollTop > 0) return;
     from = {x:t.clientX, y:t.clientY}; trail = [[e.timeStamp,0]];
   },{passive:true});
@@ -2993,7 +3079,7 @@ const STEPS = {
       const back = x.what === 'cut' && !x.back && button(T('Kembalikan'),msg('bringBack',e.name),async () => {
         if (await act('back',{id:x.id})) { shareNote(T(NOT_KEPT)); return; }
         if (guest) state = {...load(), month:state.month}; else settle(); beat(); draw(); openShare('changes'); toast(msg('isBack',e.name)); });
-      const about = e && el('div','about',dateLeaf(e.date),el('span','',el(x.what === 'cut' && !x.back ? 's' : 'b','',e.name),...[e.to || e.repeat ? whenText(e) : localDate(e.date,{weekday:'long',day:'numeric',month:'long'}),x.was && (x.was.name === e.name && whenText(x.was) === whenText(e) ? T('Catatan diubah') : msg('was',x.was.name,whenText(x.was))),x.back && T('Sudah dikembalikan')].filter(Boolean).map(t => el('small','',t))),...(back ? [back] : []));
+      const about = e && el('div','about',dateLeaf(e.date),el('span','',el(x.what === 'cut' && !x.back ? 's' : 'b','',e.name),...[e.to || e.repeat ? whenText(e) : localDate(e.date,{weekday:'long',day:'numeric',month:'long'}) + (e.at ? ', ' + timeText(e) : ''),x.was && (x.was.name === e.name && whenText(x.was) === whenText(e) ? T('Catatan diubah') : msg('was',x.was.name,whenText(x.was))),x.back && T('Sudah dikembalikan')].filter(Boolean).map(t => el('small','',t))),...(back ? [back] : []));
       return el('li','change',face(x.who,DID[x.what]),el('div','',el('p','did',el('span','',el('b','',x.who),' ',msg('act',x.what)),...(unread.has(x.id) ? [el('span','fresh',T('Baru'))] : []),at),...(about ? [about] : [])));
     };
     const box = el('div','log',...[...days].flatMap(([day,all]) => [el('h3','',dayName[day] ?? day),el('ul','',...all.map(one))])); box.tabIndex = 0; box.setAttribute('role','group'); box.setAttribute('aria-label',T('Perubahan teman'));
@@ -3142,7 +3228,7 @@ const without = (list, others) => { const there = new Set(others.map(keyOf)); re
 function settle(base = synced().events) {
   const a = account(); if (guest || !a) return; const add = without(state.events,base), cut = without(base,state.events), key = note.open && editing && keyOf(editing);
   agree({events:a.events.map(plainEvent)});
-  state.events = [...without(a.events,cut),...without(add,a.events)].map(e => ({...e})).sort((x,y) => x.date.localeCompare(y.date));
+  state.events = [...without(a.events,cut),...without(add,a.events)].map(e => ({...e})).sort(byWhen);
   if (key) editing = state.events.find(e => keyOf(e) === key) ?? editing;
   $('nosave').hidden = write('localStorage','moment-design',state);
 }
@@ -3372,7 +3458,7 @@ function showHits() {
   hits = groups.flatMap(g => g[1]); const none = !hits.length; let i = 0;
   $('hits').replaceChildren(...groups.map(([title,list],g) => {
     const head = el('h3','',title), box = el('div','',head,...list.map(x => {
-      const n = i++, day = localDate(nearDate(x),{weekday:'long',day:'numeric',month:'long'}), o = el('div','hit',dateLeaf(nearDate(x)),el('span','',el('b','',...marked(x.name,words)),el('small','',[day + (x.to ? ' - ' + longDate(x.to) : ''),x.repeat && everyText(x),x.from && msg('from',x.from)].filter(Boolean).join(', '))));
+      const n = i++, day = localDate(nearDate(x),{weekday:'long',day:'numeric',month:'long'}), o = el('div','hit',dateLeaf(nearDate(x)),el('span','',el('b','',...marked(x.name,words)),el('small','',[day + (x.to ? ' - ' + longDate(x.to) : ''),x.repeat && everyText(x),timeText(x),x.from && msg('from',x.from)].filter(Boolean).join(', '))));
       o.id = 'hit-' + n; o.setAttribute('role','option'); o.onclick = () => takeHit(n); return o;
     }));
     head.id = 'hits-' + g; head.setAttribute('role','presentation'); box.setAttribute('role','group'); box.setAttribute('aria-labelledby',head.id); return box;
@@ -3462,7 +3548,7 @@ const hideTip = () => { clearTimeout(tipTimer); tip.hidden = true; foresee(); };
 function showTip(b) {
   if ('flying' in $('page').dataset || range) return;
   const {date, month} = b.dataset, x = date && daysOf(+date.slice(5,7)-1,shownBreaks).find(x => x.date === date), count = date ? 0 : eventsIn(+month);
-  const lines = !date ? (count ? [['',msg('events',count)]] : []) : [...x.has.flatMap(e => [['own',e.name],...(e.to ? [['muted',whenText(e)]] : e.repeat ? [['muted',upper(everyText(e))]] : []),...(e.note ? [['muted said',e.note]] : [])]), ...(x.hol || x.joint ? [['',x.hol || T('Cuti bersama')]] : []), ...(x.rest ? breakLines(x) : [])];
+  const lines = !date ? (count ? [['',msg('events',count)]] : []) : [...x.has.flatMap(e => [['own',e.name],...(e.to ? [['muted',whenText(e)]] : e.repeat || e.at ? [['muted',[e.repeat && upper(everyText(e)),timeText(e)].filter(Boolean).join(', ')]] : []),...(e.note ? [['muted said',e.note]] : [])]), ...(x.hol || x.joint ? [['',x.hol || T('Cuti bersama')]] : []), ...(x.rest ? breakLines(x) : [])];
   /* A date without an event of its own says how to add one, and which long break that would make. Alone it waits a moment, so nothing flashes on the way to another date. */
   const free = date && !viewing && !x.own.length, then = free && breakWith(date).find(b => b.from <= date && date <= b.to), more = then && then.key !== x.rest?.key ? [['muted if',T('Kalau tambah acara di sini')],['rest',msg('breakDays',then.days)],['muted',msg('breakAbout',rangeText(then),leaveText(then))]] : [];
   const said = list => list.map(([cls,text]) => el('p',cls,text));
@@ -3620,7 +3706,7 @@ const ring = on => document.documentElement.toggleAttribute('data-ring',on);
 addEventListener('pointerdown',() => ring(false),true);
 /* Before anything else handles the key, so the ring is there when the focus moves. */
 addEventListener('keydown',e => {
-  if (e.key === 'Tab' || e.key.startsWith('Arrow') && (e.target.dataset?.date && e.target.dataset.date !== clicked || e.target.closest?.('.menu,.pickdays,.tick,[data-move]'))) ring(true);
+  if (e.key === 'Tab' || e.key.startsWith('Arrow') && (e.target.dataset?.date && e.target.dataset.date !== clicked || e.target.closest?.('.menu,.pickdays,.wheel,.tick,[data-move]'))) ring(true);
 },true);
 addEventListener('keydown',e => {
   if (e.key === 'Tab') clicked = null;

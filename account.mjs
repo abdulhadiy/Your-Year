@@ -26,6 +26,8 @@ export const SCHEMA = [
   `create table if not exists mails (id uuid primary key, sender text not null, receiver text not null, at timestamptz not null default now())`,
   /* A calendar app that follows a calendar: whose, for whom, and through which link that person got in. */
   `create table if not exists feeds (token text primary key, account uuid not null references accounts on delete cascade, person uuid not null references accounts on delete cascade, via text, items jsonb not null, unique (account, person))`,
+  /* Where that calendar is read, because an event has the time on the clock there. */
+  `alter table feeds add column if not exists zone text`,
   /* How often logging in went wrong, by day and reason. Nothing about who it was. */
   `create table if not exists slips (day date not null, why text not null, count int not null, primary key (day, why))`,
 ];
@@ -37,12 +39,20 @@ const hash = text => createHash('sha256').update(text).digest('hex');
 const alive = link => (link && link.until > Date.now() ? link : null);
 const open = m => m.joined || alive(m);
 /* An event is on one date, or on every date from date to to. */
+/* at: the time it starts. */
 /* repeat: every week or every month from that date to the end of the year. note: a text of its own. Both are part of what an event is, so a change of them is a change. */
-const keyOf = e => e.date + (e.to ? '/' + e.to : '') + e.name + (e.repeat ? '\n' + e.repeat : '') + (e.note ? '\n\n' + e.note : '');
-const plainEvent = ({ name, date, to, repeat, note }) => ({
+const keyOf = e =>
+  e.date +
+  (e.to ? '/' + e.to : '') +
+  e.name +
+  (e.at ? '\n@' + e.at : '') +
+  (e.repeat ? '\n' + e.repeat : '') +
+  (e.note ? '\n\n' + e.note : '');
+const plainEvent = ({ name, date, to, at, repeat, note }) => ({
   name,
   date,
   ...(to && { to }),
+  ...(at && { at }),
   ...(repeat && { repeat }),
   ...(note && { note }),
 });
@@ -55,7 +65,8 @@ const datesOf = e => {
   }
   return all;
 };
-const byDate = (a, b) => a.date.localeCompare(b.date);
+const byDate = (a, b) => a.date.localeCompare(b.date) || (a.at ?? '').localeCompare(b.at ?? '');
+const isTime = t => t === undefined || (typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t));
 const masked = mail => mail[0] + '•••' + mail.slice(mail.indexOf('@'));
 const isUuid = x => typeof x === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(x);
 const isMail = x => typeof x === 'string' && x.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
@@ -73,9 +84,11 @@ const eventOf = e => {
   const name = typeof e?.name === 'string' ? fit(e.name) : '';
   if (!name || !isDate(e.date)) return null;
   if ((e.note !== undefined && typeof e.note !== 'string') || ![undefined, 'week', 'month'].includes(e.repeat)) return null;
-  const note = fit(e.note ?? '', 500);
-  if (e.to === undefined || e.to === e.date) return plainEvent({ name, date: e.date, repeat: e.repeat, note });
-  return isDate(e.to) && e.to > e.date && !e.repeat ? plainEvent({ name, date: e.date, to: e.to, note }) : null;
+  if (!isTime(e.at)) return null;
+  const { at } = e,
+    note = fit(e.note ?? '', 500);
+  if (e.to === undefined || e.to === e.date) return plainEvent({ name, date: e.date, at, repeat: e.repeat, note });
+  return isDate(e.to) && e.to > e.date && !e.repeat ? plainEvent({ name, date: e.date, to: e.to, at, note }) : null;
 };
 
 /* What went wrong, in one word that the page turns into a sentence. */
@@ -196,7 +209,25 @@ const feedItem = x =>
   typeof x[3] === 'string' &&
   x[3].length <= 200 &&
   (x[4] === undefined || (typeof x[4] === 'string' && x[4].length <= 2000));
-function feedFile(events, items) {
+/* A time on the clock in a time zone, as the moment it is. Twice, because the clock may have changed in between. */
+function momentOf(clock, zone) {
+  const wall = Date.parse(clock + ':00Z'),
+    ahead = at => Date.parse(new Date(at).toLocaleString('sv-SE', { timeZone: zone }).replace(' ', 'T') + 'Z') - at;
+  return new Date(wall - ahead(wall - ahead(wall))).toISOString().replace(/[-:]|\.\d+/g, '');
+}
+const isZone = zone => {
+  try {
+    return typeof zone === 'string' && zone.length <= 64 && !!new Intl.DateTimeFormat('en', { timeZone: zone });
+  } catch {
+    return false;
+  }
+};
+/* The first and the last minute of an event on one of its dates: an hour, or up to the end of the last of several dates. The page has the same rule. */
+function minutesOf(e, date) {
+  const start = Date.parse(`${date}T${e.at}:00Z`);
+  return [start, e.to ? Date.parse(e.to) + DAY : start + 36e5].map(t => new Date(t).toISOString().slice(0, 16));
+}
+function feedFile(events, items, zone) {
   const plain = date => date.replaceAll('-', ''),
     next = date => plain(new Date(Date.parse(date) + DAY).toISOString().slice(0, 10)),
     clean = s =>
@@ -225,7 +256,7 @@ function feedFile(events, items) {
     events.flatMap(e =>
       datesOf(e).map(date => {
         const id = 'date-' + date + (e.to ? '-' + e.to : '') + '-' + [...e.name].map(c => c.codePointAt(0).toString(16)).join('');
-        return [id, [id, date, e.to ?? date, e.name, e.note]];
+        return [id, [id, date, e.to ?? date, e.name, e.note, e.at && minutesOf(e, date).map(t => momentOf(t, zone))]];
       }),
     ),
   );
@@ -237,12 +268,11 @@ function feedFile(events, items) {
     'X-WR-CALNAME:yoryer 27',
     'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
     'X-PUBLISHED-TTL:PT1H',
-    ...[...own.values(), ...items].flatMap(([id, from, to, name, about]) => [
+    ...[...own.values(), ...items].flatMap(([id, from, to, name, about, time]) => [
       'BEGIN:VEVENT',
       `UID:${id}@your-year`,
       `DTSTAMP:${stamp}`,
-      `DTSTART;VALUE=DATE:${plain(from)}`,
-      `DTEND;VALUE=DATE:${next(to)}`,
+      ...(time ? [`DTSTART:${time[0]}`, `DTEND:${time[1]}`] : [`DTSTART;VALUE=DATE:${plain(from)}`, `DTEND;VALUE=DATE:${next(to)}`]),
       `SUMMARY:${clean(name)}`,
       ...(about ? [`DESCRIPTION:${clean(about)}`] : []),
       'TRANSP:TRANSPARENT',
@@ -365,7 +395,7 @@ const DO = {
         note(a, me, role.m, 'cut', { ...old });
       } else if (old) {
         if (keyOf(old) === keyOf(now)) return;
-        for (const k of ['to', 'repeat', 'note']) delete old[k];
+        for (const k of ['to', 'at', 'repeat', 'note']) delete old[k];
         Object.assign(old, now);
         note(a, me, role.m, 'edit', now, plain);
       } else {
@@ -578,16 +608,16 @@ export function makeHandler({ db, google, mail }) {
     },
     /* An address for a calendar app, one for each person and calendar. It opens without logging in, because such an app cannot. */
     async 'POST feed'(request, link) {
-      const { items } = await readJson(request);
-      if (!Array.isArray(items) || items.length > 200 || !items.every(feedItem)) no(400, 'wrong');
+      const { items, zone } = await readJson(request);
+      if (!Array.isArray(items) || items.length > 200 || !items.every(feedItem) || (zone !== undefined && !isZone(zone))) no(400, 'wrong');
       return db.transaction(async q => {
         const me = (await sessionOf(q, request)) ?? no(401, 'login'),
           place = (await placeOf(q, link, me)) ?? no(410, 'gone');
         if (place.role.is === 'out') no(403, 'refused');
         const { rows } = await q(
-          `insert into feeds (token, account, person, via, items) values ($1, $2, $3, $4, $5)
-           on conflict (account, person) do update set via = excluded.via, items = excluded.items returning token`,
-          [token(), place.a.id, me.id, link, JSON.stringify(items)],
+          `insert into feeds (token, account, person, via, items, zone) values ($1, $2, $3, $4, $5, $6)
+           on conflict (account, person) do update set via = excluded.via, items = excluded.items, zone = excluded.zone returning token`,
+          [token(), place.a.id, me.id, link, JSON.stringify(items), zone ?? null],
         );
         return json({ feed: rows[0].token });
       });
@@ -599,7 +629,7 @@ export function makeHandler({ db, google, mail }) {
         a = await accountBy(q, feed.account),
         role = feed.via ? roleIn(a, feed.via, await accountBy(q, feed.person)) : a.id === feed.person && { is: 'owner' };
       if (!role || role.is === 'out') no(404, 'gone');
-      return new Response(feedFile(a.doc.events, feed.items), {
+      return new Response(feedFile(a.doc.events, feed.items, feed.zone ?? 'Asia/Jakarta'), {
         headers: {
           'content-type': 'text/calendar; charset=utf-8',
           'content-disposition': 'inline; filename="yoryer-27.ics"',

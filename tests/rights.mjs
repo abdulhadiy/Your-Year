@@ -327,6 +327,23 @@ const jar = rani.cookie();
     /DTSTART;VALUE=DATE:20270705\r\nDTEND;VALUE=DATE:20270710\r\nSUMMARY:Liburan/.test((await read(feed)).text),
   );
   await owner.act('events', { add: [{ name: 'Kos', date: '2027-08-31', repeat: 'month', note: 'Transfer;\nsimpan bukti' }] });
+  await owner.act('events', { add: [{ name: 'Rapat', date: '2027-02-13', at: '09:00' }] });
+  const at = async (zone, moment) => {
+    const { status } = await owner.ask('POST', 'feed', { body: { items, zone } });
+    return status === 200 && (await read(feed)).text.includes(moment);
+  };
+  ok(
+    'a time is there as the moment it is, in Jakarta',
+    (await read(feed)).text.includes('DTSTART:20270213T020000Z\r\nDTEND:20270213T030000Z'),
+  );
+  ok('or in the zone of the one who follows', await at('Asia/Jayapura', 'DTSTART:20270213T000000Z\r\nDTEND:20270213T010000Z'));
+  ok('a zone that does not exist is refused', (await owner.ask('POST', 'feed', { body: { items, zone: 'Bulan/Kawah' } })).status === 400);
+  ok(
+    'and a time that cannot be',
+    (
+      await Promise.all(['24:00', '9:00', 900, ''].map(x => owner.act('events', { add: [{ name: 'X', date: '2027-02-13', at: x }] })))
+    ).every(r => r.status === 400),
+  );
   const routine = (await read(feed)).text;
   ok(
     'a routine is there on each of its dates, with its note',

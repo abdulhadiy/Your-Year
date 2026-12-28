@@ -17,6 +17,7 @@ const queue = [
   ['range'],
   ['fingers'],
   ['routine'],
+  ['jam'],
   ['move'],
   ['languages'],
   ['first'],

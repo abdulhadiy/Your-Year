@@ -80,12 +80,25 @@ async function calendar(input) {
 }
 
 const day = text => /^202[78]-\d\d-\d\d$/.test(text) && !isNaN(Date.parse(text));
+const minute = text => text === undefined || (/^202[78]-\d\d-\d\dT\d\d:\d\d$/.test(text) && !isNaN(Date.parse(text)));
 const text = (value, max) => typeof value === 'string' && value.length <= max;
 const valid = list =>
   Array.isArray(list) &&
   list.length > 0 &&
   list.length <= 5000 &&
-  list.every(e => e && text(e.id, 400) && text(e.name, 200) && text(e.about, 2000) && day(e.from) && day(e.to) && e.from <= e.to);
+  list.every(
+    e =>
+      e &&
+      text(e.id, 400) &&
+      text(e.name, 200) &&
+      text(e.about, 2000) &&
+      day(e.from) &&
+      day(e.to) &&
+      e.from <= e.to &&
+      minute(e.start) &&
+      minute(e.end) &&
+      !e.start === !e.end,
+  );
 
 /* The same accounts as on the live site, with a database of this computer's own in .data. */
 let kept;
@@ -158,7 +171,7 @@ export function createServer({
     if (busy) return send(409, '{}');
     busy = true;
     try {
-      const input = events.map(({ id, from, to, name, about }) => ({ id, from, to, name, about }));
+      const input = events.map(({ id, from, to, name, about, start, end }) => ({ id, from, to, name, about, start, end }));
       const { added, removed } = await write(
         JSON.stringify({ name: 'yoryer 27', was: ['2027 yoryer', 'Yoryer 2027', 'Your Year 2027'], browser, events: input }),
       );

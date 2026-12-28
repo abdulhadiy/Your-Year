@@ -10,14 +10,25 @@ const dayOf = (text, add = 0) => {
   return new Date(y, m - 1, d + add);
 };
 
+const minuteOf = text => {
+  const [y, m, d, h, min] = text.split(/\D/).map(Number);
+  return new Date(y, m - 1, d, h, min);
+};
+
 /* there: [{url, title, from, to, whole}], from and to being the first and the last day. Gives what to add and the places of what to delete. */
 function compare(there, { events, browser }) {
   const key = (from, to, title) => [from.toDateString(), to.toDateString(), title].join('|');
   const marked = there.map(e => !!e.url?.startsWith(MARK));
   const byHand = new Set(there.flatMap((e, i) => (marked[i] || !e.whole ? [] : [key(e.from, e.to, e.title)])));
-  const all = events.map(e => [MARK + encodeURIComponent(e.id) + '?' + encodeURIComponent([e.from, e.to, e.name, e.about].join('|')), e]);
+  const all = events.map(e => [
+    MARK +
+      encodeURIComponent(e.id) +
+      '?' +
+      encodeURIComponent([e.from, e.to, e.name, e.about, ...(e.start ? [e.start, e.end] : [])].join('|')),
+    e,
+  ]);
   const known = new Set(all.map(([url]) => url));
-  const wanted = new Map(all.filter(([, e]) => !byHand.has(key(dayOf(e.from), dayOf(e.to), e.name))));
+  const wanted = new Map(all.filter(([, e]) => e.start || !byHand.has(key(dayOf(e.from), dayOf(e.to), e.name))));
   const old = [];
   there.forEach((e, i) => {
     if (!marked[i]) return;
@@ -85,9 +96,9 @@ function viaStore(input) {
     event.calendar = calendar;
     event.title = e.name;
     event.notes = e.about;
-    event.allDay = true;
-    event.startDate = date(dayOf(e.from));
-    event.endDate = date(dayOf(e.to));
+    event.allDay = !e.start;
+    event.startDate = date(e.start ? minuteOf(e.start) : dayOf(e.from));
+    event.endDate = date(e.end ? minuteOf(e.end) : dayOf(e.to));
     event.URL = $.NSURL.URLWithString(e.url);
     const error = $();
     check(store.saveEventSpanCommitError(event, 0, false, error), error);
@@ -124,9 +135,9 @@ function viaCalendarApp(input) {
       app.Event({
         summary: e.name,
         description: e.about,
-        startDate: dayOf(e.from),
-        endDate: dayOf(e.to, 1),
-        alldayEvent: true,
+        startDate: e.start ? minuteOf(e.start) : dayOf(e.from),
+        endDate: e.end ? minuteOf(e.end) : dayOf(e.to, 1),
+        alldayEvent: !e.start,
         url: e.url,
       }),
     );
