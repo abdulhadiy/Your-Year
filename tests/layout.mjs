@@ -695,6 +695,21 @@ async function pickMonth() {
       };
     });
     ok(`${at}: fits the screen`, r.inside && !r.cut.length, JSON.stringify(r));
+    /* An older Safari makes a popover as tall as the screen by itself. Its rows must not follow. */
+    const tall = await p.evaluate(() => {
+      const heights = () => [...monthmenu.children].map(b => b.offsetHeight),
+        own = [...document.styleSheets[0].cssRules].some(r => r.selectorText === '[popover]' && r.style.height === 'auto');
+      const a = heights(),
+        m = monthmenu.getBoundingClientRect(),
+        left = m.left,
+        right = document.documentElement.clientWidth - m.right;
+      monthmenu.style.height = '100%';
+      const b = heights();
+      monthmenu.style.height = '';
+      return { own, same: a.join() === b.join(), most: Math.max(...a), left, right };
+    });
+    ok(`${at}: rows stay as low as their name`, tall.own && tall.same && tall.most <= 48, JSON.stringify(tall));
+    if (w < 760) ok(`${at}: as far from both edges`, Math.abs(tall.left - tall.right) < 1, JSON.stringify(tall));
     await checkAxe(p, `${at}: axe`);
     await p.keyboard.press('ArrowDown');
     await p.keyboard.press('ArrowRight');

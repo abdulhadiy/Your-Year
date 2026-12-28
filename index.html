@@ -814,7 +814,9 @@ kbd{min-width:24px;padding:1px 6px;border-radius:7px;background:var(--tile) var(
 .menu button:focus-visible{outline-offset:-4px;border-radius:18px}
 /* The open month is filled and named as current. */
 .monthmenu:popover-open{display:grid}
-.monthmenu{grid-template-columns:repeat(3,1fr);gap:var(--s2);width:22rem;max-width:calc(100vw - 16px);padding:var(--s3);border-radius:var(--card)}
+/* Safari on an iPhone that is not up to date takes the height a popover has by itself for the whole screen, and stretches what is in it. */
+[popover]{height:auto}
+.monthmenu{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(44px,max-content);align-content:start;gap:var(--s2);width:22rem;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto;overscroll-behavior:contain;padding:var(--s3);border-radius:var(--card)}
 .monthmenu button{min-height:44px;padding:0 var(--s1);border-radius:var(--radius);font-size:var(--t1);text-align:center}
 .monthmenu button:not(:last-child){border-bottom:0}
 .monthmenu [aria-current],.monthmenu [aria-current]:hover{background:var(--sheen) var(--solid);box-shadow:var(--rim),var(--set);color:var(--on-solid);font-weight:600}
@@ -3524,7 +3526,9 @@ fillMonthMenu();
 monthMenu.addEventListener('beforetoggle',e => {
   if (e.newState !== 'open') return; const a = $('pvmonth').getBoundingClientRect();
   [...monthMenu.children].forEach((b,m) => { if (m === state.month) b.setAttribute('aria-current','true'); else b.removeAttribute('aria-current'); });
-  monthMenu.style.left = Math.max(8,Math.min(a.left,document.documentElement.clientWidth - 360)) + 'px'; monthMenu.style.top = a.bottom + 8 + 'px';
+  /* On a phone it is as wide as the card below, elsewhere it starts at the title. */
+  const all = document.documentElement.clientWidth, small = all < 760, edge = all < 375 ? 8 : 16;
+  monthMenu.style.width = small ? Math.min(all - 2 * edge,448) + 'px' : ''; monthMenu.style.left = (small ? edge : Math.max(8,Math.min(a.left,all - 360))) + 'px'; monthMenu.style.top = a.bottom + 8 + 'px';
 });
 monthMenu.addEventListener('toggle',e => { $('pvmonth').setAttribute('aria-expanded',e.newState === 'open'); if (e.newState === 'open') monthMenu.children[state.month].focus(); });
 monthMenu.onkeydown = e => {
