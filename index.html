@@ -2397,7 +2397,14 @@ let noteValue = '', noteEnd = '', pickMonth = 0, pickStop = '', picking = 'edate
 /* The first and the last date of the event. One date is both. */
 function setNoteDate(date, end = date) {
   noteValue = date; noteEnd = end; for (const [id,d] of [['datevalue',date],['endvalue',end]]) $(id).textContent = localDate(d,{day:'numeric',month:'short',year:'numeric'});
-  pickStop = picking === 'eend' ? end : date; pickMonth = +pickStop.slice(5,7)-1; drawPicker();
+  pickStop = picking === 'eend' ? end : date; pickMonth = +pickStop.slice(5,7)-1; drawPicker(); if (noteDate && !editing) aboutDates(date,end);
+}
+/* A sheet opened from the calendar has its dates as the title and shows what is already on them. The same dates are marked behind it. */
+function aboutDates(date, to) {
+  $('notetitle').textContent = to > date ? rangeText({from:date, to}) : localDate(date,{weekday:'long',day:'numeric',month:'long'});
+  const rests = findBreaks(), x = MONTHS.slice(+date.slice(5,7)-1,+to.slice(5,7)).flatMap((_,i) => daysOf(+date.slice(5,7)-1 + i,rests)).filter(x => date <= x.date && x.date <= to);
+  $('noteday').replaceChildren(...dayRows(x,shown().filter(e => e.date <= to && date <= endOf(e)),date)); $('noteday').hidden = !$('noteday').children.length;
+  if (to > date || range) { setRange(date,to); range.open = true; }
 }
 /* The last date never comes before the first. */
 const lowest = () => picking === 'eend' ? noteValue : dateOf(0,1);
@@ -2455,11 +2462,11 @@ function openNote(e = null, date = null, name = '', to = date) {
   if (viewing) { openAsk(date); return; }
   if (e) e = state.events.find(x => keyOf(x) === keyOf(e)) ?? e;
   hideToast(); editing = e; noteDate = date; if (!note.open) opener = document.activeElement; hideTip(); $('addform').reset(); setError('ename',''); $('ename-h').textContent = '';
-  $('notetitle').textContent = e ? T('Ubah acara') : date ? to > date ? rangeText({from:date, to}) : localDate(date,{weekday:'long',day:'numeric',month:'long'}) : T('Acara baru'); $('deletenote').hidden = !e; resetHold();
-  const rests = findBreaks(), x = !e && date && MONTHS.slice(+date.slice(5,7)-1,+to.slice(5,7)).flatMap((_,i) => daysOf(+date.slice(5,7)-1 + i,rests)).filter(x => date <= x.date && x.date <= to), own = x ? shown().filter(e => e.date <= to && date <= endOf(e)) : [];
+  $('notetitle').textContent = e ? T('Ubah acara') : T('Acara baru'); $('deletenote').hidden = !e; resetHold();
   $('savenote').textContent = e ? T('Simpan perubahan') : T('Tambah acara'); $('ename').placeholder = e ? '' : T('Misalnya Arisan');
-  $('noteday').replaceChildren(...(x ? dayRows(x,own,date) : [])); $('noteday').hidden = !$('noteday').children.length;
-  $('datefield').hidden = $('endfield').hidden = !!x;
+  $('noteday').replaceChildren(); $('noteday').hidden = true;
+  /* The title already says the date. With a finger the last one can still be chosen here, for who does not know that a date can be held and dragged. */
+  $('datefield').hidden = !e && !!date; $('endfield').hidden = !e && !!date && !touch.matches;
   $('ename').value = e ? e.name : name; picking = 'edate'; if (e) setNoteDate(e.date,endOf(e)); else if (date) setNoteDate(date,to); else setNoteDate(view === 'year' && today().startsWith(YEAR) ? today() : dayStop);
   /* Nothing has been said about the date yet, so the calendar is open. */
   openPicker(!e && !date && (view === 'year' || !!name)); if (name) $('ename').oninput();
@@ -3410,9 +3417,13 @@ $('page').addEventListener('keydown',e => {
   if (from) setRange(from,next); stopAt(next).focus(); if (from) { hideTip(); say(chosenText()); }
 });
 
-/* Several dates at once: press a date with the mouse, drag to another one, let go. Shift and an arrow key do the same from the date in focus, and Enter opens it.
+/* Several dates at once: press a date with the mouse, or hold it with a finger, drag to another one, let go. Shift and an arrow key do the same from the date in focus, and Enter opens it.
    a is where it began and b where it is now, so it can also go backwards. The dates stay marked behind the sheet until that closes. */
 let range = null, held = null, dragged = false;
+/* With a finger a date is held first, because moving at once scrolls the page or changes the month. byTouch lasts until the finger is up. */
+const HOLD_DATE = 400; let press = null, byTouch = false;
+const noPress = () => { clearTimeout(press?.timer); press = null; };
+function takeDate() { held = press.date; press = swipe = null; byTouch = true; hideTip(); document.documentElement.dataset.choosing = ''; setRange(held,held); navigator.vibrate?.(8); }
 const inOrder = ({a,b}) => a < b ? [a,b] : [b,a], chosenText = () => { const [from,to] = inOrder(range); return from === to ? dayText(from) : rangeText({from,to}); };
 function setRange(a = null, b = null) { if (!a && !range) return; range = a && {a,b}; paintRange(); }
 function paintRange() {
@@ -3428,21 +3439,27 @@ function openRange() {
 function endPress() { held = null; delete document.documentElement.dataset.choosing; }
 const stopRange = () => { if (!held) return; endPress(); setRange(); };
 $('page').addEventListener('pointerdown',e => {
-  dragged = false; const day = e.target.closest('[data-date]'); setRange();
+  dragged = false; const day = e.target.closest('[data-date]'); noPress(); stopRange(); setRange();
+  if (day && e.pointerType === 'touch' && e.isPrimary && !viewing && !loading) { byTouch = false; press = {date:day.dataset.date, x:e.clientX, y:e.clientY, timer:setTimeout(takeDate,HOLD_DATE)}; }
   if (day && e.pointerType === 'mouse' && e.button === 0 && !e.ctrlKey && !viewing && !loading) held = day.dataset.date;
 });
 addEventListener('pointermove',e => {
+  if (press && Math.hypot(e.clientX - press.x,e.clientY - press.y) > 10) noPress();
   if (!held) return; if (!(e.buttons & 1)) { stopRange(); return; }
   /* Between two dates, and beside the calendar, the last one stays chosen. */
   const now = document.elementFromPoint(e.clientX,e.clientY)?.closest('#yearbox [data-date],#stage [data-date]')?.dataset.date; if (!now || now === (range?.b ?? held)) return;
   if (!range) { hideTip(); document.documentElement.dataset.choosing = ''; } setRange(held,now);
 });
 addEventListener('pointerup',() => {
-  if (!held) return; const from = held, chosen = range; endPress(); if (!chosen) return;
-  /* Back on the first date it is an ordinary click again. */
-  if (chosen.b === from) { setRange(); return; } dragged = true; setTimeout(() => { dragged = false; }); openRange();
+  noPress(); if (!held) return; const from = held, chosen = range; endPress(); if (!chosen) return;
+  /* Back on the first date it is an ordinary click again. After a hold no click follows, so that date opens here. */
+  if (chosen.b === from && !byTouch) { setRange(); return; } dragged = true; setTimeout(() => { dragged = false; }); openRange();
 });
-addEventListener('pointercancel',stopRange); addEventListener('blur',stopRange);
+for (const type of ['pointercancel','blur']) addEventListener(type,() => { noPress(); stopRange(); });
+/* While a held date is dragged the page stays where it is, and letting go is not also a tap on what has opened there. */
+for (const type of ['touchmove','touchend']) $('page').addEventListener(type,e => { if (byTouch && e.cancelable) e.preventDefault(); if (type === 'touchend' && !e.touches.length) byTouch = false; },{passive:false});
+$('page').addEventListener('touchcancel',() => { byTouch = false; });
+$('page').addEventListener('contextmenu',e => { if (press || byTouch) e.preventDefault(); });
 /* While dragging no key does anything else. Escape lets go of the dates. */
 addEventListener('keydown',e => {
   if (held && range) { e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { stopRange(); dragged = true; } }
