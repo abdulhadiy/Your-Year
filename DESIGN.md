@@ -42,7 +42,8 @@ Sejak permintaan 24 Desember 2026 semua komponen meniru material iOS 26. Isi ada
 | Hasil Export muncul sebagai pop-up dengan tombol buka dan Mengerti | Pemilik produk memintanya, menggantikan teks di bawah pilihan. Pop-up menunggu sampai dijawab, jadi peringatan foto kecil tidak terlewat. Kemajuan dan kegagalan tetap tertulis di lembarnya. |
 | Google Calendar langsung memakai akun yang sedang login | Pemilik produk memintanya. Jendela Google hanya meminta izin, tidak menanyakan akun lagi. |
 | Kalender di perangkat berlangganan, bukan mengunduh file | Pemilik produk memintanya. Aplikasi Kalender terbuka terisi, dan perubahan berikutnya masuk sendiri. Barisnya hanya ada di Apple dan Windows, dengan nama aplikasinya, karena di Android isinya sama dengan Google Calendar. |
-| Google Calendar menjadi pilihan sendiri di Digital | Pemilik produk memilihnya. Tujuannya akun Google, bukan perangkat, jadi sama di semua sistem. Login yoryer sudah dilakukan sebelum pilihannya terbuka; jendela Google hanya meminta izin kalendernya. Tidak ditampilkan selama Client ID belum ada, supaya tidak ada pilihan yang gagal. |
+| Gambar di lembar Export berwarna | Pemilik produk memintanya, supaya serasi dengan lambang Google Calendar. Kalender Apple merah, Outlook biru, kalender dinding hijau, kalender meja kuning, dan kalender meja kecil biru. Semuanya petak 60px. Warnanya hanya di petaknya: kertas di atasnya tetap sama dengan hasil cetak. |
+| Google Calendar menjadi pilihan sendiri di Digital | Pemilik produk memilihnya. Tujuannya akun Google, bukan perangkat, jadi sama di semua sistem. Login yoryer sudah dilakukan sebelum pilihannya terbuka; jendela Google hanya meminta izin kalendernya. Tidak ditampilkan selama Client ID belum ada, supaya tidak ada pilihan yang gagal. Gambarnya lambang Google Calendar dengan warna aslinya, di atas petak putih seukuran gambar pilihan lain, supaya tujuannya langsung dikenali. |
 | Export meminta login dulu, baru menampilkan pilihannya | Pemilik produk memintanya pada 26 Desember 2026, menggantikan login setelah format dipilih. Setelah login pilihannya langsung terbuka. Sama di ponsel dan desktop. |
 | Akun dan lainnya di satu tombol bulat di ujung kanan | Pemilik produk memintanya. Isinya inisial setelah login dan ikon orang sebelum login, jadi bahasa selalu bisa diganti tanpa akun. Sebelum login tombol ini langsung membuka lembar Login, tanpa lembar Akun di antaranya (permintaan pemilik produk). Halaman lihat dan undangan tanpa login tidak punya akun, jadi di sana pilihan EN dan ID berdiri langsung di kepala halaman. Bahasa tidak punya pintasan. |
 | Bagian Lainnya di lembar akun | Bahasa, Lihat pembuat, Laporkan bug, Keluar, dan Hapus akun jarang dipakai, jadi ada di satu bagian yang tertutup setiap kali lembar dibuka (permintaan pemilik produk). Panah memutar dan barisnya turun 220 ms, tanpa gerak kalau perangkat memintanya. Sebelum login isinya tiga baris pertama. |
@@ -176,7 +177,7 @@ Ukuran sama di kedua mode: huruf `--t0` sampai `--t3` (13, 15, 17, 28px), jarak 
 
 ### Mode gelap
 
-Mengikuti pengaturan perangkat, tanpa tombol sendiri. Merah dibuat lebih terang supaya terbaca di latar gelap, dan tombol utama berbalik jadi putih. Kepekatan kaca dipilih supaya teksnya tetap 4,5:1 di atas foto putih maupun hitam. File cetak selalu terang, dan warnanya tertulis di `INK`.
+Awalnya mengikuti pengaturan perangkat, dan bisa dipilih sendiri di Tampilan. Merah dibuat lebih terang supaya terbaca di latar gelap, dan tombol utama berbalik jadi putih. Kepekatan kaca dipilih supaya teksnya tetap 4,5:1 di atas foto putih maupun hitam. File cetak selalu terang, dan warnanya tertulis di `INK`.
 
 ## Komponen
 

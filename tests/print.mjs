@@ -320,13 +320,32 @@ async function sheetSteps() {
     l
       .filter(b => {
         const a = b.getBoundingClientRect(),
-          c = b.querySelector('.leaves,.leafpic').getBoundingClientRect(),
+          c = b.querySelector('.huepic,.leafpic').getBoundingClientRect(),
           t = b.querySelector('b').getBoundingClientRect();
         return c.top - 3 < a.top + 8 || c.bottom + 4 > a.bottom - 8 || c.right > t.left - 8;
       })
       .map(b => b.dataset.format),
   );
   ok('each picture, with its wire and leaves, stays inside its row', !loose.length, loose.join());
+  const hues = await p.locator('.format').evaluateAll(l =>
+    l.map(b => {
+      const s = getComputedStyle(b.querySelector('.huepic,.leafpic.hue i')),
+        t = b.querySelector('.huepic,.leafpic'),
+        page = b.querySelector('.leaves')?.getBoundingClientRect(),
+        r = t.getBoundingClientRect();
+      return [
+        s.backgroundImage,
+        r.width === 60 &&
+          r.height === 60 &&
+          (!page || (page.left > r.left + 4 && page.right < r.right - 4 && page.top > r.top + 6 && page.bottom < r.bottom - 6)),
+      ];
+    }),
+  );
+  ok(
+    'every picture has a colour of its own, on a tile of one size',
+    new Set(hues.map(h => h[0])).size === 4 && hues.every(h => h[1]),
+    JSON.stringify(hues),
+  );
   const rows = await p.locator('.format').evaluateAll(l => l.map(b => [b.querySelector('b').textContent, b.offsetWidth, b.offsetHeight]));
   ok(
     'the device comes first, equal to the printed formats',
@@ -593,7 +612,9 @@ async function google() {
   await openPrint(p);
   ok(
     'Google Calendar first, the device after it',
-    (await p.locator('section[aria-labelledby=digital] .format b').allInnerTexts()).join() === 'Google Calendar,Kalender di perangkat',
+    (await p.locator('section[aria-labelledby=digital] .format b').allInnerTexts()).join() === 'Google Calendar,Kalender di perangkat' &&
+      (await p.isVisible('[data-format=google] .brandpic svg')) &&
+      !(await p.locator('[data-format=device] .brandpic').count()),
   );
   await checkAxe(p, 'axe with Google');
   await p.screenshot({ path: `${out}/google.png` });

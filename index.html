@@ -193,7 +193,12 @@ h2{font-size:var(--t2);font-weight:600;line-height:1.3}
 @media(prefers-reduced-motion:no-preference){.format[aria-busy]::after{animation:turn .8s linear infinite}}
 @keyframes turn{to{rotate:1turn}}
 .format>span:first-child{display:grid;place-items:center;flex:none;width:72px;height:72px}
-.format canvas{display:block;max-width:70px;max-height:62px}
+.format canvas{display:block;max-width:48px;max-height:42px}
+/* Each way out has a colour of its own, from the same family as the sign of Google Calendar. The paper on it stays as it is printed. */
+.hue{--from:#4285f4;--to:#1967d2}
+.hue.wall{--from:#3dba62;--to:#188038}
+.hue.desk{--from:#fcc934;--to:#f29900}
+.huepic{display:grid;place-items:center;width:60px;height:60px;border-radius:14px;background:linear-gradient(var(--from),var(--to));box-shadow:inset 0 1px 0 #ffffff59,0 0 0 .5px #00000026,0 1px 2px #00000040,0 10px 16px -6px #00000059}
 /* The picture is a small calendar of paper: two more leaves below the first, wire along the top as on the printed one, and light from above. */
 .leaves{position:relative;border-radius:1.5px;box-shadow:0 1.5px 0 -.5px #e9e9ed,0 2px 0 -.5px #b9b9c0,0 3.5px 0 -1.5px #dcdce1,0 4px 0 -1.5px #a9a9b1,0 5px 4px -2px #0000004d,0 12px 16px -6px #00000059}
 .leaves::before{content:'';position:absolute;z-index:1;inset:-2.5px 3.5px auto 6px;height:5px;background:linear-gradient(90deg,#77777e 0 .5px,#b4b4bb .5px 1px,#5b5b61 1px 1.5px,#0000 1.5px) 0 0/4px 100% round;border-radius:1px}
@@ -207,6 +212,11 @@ h2{font-size:var(--t2);font-weight:600;line-height:1.3}
 .leafpic{display:grid;grid-template-rows:auto 1fr;width:60px;height:60px;border-radius:14px;overflow:hidden;background:linear-gradient(#fff 45%,#e9e9ee);color:#1c1c1e;box-shadow:0 0 0 .5px #00000026,0 1px 2px #00000040,0 10px 16px -6px #00000059;text-align:center}
 .leafpic i{padding:2px 0;background:linear-gradient(#3f3f43,#1c1c1e);box-shadow:inset 0 1px 0 #ffffff3d,0 1px 2px #00000040;color:#fff;font-size:var(--t0);line-height:1.1;font-style:normal;font-weight:600}
 .leafpic em{align-self:center;font-size:var(--t3);font-style:normal;line-height:1}
+.leafpic.hue.apple{--from:#dc3226;--to:#b3261e}
+.leafpic.hue.outlook{--from:#0f6cbd;--to:#0c4f8c}
+.leafpic.hue i{background:linear-gradient(var(--from),var(--to))}
+.brandpic{grid-template-rows:1fr;place-items:center}
+.brandpic svg{width:36px;height:36px}
 .note .hint{margin-top:var(--s3)}
 /* Stays at the foot of the sheet, so it is seen without scrolling. */
 #printnote{position:sticky;z-index:2;bottom:0;margin-top:var(--s4)}
@@ -2091,7 +2101,7 @@ async function openExport(run) {
   if (!sheet.open) sheet.showModal(); if (GOOGLE_CLIENT_ID) loadGoogle().catch(() => {});
   if (printing) return;
   const plan = printPlans()[state.month], previews = Object.entries(FORMATS).map(([id,f]) => {
-    const canvas = el('canvas'), k = 216 / Math.max(f.w,f.h), b = el('button','format',el('span','',el('span','leaves',canvas)),el('span','',el('b','',T(f.name)),el('small','',T(f.about))));
+    const canvas = el('canvas'), k = 216 / Math.max(f.w,f.h), b = el('button','format',el('span','',el('span',`huepic hue ${id}`,el('span','leaves',canvas))),el('span','',el('b','',T(f.name)),el('small','',T(f.about))));
     canvas.width = f.w * k; canvas.height = f.h * k; b.type = 'button'; b.dataset.format = id; b.onclick = withAccount(id,() => savePrint(f));
     return pictures => { const g = canvas.getContext('2d'); drawPage(g,k,f,plan,pictures); return b; };
   });
@@ -2100,12 +2110,16 @@ async function openExport(run) {
   const chosen = run && sheet.open && $('formats').querySelector(`[data-format=${run}]`); if (chosen) { chosen.focus(); chosen.click(); }
 }
 /* Equal to the printed formats: one press, and the dates are in a calendar app. */
-function digitalRow(id, mark, name, about, then) {
-  const b = el('button','format',el('span','',el('span','leafpic',el('i','',MONTHS[state.month].slice(0,3)),el('em','',mark))),el('span','',el('b','',name),el('small','',about)));
+/* The sign of Google Calendar, on the way that leads there. Drawn on a white tile, so it stands out in the dark too. */
+const googleCalendarSign = () => el('span','leafpic brandpic',colored('','-3.75 -3.75 200 200',[['#fff','M148.9 43.6 101.5 38.4 43.6 43.6 38.4 96.3 43.6 148.9 96.3 155.5 148.9 148.9 154.1 94.9z'],['#1A73E8','M65.211 125.276c-3.934-2.658-6.658-6.539-8.145-11.671l9.132-3.763c.829 3.158 2.276 5.605 4.342 7.342 2.053 1.737 4.553 2.592 7.474 2.592 2.987 0 5.553-.908 7.697-2.724s3.224-4.132 3.224-6.934c0-2.868-1.132-5.211-3.395-7.026s-5.105-2.724-8.5-2.724h-5.276v-9.039H76.5c2.921 0 5.382-.789 7.382-2.368 2-1.579 3-3.737 3-6.487 0-2.447-.895-4.395-2.684-5.855s-4.053-2.197-6.803-2.197c-2.684 0-4.816.711-6.395 2.145s-2.724 3.197-3.447 5.276l-9.039-3.763c1.197-3.395 3.395-6.395 6.618-8.987 3.224-2.592 7.342-3.895 12.342-3.895 3.697 0 7.026.711 9.974 2.145 2.947 1.434 5.263 3.421 6.934 5.947 1.671 2.539 2.5 5.382 2.5 8.539 0 3.224-.776 5.947-2.329 8.184-1.553 2.237-3.461 3.947-5.724 5.145v.539c2.987 1.25 5.421 3.158 7.342 5.724 1.908 2.566 2.868 5.632 2.868 9.211s-.908 6.776-2.724 9.579c-1.816 2.803-4.329 5.013-7.513 6.618-3.197 1.605-6.789 2.421-10.776 2.421-4.618.013-8.881-1.316-12.815-3.974zM121.25 79.961l-9.974 7.25-5.013-7.605 17.987-12.974h6.895v61.197h-9.895z'],['#EA4335','M148.882 196.25l47.368-47.368-23.684-10.526-23.684 10.526-10.526 23.684z'],['#34A853','M33.092 172.566l10.526 23.684h105.263v-47.368H43.618z'],['#4285F4','M12.039-3.75C3.316-3.75-3.75 3.316-3.75 12.039v136.842l23.684 10.526 23.684-10.526V43.618h105.263l10.526-23.684L148.882-3.75z'],['#188038','M-3.75 148.882v31.579c0 8.724 7.066 15.789 15.789 15.789h31.579v-47.368z'],['#FBBC04','M148.882 43.618v105.263h47.368V43.618l-23.684-10.526z'],['#1967D2','M196.25 43.618V12.039c0-8.724-7.066-15.789-15.789-15.789h-31.579v47.368z']]));
+/* Red as Apple Calendar, blue as Outlook. */
+const deviceLeaf = () => el('span',`leafpic hue ${windows ? 'outlook' : 'apple'}`,el('i','',MONTHS[state.month].slice(0,3)),el('em','','1'));
+function digitalRow(id, picture, name, about, then) {
+  const b = el('button','format',el('span','',picture),el('span','',el('b','',name),el('small','',about)));
   b.type = 'button'; b.dataset.format = id; b.onclick = then; return b;
 }
-const googleRow = () => digitalRow('google','+','Google Calendar',T('Langsung masuk ke akun Google, tanpa foto'),() => toGoogle());
-const deviceRow = () => digitalRow('device','1',T('Kalender di perangkat'),T(apple ? 'Langsung masuk ke Kalender Apple, tanpa foto' : windows ? 'Langsung masuk ke Outlook, tanpa foto' : 'Untuk Apple, Google, dan Outlook, tanpa foto'),withAccount('device',toDevice));
+const googleRow = () => digitalRow('google',googleCalendarSign(),'Google Calendar',T('Langsung masuk ke akun Google, tanpa foto'),() => toGoogle());
+const deviceRow = () => digitalRow('device',deviceLeaf(),T('Kalender di perangkat'),T(apple ? 'Langsung masuk ke Kalender Apple, tanpa foto' : windows ? 'Langsung masuk ke Outlook, tanpa foto' : 'Untuk Apple, Google, dan Outlook, tanpa foto'),withAccount('device',toDevice));
 async function savePrint(f) {
   if (printing) return; printBusy(true);
   try {
@@ -2913,7 +2927,9 @@ const dateLeaf = date => { const l = el('span','leafpic mini',el('i','',MONTHS[+
 const daysLeft = link => Math.ceil((link.until - Date.now()) / DAY), localDay = time => new Date(time).toLocaleDateString(lang === 'en' ? 'en-GB' : 'id-ID',{day:'numeric',month:'long'}), accountMail = () => mailIn(mirror) ?? '';
 
 /* Logging in with Google. Google's window gives a pass, and the server asks Google whose it is. */
-const googleSign = () => { const s = svg('googlesign','0 0 48 48',''); s.replaceChildren(...[['#EA4335','M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z'],['#4285F4','M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z'],['#FBBC05','M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z'],['#34A853','M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z']].map(([fill,d]) => { const p = document.createElementNS('http://www.w3.org/2000/svg','path'); p.setAttribute('fill',fill); p.setAttribute('d',d); return p; })); return s; };
+/* A brand's own sign, in its own colours. */
+const colored = (cls, box, shapes) => { const s = svg(cls,box,''); s.replaceChildren(...shapes.map(([fill,d]) => { const p = document.createElementNS('http://www.w3.org/2000/svg','path'); p.setAttribute('fill',fill); p.setAttribute('d',d); return p; })); return s; };
+const googleSign = () => colored('googlesign','0 0 48 48',[['#EA4335','M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z'],['#4285F4','M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z'],['#FBBC05','M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z'],['#34A853','M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z']]);
 const LOGIN_WRONG = {blocked:'Browser memblokir jendela Google. Izinkan jendela pop-up untuk halaman ini, lalu coba lagi.', denied:'Login dibatalkan.', offline:'Login butuh koneksi internet.'};
 async function signIn() {
   if (acting) return; loginNote(''); let pass;
