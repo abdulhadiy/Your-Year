@@ -26,7 +26,10 @@ export const SCHEMA = [
   `create table if not exists mails (id uuid primary key, sender text not null, receiver text not null, at timestamptz not null default now())`,
   /* A calendar app that follows a calendar: whose, for whom, and through which link that person got in. */
   `create table if not exists feeds (token text primary key, account uuid not null references accounts on delete cascade, person uuid not null references accounts on delete cascade, via text, items jsonb not null, unique (account, person))`,
+  /* How often logging in went wrong, by day and reason. Nothing about who it was. */
+  `create table if not exists slips (day date not null, why text not null, count int not null, primary key (day, why))`,
 ];
+const SLIPS = ['blocked', 'script', 'google', 'busy', 'broken', 'other'];
 const blank = () => ({ events: [], team: [], viewers: [], asks: [], log: [], photos: {} });
 
 const token = () => randomBytes(16).toString('base64url');
@@ -68,12 +71,24 @@ const no = (status, why) => {
   throw new No(status, why);
 };
 
+/* Google that does not answer, or not in time, is something else than Google that says no. */
+async function fromGoogle(address, options) {
+  const r = await fetch(address, { ...options, signal: AbortSignal.timeout(6000) }).catch(error => {
+    console.error('Google did not answer:', error.message);
+    no(502, 'busy');
+  });
+  if (r.status >= 500 || r.status === 429) {
+    console.error('Google answered', r.status);
+    no(502, 'busy');
+  }
+  return r;
+}
 /* Google's list of accounts gives a signed letter (a JWT), its window a pass that Google has to be asked about. */
 let keys = { until: 0, list: [] };
 async function googleKey(kid) {
   if (keys.until < Date.now() || !keys.list.some(k => k.kid === kid)) {
-    const r = await fetch('https://www.googleapis.com/oauth2/v3/certs');
-    if (!r.ok) no(502, 'google');
+    const r = await fromGoogle('https://www.googleapis.com/oauth2/v3/certs');
+    if (!r.ok) no(502, 'busy');
     const age = +(/max-age=(\d+)/.exec(r.headers.get('cache-control'))?.[1] ?? 0);
     keys = { until: Date.now() + age * 1000, list: (await r.json()).keys };
   }
@@ -105,14 +120,13 @@ const personOf = who =>
 /* Google itself says whose pass this is, and that it was made for this page and not for another. */
 export const askGoogle = client => async pass => {
   if (/^eyJ[\w-]*\.[\w-]+\.[\w-]+$/.test(pass)) return personOf(await readLetter(client, pass));
-  const info = await fetch('https://oauth2.googleapis.com/tokeninfo', {
+  const info = await fromGoogle('https://oauth2.googleapis.com/tokeninfo', {
     method: 'POST',
     body: new URLSearchParams({ access_token: pass }),
   });
-  if (info.status >= 500) no(502, 'google');
   const about = info.ok ? await info.json() : {};
   if (about.aud !== client || !(about.expires_in > 0)) return null;
-  const r = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${pass}` } });
+  const r = await fromGoogle('https://openidconnect.googleapis.com/v1/userinfo', { headers: { authorization: `Bearer ${pass}` } });
   if (!r.ok) return null;
   const who = await r.json();
   return who.sub === about.sub ? personOf(who) : null;
@@ -501,6 +515,16 @@ export function makeHandler({ db, google, mail }) {
         await q(`insert into sessions (hash, account, until) values ($1, $2, $3)`, [hash(pass), me.id, new Date(Date.now() + SESSION)]);
         return json({ ...(await stateFor(q, link, me)), fresh: me.fresh }, 200, { 'set-cookie': cookie(request, pass, SESSION / 1000) });
       });
+    },
+    async 'POST slip'(request) {
+      const { why } = await readJson(request);
+      if (!SLIPS.includes(why)) no(400, 'wrong');
+      await db.query(
+        `insert into slips (day, why, count) values (current_date, $1, 1) on conflict (day, why) do update set count = slips.count + 1`,
+        [why],
+      );
+      await db.query(`delete from slips where day < current_date - 90`);
+      return json({});
     },
     async 'POST logout'(request) {
       const pass = cookieOf(request);

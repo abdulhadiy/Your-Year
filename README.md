@@ -60,6 +60,8 @@ Login memakai Google. Server memeriksa ke Google bahwa izinnya memang dibuat unt
 
 Kalender sendiri selalu disimpan di browser dulu, jadi tetap jalan tanpa login dan tanpa internet. Setelah login, perubahannya dikirim ke akun dan perubahan dari perangkat lain diambil. Kalendernya lalu milik akun: keluar atau menghapus akun mengosongkan salinan di browser itu, setelah semuanya tersimpan di akun. Selama kalender dibagikan dan halamannya terbuka, halaman menanyakan perubahan setiap 4 sampai 12 detik, dan berhenti setelah 10 menit tanpa sentuhan.
 
+Kalau login gagal, sebabnya dihitung per hari di tabel `slips`, tanpa siapa orangnya: `select * from slips order by day desc`. `script` berarti skrip Google diblokir, `blocked` jendela Google diblokir, `google` Google menolak, `busy` Google tidak menjawab, `broken` server atau database bermasalah. Hitungannya dihapus setelah 90 hari.
+
 ## Pintasan keyboard
 
 Pintasannya muncul di sebelah nama tindakan saat tombolnya disorot atau difokus. Tidak ada daftar terpisah.
@@ -182,6 +184,7 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 | `share.mjs` | Login yang dibatalkan dan ditolak, undangan lihat yang mengikuti kalender, undangan yang dimatikan, export setelah login, akun, dua perangkat dan dua orang di satu browser, foto dan acara yang hilang dari browser lalu kembali dari akun, dua bahasa, dan lebar 320 sampai 700px |
 | `guest.mjs` | Kalender yang sama untuk pemilik, teman yang mengedit, dan teman yang hanya melihat, foto di ketiganya, kalender sendiri, undangan lihat dan edit untuk satu akun Google, minta akses edit, bahasa di kepala halaman, dan lebar 320 sampai 900px |
 | `search.mjs` | Pencarian: pintasan, hasil menurut nama, teman, bulan, dan tanggal, pilihan dengan keyboard, tanpa hasil, dan lebar 320 sampai 960px |
+| `login.mjs` | Login yang gagal: sebabnya disebut, gangguan sesaat dicoba sekali lagi, skrip Google yang diblokir dimuat ulang, dan setiap sebab hanya dihitung |
 | `track.mjs` | Google Analytics: tidak ada yang dikirim di luar situs live atau dengan Global Privacy Control, dan yang dikirim tidak memuat isi kalender, nama, email, atau link undangan |
 | `together.mjs` | Plan bareng: undangan untuk satu email, perubahan dari dua sisi, catatan perubahan, siapa yang sedang mengubah, mengeluarkan dan meninggalkan, dua bahasa, dan lebar 320 sampai 700px |
 | `why.mjs` | Akibat dari Hapus akun, Keluarkan, Matikan link, dan tombol sejenis: muncul saat disorot, saat fokus keyboard, dan saat disentuh |

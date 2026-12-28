@@ -83,7 +83,7 @@ const owner = async () => {
   ok('closing the window of Google says so, and it can be tried again', /dibatalkan/.test(await p.innerText('#sharenote')));
   await p.evaluate(() => void (window.googleAs = 'nobody'));
   await p.click('#google');
-  await p.waitForFunction(() => /belum berhasil/.test(document.querySelector('#sharenote').innerText));
+  await p.waitForFunction(() => /tidak mengenali/.test(document.querySelector('#sharenote').innerText));
   ok('a pass that Google does not know is refused', (await title(p)) === 'Login untuk Share');
   ok(
     'there is no field for an address and nothing about a test',

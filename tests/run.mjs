@@ -23,6 +23,7 @@ const queue = [
   ['hold'],
   ['toast'],
   ['share'],
+  ['login'],
   ['guest'],
   ['search'],
   ['together'],

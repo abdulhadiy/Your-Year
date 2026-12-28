@@ -1286,7 +1286,9 @@ const EN = {
   'Kebijakan privasi':'Privacy policy', 'Acara dan foto Anda disimpan di akun ini.':'Your events and photos are kept in this account.', 'Login butuh koneksi internet.':'Logging in needs an internet connection.', 'Login dibatalkan.':'Logging in was cancelled.',
   'Membuka kalender':'Opening the calendar', 'Kalender belum bisa dibuka':'The calendar could not be opened', 'Coba lagi':'Try again', 'Disimpan di akun Anda.':'Kept in your account.', 'Foto belum tersimpan. Coba lagi.':'The photo was not saved. Try again.', 
   'Nama yang dilihat teman':'The name friends see', 'Nama ini tampil di undangan dan di kalender yang Anda bagikan.':'This name is shown on invitations and on the calendars you share.',
-  'Simpan nama':'Save name', 'Tulis nama yang dikenal teman Anda.':'Enter a name your friends know.', 'Login belum berhasil. Coba lagi.':'Logging in did not work. Try again.', 'Nama disimpan.':'Name saved.',
+  'Simpan nama':'Save name', 'Tulis nama yang dikenal teman Anda.':'Enter a name your friends know.', 'Login belum berhasil. Coba lagi.':'Logging in did not work. Try again.',
+  'Login Google tidak bisa dimuat. Matikan pemblokir iklan untuk halaman ini, lalu coba lagi.':'Google login could not be loaded. Turn off your ad blocker for this page, then try again.', 'Google tidak mengenali login ini. Coba lagi, lalu pilih akunnya.':'Google did not recognise this login. Try again and choose your account.',
+  'Google sedang tidak menjawab. Tunggu sebentar, lalu coba lagi.':'Google is not answering right now. Wait a moment, then try again.', 'Server yoryer 27 sedang bermasalah. Tunggu sebentar, lalu coba lagi.':'The yoryer 27 server has a problem right now. Wait a moment, then try again.', 'Nama disimpan.':'Name saved.',
   'Keluar':'Log out', 'Apakah Anda yakin mau keluar?':'Are you sure you want to log out?', 'Acara dan foto Anda tetap ada di akun. Login lagi untuk membukanya.':'Your events and photos stay in your account. Log in again to open them.', 'Untuk membuka kalender ini lagi, login dengan akun yang sama.':'To open this calendar again, log in with the same account.', 'Hapus akun':'Delete account', 'Akun belum dihapus.':'The account is still there.', 'Akun dihapus.':'Account deleted.', 'Hapus akun ini?':'Delete this account?',
   'Belum keluar.':'You are still logged in.', 'Anda sudah keluar.':'You are logged out.',
   'Kalender di browser ini ikut terhapus.':'The calendar in this browser is deleted too.', 'Belum tersimpan di akun':'Not in your account yet', 'Ada perubahan yang baru ada di browser ini. Kalau Anda keluar sekarang, perubahan itu hilang.':'Some changes are only in this browser. If you log out now, they are lost.', 'Coba simpan lagi':'Try saving again', 'Keluar tanpa menyimpan':'Log out without saving', 'Keluar tanpa menyimpan?':'Log out without saving?', 'Yang belum tersimpan hilang. Isi akun Anda yang lain tetap ada.':'What is not saved is lost. Everything else in your account stays.', 'Belum bisa disimpan. Periksa koneksi, lalu coba lagi.':'It could not be saved. Check your connection and try again.', 'Anda belum keluar. Periksa koneksi, lalu coba lagi.':'You are still logged in. Check your connection and try again.',
@@ -2029,7 +2031,13 @@ const GOOGLE_CLIENT_ID = '666931964448-b1u9q6jdb5jf4acr66mo52ea6t32cdpj.apps.goo
 const GOOGLE_SCOPE = 'https://www.googleapis.com/auth/calendar.app.created';
 const GOOGLE_API = 'https://www.googleapis.com/calendar/v3/calendars';
 let googleReady = null;
-const loadGoogle = () => googleReady ??= new Promise((ok,no) => { const s = el('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => { googleReady = null; s.remove(); no(new Error('offline')); }; document.head.append(s); });
+/* A blocker can also give an empty script, which loads without an error. */
+const googleScript = () => new Promise((ok,no) => {
+  const s = el('script'), fail = () => { s.remove(); no(new Error(navigator.onLine ? 'script' : 'offline')); };
+  s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = () => window.google?.accounts?.oauth2 ? ok() : fail(); s.onerror = fail; document.head.append(s);
+});
+/* Tried twice, and after that again at the next click. */
+const loadGoogle = () => googleReady ??= googleScript().catch(googleScript).catch(e => { googleReady = null; throw e; });
 /* Only calendars made by this page can be seen or changed with this permission. */
 const googleToken = (scope = GOOGLE_SCOPE, more) => new Promise((ok,no) => google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID, scope, ...more,
   /* In Google's window the calendar can be left out while the rest is accepted. */
@@ -2179,7 +2187,7 @@ $('opencal').onclick = async () => { const r = await fetch('open',{method:'POST'
 done.onclose = () => { if (done.open) return; dropPdf(); $('doneopen').removeAttribute('href'); $('opensub').removeAttribute('href'); for (const id of ['donetitle','donetext','donelow']) $(id).textContent = ''; };
 sheet.onclose = () => { if (!printing && !sheet.open) { $('formats').replaceChildren(); for (const id of ['printtitle','printnote']) $(id).textContent = ''; } };
 sheet.onclick = e => { const r = sheet.getBoundingClientRect(); if (e.target === sheet && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) sheet.close(); };
-const GOOGLE_WRONG = {denied:'Izin Google dibatalkan. Belum ada acara yang masuk. Pilih Google Calendar untuk mencoba lagi.', unticked:'Izin kalender belum dicentang. Coba lagi, lalu centang izinnya di jendela Google.', blocked:'Browser memblokir jendela Google. Izinkan pop-up untuk halaman ini, lalu pilih Google Calendar lagi.', refused:'Google menolak permintaan ini. Belum semua acara masuk. Coba lagi nanti.'};
+const GOOGLE_WRONG = {script:'Login Google tidak bisa dimuat. Matikan pemblokir iklan untuk halaman ini, lalu coba lagi.', denied:'Izin Google dibatalkan. Belum ada acara yang masuk. Pilih Google Calendar untuk mencoba lagi.', unticked:'Izin kalender belum dicentang. Coba lagi, lalu centang izinnya di jendela Google.', blocked:'Browser memblokir jendela Google. Izinkan pop-up untuk halaman ini, lalu pilih Google Calendar lagi.', refused:'Google menolak permintaan ini. Belum semua acara masuk. Coba lagi nanti.'};
 async function toGoogle() {
   if (printing) return; const items = calendarItems(), title = T('Memasukkan ke Google Calendar'), say = (n,all) => printNote(title,all ? msg('sending',n,all) : T('Semua sudah ada di sana'),'busy',all ? n / all : 1);
   printBusy(true); if (!hasPass()) printNote(T('Menunggu izin dari Google'),msg('allow',whoHere()),'info');
@@ -2978,7 +2986,8 @@ const daysLeft = link => Math.ceil((link.until - Date.now()) / DAY), localDay = 
 /* A brand's own sign, in its own colours. */
 const colored = (cls, box, shapes) => { const s = svg(cls,box,''); s.replaceChildren(...shapes.map(([fill,d]) => { const p = document.createElementNS('http://www.w3.org/2000/svg','path'); p.setAttribute('fill',fill); p.setAttribute('d',d); return p; })); return s; };
 const googleSign = () => colored('googlesign','0 0 48 48',[['#EA4335','M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z'],['#4285F4','M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z'],['#FBBC05','M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z'],['#34A853','M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z']]);
-const LOGIN_WRONG = {blocked:'Browser memblokir jendela Google. Izinkan jendela pop-up untuk halaman ini, lalu coba lagi.', denied:'Login dibatalkan.', offline:'Login butuh koneksi internet.'};
+const LOGIN_WRONG = {blocked:'Browser memblokir jendela Google. Izinkan jendela pop-up untuk halaman ini, lalu coba lagi.', denied:'Login dibatalkan.', offline:'Login butuh koneksi internet.',
+  script:'Login Google tidak bisa dimuat. Matikan pemblokir iklan untuk halaman ini, lalu coba lagi.', google:'Google tidak mengenali login ini. Coba lagi, lalu pilih akunnya.', busy:'Google sedang tidak menjawab. Tunggu sebentar, lalu coba lagi.', broken:'Server yoryer 27 sedang bermasalah. Tunggu sebentar, lalu coba lagi.'};
 async function signIn() {
   if (acting) return; loginNote(''); let pass;
   try { await loadGoogle(); if (joining()) google.accounts.id?.cancel(); pass = await googleToken('openid email profile',{prompt:'select_account'}); } catch (e) { loginFailed(e.message); return; }
@@ -2986,12 +2995,22 @@ async function signIn() {
 }
 /* An invitation has its button on the page itself, all else logs in on the sheet. What went wrong is told where the button is. */
 const joining = () => !!guest?.link && !!guest.out && !share.open;
-const loginNote = text => { if (share.open) shareNote(text); else $('joinwrong').textContent = text; }, loginFailed = why => loginNote(T(LOGIN_WRONG[why] ?? 'Login belum berhasil. Coba lagi.'));
+const loginNote = text => { if (share.open) shareNote(text); else $('joinwrong').textContent = text; };
+/* Each reason is only counted, for each day: nothing about who it was. Whoever cancels or is offline did not meet a fault. */
+function loginFailed(why) {
+  loginNote(T(LOGIN_WRONG[why] ?? 'Login belum berhasil. Coba lagi.')); if (why === 'denied' || why === 'offline') return;
+  why = LOGIN_WRONG[why] ? why : 'other'; track('login_failed',{reason:why}); call('slip',{why});
+}
+/* Something short, such as Google not answering, is tried once more without asking. The pass from Google stays good for that. */
+async function sendPass(pass) {
+  const first = await call('login',{pass}); if (first.ok || !['busy','broken','offline'].includes(first.why)) return first;
+  await new Promise(next => setTimeout(next,800)); return call('login',{pass});
+}
 async function enter(pass) {
   if (acting) return; if (joining()) login = {next:'join'}; loginNote('');
   /* Kept here, because closing the sheet while the server answers forgets it. */
   const goal = login ?? {next:'account'};
-  acting++; const {ok, why, answer} = await call('login',{pass}); acting--; acts++; if (!ok) { loginFailed(why); return; }
+  acting++; const {ok, why, answer} = await sendPass(pass); acting--; acts++; if (!ok) { loginFailed(why); return; }
   take(answer); if (!guest) goal.saved = adopt();
   /* An invitation is for one address: another account is logged in now, but does not open it. */
   if (goal.next === 'join' && mirror.role === 'out') { loginNote(msg('notYours',accountMail(),masked(guest.link.email))); draw(); return; }
