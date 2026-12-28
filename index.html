@@ -1380,7 +1380,9 @@ if (tracked) {
   /* Where the law asks for a yes before cookies, none are set. */
   gtag('consent','default',{ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied', analytics_storage:'granted'});
   gtag('consent','default',{ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied', analytics_storage:'denied', region:['AT','BE','BG','CY','CZ','DE','DK','EE','ES','FI','FR','GB','GR','HR','HU','IE','IS','IT','LI','LT','LU','LV','MT','NL','NO','PL','PT','RO','SE','SI','SK','CH']});
-  gtag('js',new Date()); gtag('config',GA,{send_page_view:false, allow_google_signals:false, allow_ad_personalization_signals:false, cookie_expires:33696000, page_location:`https://${LIVE}/`, page_title:'yoryer27'});
+  /* Set before the rest: the script from Google starts the property by itself, and then no longer listens to what config says. Without this it counts every visit twice, with the title of the page, which can hold a name. */
+  gtag('set',{send_page_view:false, allow_google_signals:false, allow_ad_personalization_signals:false, cookie_expires:33696000, page_location:`https://${LIVE}/`, page_title:'yoryer27', page_referrer:''});
+  gtag('js',new Date()); gtag('config',GA,{send_page_view:false});
   const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA; document.head.append(s);
 }
 /* A page behind a link is this same page with its own data: it never reads or writes the calendar of this browser. */

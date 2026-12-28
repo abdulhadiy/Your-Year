@@ -36,7 +36,14 @@ async function live() {
   );
   const first = await sent(p),
     consent = first.filter(a => a[0] === 'consent');
-  ok('what is allowed is told before anything else', first[0][0] === 'consent' && first[1][0] === 'consent' && first[2][0] === 'js');
+  ok(
+    'what is allowed is told before anything else',
+    first[0][0] === 'consent' && first[1][0] === 'consent' && first[2][0] === 'set' && first[3][0] === 'js',
+  );
+  ok(
+    'Google counts no visit by itself, and does not read the title',
+    first[2][1].send_page_view === false && first[2][1].page_title === 'yoryer27' && !/#/.test(first[2][1].page_location),
+  );
   ok(
     'advertising is off everywhere',
     consent.every(a => a[2].ad_storage === 'denied' && a[2].ad_user_data === 'denied' && a[2].ad_personalization === 'denied'),
