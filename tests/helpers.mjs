@@ -19,7 +19,11 @@ const server = http.createServer((request, response) => {
   /* The second address is the same page with a Google client ID filled in. Google itself is always replaced by a stand-in. */
   /* The real client ID stays out of the tests, so nothing here ever reaches Google. */
   const withGoogle = id => source.replace(/GOOGLE_CLIENT_ID = '[^']*'/, `GOOGLE_CLIENT_ID = '${id}'`).replace('LOOK = 4e3', 'LOOK = 500');
-  const pages = { '/': withGoogle(''), '/google': withGoogle('test') };
+  const pages = {
+    '/': withGoogle(''),
+    '/google': withGoogle('test'),
+    '/live': withGoogle('').replace("LIVE = 'yoryer27.abdulhadiy.com'", "LIVE = '127.0.0.1'"),
+  };
   response.end(pages[request.url] ?? '');
 });
 await new Promise(ready => server.listen(0, '127.0.0.1', ready));

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#0c0c0e" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#f2f2f7" data-for="light" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#0c0c0e" data-for="dark" media="(prefers-color-scheme:dark)">
 <title>yoryer27</title>
 <link rel="icon" href="favicon.ico" sizes="32x32">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -657,7 +657,7 @@ dialog::backdrop{background:var(--shade)}
 #nohit:empty{display:none}
 .hit .plus{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--solid)}
 .hit .plus svg{width:20px;height:20px;fill:none;stroke:var(--on-solid);stroke-width:2.2;stroke-linecap:round}
-/* The language, as one choice of two in a row. */
+/* The language and the look, each as one choice in a row. */
 .langrow{padding-right:var(--s1)}
 .langrow>span{flex:1}
 /* One corner inside the other: 18px for the row, 4px in 14px for the switch, 3px in 11px for the choice. What is pressed stays 44px high. */
@@ -667,6 +667,7 @@ dialog::backdrop{background:var(--shade)}
 .langrow .lang button::before{content:'';position:absolute;z-index:-1;inset:4px 0;border-radius:11px}
 .langrow .lang button:active::before{background:var(--fill)}
 .langrow .lang [aria-pressed=true]::before{background:var(--tile) var(--fill-hover);box-shadow:var(--raise)}
+.langrow [data-mode] svg{display:block;width:20px;height:20px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .tools .lang{flex:none}
 /* Addresses can be longer than a line. */
 #sharebody p{overflow-wrap:anywhere}
@@ -1030,6 +1031,16 @@ kbd{min-width:24px;padding:1px 6px;border-radius:7px;background:var(--tile) var(
 /* Windows high contrast drops backgrounds, which mark the active choice here. */
 @media(forced-colors:active){.off{outline:1px solid Highlight}.own.num,.own .num{outline:2px solid Highlight}.row.tick input{appearance:auto;-webkit-appearance:auto}.glass,.card,.btn,.rows,.gift{border:1px solid}.row input:focus{outline:2px solid Highlight;outline-offset:-2px}}
 </style>
+<script>
+/* Light, dark, or as the device is. Before the first paint, so nothing flashes. The colours stay in their media queries: a choice only makes those always or never true. */
+const dark = '(prefers-color-scheme: dark)', schemes = [...[...document.styleSheets[0].cssRules].filter(r => r.media?.mediaText.includes(dark)).map(r => r.media)].map(list => ({list, text:list.mediaText}));
+function setMode(mode) {
+  const root = document.documentElement, set = mode === 'light' || mode === 'dark'; root.style.colorScheme = set ? mode : ''; root.dataset.mode = set ? mode : 'auto';
+  for (const {list,text} of schemes) list.mediaText = set ? text.replace(dark,mode === 'dark' ? '(min-width: 0px)' : '(max-width: 0px)') : text;
+  for (const m of document.querySelectorAll('meta[name=theme-color]')) m.media = !set ? `(prefers-color-scheme:${m.dataset.for})` : m.dataset.for === mode ? 'all' : 'not all';
+}
+try { setMode(JSON.parse(localStorage.getItem('moment-mode'))?.mode); } catch { setMode(); }
+</script>
 </head>
 <body>
 <a class="skip" href="#content">Langsung ke konten</a>
@@ -1241,7 +1252,7 @@ const EN = {
   'Perubahan belum tersimpan. Coba lagi.':'The change was not saved. Try again.',
   
  
-  'Login':'Log in', 'Login dulu untuk membagikan kalender atau mengajak teman mengisinya.':'Log in first to share your calendar or ask friends to add to it.', 'Login dulu untuk export kalender. Setelah itu pilihan export langsung terbuka.':'Log in first to export the calendar. The export choices then open by themselves.',
+  'Login':'Log in', 'Login untuk export':'Log in to export', 'Login untuk Share':'Log in to share', 'Masuk ke aplikasi kalender':'Goes into your calendar app', 'Google Calendar atau Kalender Apple':'Google Calendar or Apple Calendar', 'Google Calendar atau Outlook':'Google Calendar or Outlook', 'Langsung ke Google Calendar':'Straight into Google Calendar', 'Siap dicetak dengan foto':'Ready to print with photos', 'PDF untuk kalender dinding atau meja':'A PDF for a wall or desk calendar', 'Hari libur ikut masuk':'Holidays come along', 'Termasuk cuti bersama dan saran libur panjang':'With collective leave and long break ideas', 'Plan bareng teman':'Plan together with friends', 'Tampilan':'Appearance', 'Ikuti perangkat':'Same as device', 'Terang':'Light', 'Gelap':'Dark', 'Perubahan teman langsung masuk':'Their changes show up right away', 'Bagikan untuk dilihat':'Let others view it', 'Selalu mengikuti isi terbaru':'Always shows the latest version', 'Hanya yang Anda undang':'Only for people you invite', 'Teman masuk dengan email undangannya':'They log in with the invited email', 'Terbuka di perangkat lain':'Opens on your other devices', 'Login dengan akun Google yang sama':'Log in with the same Google account', 'Ke aplikasi kalender atau PDF siap cetak':'To a calendar app or a PDF to print', 'Kalender 2027 milik Anda':'A 2027 calendar of your own', 'Tandai acara dan tambah foto sendiri':'Mark events and add your own photos',
   'Lanjutkan dengan Google':'Continue with Google', 'Email':'Email', 'Tulis email yang lengkap, misalnya nama@contoh.com.':'Enter a full email address, for example name@example.com.',
   'Kebijakan privasi':'Privacy policy', 'Acara dan foto Anda disimpan di akun ini.':'Your events and photos are kept in this account.', 'Login butuh koneksi internet.':'Logging in needs an internet connection.', 'Login dibatalkan.':'Logging in was cancelled.',
   'Membuka kalender':'Opening the calendar', 'Kalender belum bisa dibuka':'The calendar could not be opened', 'Coba lagi':'Try again', 'Disimpan di akun Anda.':'Kept in your account.', 'Foto belum tersimpan. Coba lagi.':'The photo was not saved. Try again.', 
@@ -1250,7 +1261,7 @@ const EN = {
   'Keluar':'Log out', 'Apakah Anda yakin mau keluar?':'Are you sure you want to log out?', 'Acara dan foto Anda tetap ada di akun. Login lagi untuk membukanya.':'Your events and photos stay in your account. Log in again to open them.', 'Untuk membuka kalender ini lagi, login dengan akun yang sama.':'To open this calendar again, log in with the same account.', 'Hapus akun':'Delete account', 'Akun belum dihapus.':'The account is still there.', 'Akun dihapus.':'Account deleted.', 'Hapus akun ini?':'Delete this account?',
   'Belum keluar.':'You are still logged in.', 'Anda sudah keluar.':'You are logged out.',
   'Kalender di browser ini ikut terhapus.':'The calendar in this browser is deleted too.', 'Belum tersimpan di akun':'Not in your account yet', 'Ada perubahan yang baru ada di browser ini. Kalau Anda keluar sekarang, perubahan itu hilang.':'Some changes are only in this browser. If you log out now, they are lost.', 'Coba simpan lagi':'Try saving again', 'Keluar tanpa menyimpan':'Log out without saving', 'Keluar tanpa menyimpan?':'Log out without saving?', 'Yang belum tersimpan hilang. Isi akun Anda yang lain tetap ada.':'What is not saved is lost. Everything else in your account stays.', 'Belum bisa disimpan. Periksa koneksi, lalu coba lagi.':'It could not be saved. Check your connection and try again.', 'Anda belum keluar. Periksa koneksi, lalu coba lagi.':'You are still logged in. Check your connection and try again.',
-  'Edit bareng':'Edit together', 'Anda bisa mengedit':'You can edit', 'Permintaan ditolak':'Request declined', 'Teman login, lalu mengubah langsung':'Friends log in and make changes directly', 'Undangan belum diterima':'Invitation not accepted yet', 'Bisa mengedit':'Can edit', 'Belum diterima':'Not accepted yet', 'Hanya melihat':'Can only look', 'Melihat dan mengubah':'Can look and edit', 'Semua acara dan foto':'Every event and photo', 'Login dengan akun Google':'Log in with a Google account', 'Tambah acara baru':'Add a new event', 'Bisa melihat':'Can look', 'Mati':'Off', 'Undang untuk melihat':'Invite to look', 'Undang untuk mengedit':'Invite to edit',
+  'Plan bareng':'Plan together', 'Anda bisa mengedit':'You can edit', 'Permintaan ditolak':'Request declined', 'Teman login, lalu mengubah langsung':'Friends log in and make changes directly', 'Undangan belum diterima':'Invitation not accepted yet', 'Bisa mengedit':'Can edit', 'Belum diterima':'Not accepted yet', 'Hanya melihat':'Can only look', 'Melihat dan mengubah':'Can look and edit', 'Semua acara dan foto':'Every event and photo', 'Login dengan akun Google':'Log in with a Google account', 'Tambah acara baru':'Add a new event', 'Bisa melihat':'Can look', 'Mati':'Off', 'Undang untuk melihat':'Invite to look', 'Undang untuk mengedit':'Invite to edit',
   'Bisa melihat':'Can look', 'Bisa mengubah':'Can edit events', 'Tidak bisa mengubah':'Cannot edit events', 'Tambah, ubah, dan hapus tanpa persetujuan Anda':'Add, change and delete without your approval', 'Teman bisa meminta akses edit kepada Anda':'Friends can ask you for edit access', 'Kirim linknya ke teman':'Send your friend the link', 'Teman login dengan akun Google yang memakai email ini':'They log in with the Google account that uses this email',
   'Undangan dikirim ke email ini':'The invitation goes to this email', 'Kirim undangan':'Send invitation', 'Kirim email':'Send email', 'Kirim email lagi':'Send email again', 'Email terkirim':'Email sent', 'Email belum terkirim':'Email not sent yet', 'Kirim lagi, atau salin linknya':'Send it again, or copy the link',
   'Email belum terkirim. Coba lagi, atau salin linknya dan kirim sendiri.':'The email was not sent. Try again, or copy the link and send it yourself.', 'Batas kirim email hari ini sudah tercapai. Salin linknya dan kirim sendiri.':"Today's limit for emails is reached. Copy the link and send it yourself.", 'Email belum terkirim karena tidak ada koneksi internet.':'The email was not sent because there is no internet connection.',
@@ -1266,12 +1277,11 @@ const EN = {
   'Tidak ada acara di tanggal ini':'No events on this date', 'Belum ada acara di kalender ini':'No events in this calendar yet',
   'Link ini sudah tidak aktif':'This link no longer works', 'Minta link baru ke pengirimnya.':'Ask the person who sent it for a new one.',
   'Cari acara':'Search events', 'Hasil':'Results', 'Nama acara, libur, atau bulan':'Event, holiday or month', 'Acara terdekat':'Coming up',
-  'Akun dan lainnya':'Account and more', 'Login supaya kalender ini tersimpan di akun Anda.':'Log in to keep this calendar in your account.',
+  'Akun dan lainnya':'Account and more',
   'Sedang mengubah':'Editing now', 'Tidak ada yang sedang mengubah':'Nobody is editing now', 'Nama teman tampil di sini saat mereka mengubah acara.':'Friends show here while they change events.', 'Pemilik kalender':'Calendar owner', 'Nama muncul saat orangnya mengubah acara, dan hilang setelah 2 menit tanpa perubahan.':'A name appears while someone changes events, and leaves after 2 minutes without a change.', 'Lihat perubahan teman':'See changes by friends',
   'Otomatisasi':'Automation', 'Pilih foto yang lebih kecil dari 30 MB.':'Choose a photo smaller than 30 MB.', 'Baru':'New', 'Kemarin':'Yesterday', '50 perubahan terakhir tersimpan di sini.':'The last 50 changes are kept here.',
   'Terlihat oleh semua yang membuka kalender ini.':'Visible to everyone who opens this calendar.', 'Edit kalender ini':'Edit this calendar',
   'Ingin ikut mengisi?':'Want to help fill it in?', 'Minta akses edit':'Request to edit', 'Kirim permintaan':'Send request', 'Permintaan terkirim':'Request sent', 'Permintaan terkirim.':'Request sent.', 'Permintaan belum terkirim. Coba lagi.':'The request was not sent. Try again.', 'Batalkan permintaan':'Cancel request', 'Permintaan dibatalkan.':'Request cancelled.', 'Tolak':'Decline', 'Terima':'Accept', 'Anda':'You', 'Nama Anda':'Your name',
-  'Login dulu untuk membuat kalender Anda sendiri.':'Log in first to make a calendar of your own.',
   'Ke hari ini':'Go to today', 'Kembali ke tahun':'Back to the year',
 };
 const T = text => lang === 'en' ? EN[text] ?? text : text;
@@ -1355,6 +1365,24 @@ let mirror = nobody();
 const shared = () => mirror;
 const accountIn = s => (viewing ? null : together ? meIn(s)?.a : s.accounts[s.session?.email]) || null, account = () => accountIn(mirror);
 const alive = link => link && link.until > Date.now() ? link : null;
+/* Google Analytics, on the live site only. It is told what kind of thing was done, never what is in the calendar: no names, dates, addresses or accounts.
+   The address of an invitation is a secret, so what is sent is always written here and never read from the address bar. That is also why the measurement Google adds by itself is off in the property. */
+const GA = 'G-FPVYT5N191', LIVE = 'yoryer27.abdulhadiy.com', tracked = location.hostname === LIVE && !navigator.globalPrivacyControl;
+const gtag = function () { dataLayer.push(arguments); }, track = (name, more) => { if (tracked) gtag('event',name,more); };
+let pageNow = '';
+/* The month is not told either: only which kind of page it is. */
+function trackPage() {
+  const path = (guest ? viewing ? '/lihat' : '/plan' : '') + (view === 'month' ? '/bulan' : '/'); if (!tracked || path === pageNow) return; pageNow = path;
+  gtag('set',{page_location:`https://${LIVE}${path}`, page_title:`yoryer27 ${path}`, page_referrer:document.referrer ? new URL(document.referrer).origin : ''}); gtag('event','page_view');
+}
+if (tracked) {
+  window.dataLayer = [];
+  /* Where the law asks for a yes before cookies, none are set. */
+  gtag('consent','default',{ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied', analytics_storage:'granted'});
+  gtag('consent','default',{ad_storage:'denied', ad_user_data:'denied', ad_personalization:'denied', analytics_storage:'denied', region:['AT','BE','BG','CY','CZ','DE','DK','EE','ES','FI','FR','GB','GR','HR','HU','IE','IS','IT','LI','LT','LU','LV','MT','NL','NO','PL','PT','RO','SE','SI','SK','CH']});
+  gtag('js',new Date()); gtag('config',GA,{send_page_view:false, allow_google_signals:false, allow_ad_personalization_signals:false, cookie_expires:33696000, page_location:`https://${LIVE}/`, page_title:'yoryer27'});
+  const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA; document.head.append(s);
+}
 /* A page behind a link is this same page with its own data: it never reads or writes the calendar of this browser. */
 /* titip was a link to ask for dates. There are none any more, so it opens the page for links that ended. */
 const routeOf = hash => /^#(titip|lihat|bareng)=([\w-]*)/.exec(hash), route = routeOf(location.hash);
@@ -2081,7 +2109,7 @@ async function savePrint(f) {
   try {
     const plans = printPlans(), low = lowPrint(f,plans);
     const name = `yoryer-27-${T(f.file)}.pdf`, pdf = await printFile(f,plans,n => printNote(T('Menyiapkan file cetak'),msg('page',n),'busy',n / 12)); saveFile(pdf,name);
-    printBusy(false); printNote(''); showDone({title:msg('saved',T(f.name)).slice(0,-1), text:msg('fileAt',name), low:low.length ? msg('lowPrint',low) : '', pdf});
+    track('export',{format:f.file}); printBusy(false); printNote(''); showDone({title:msg('saved',T(f.name)).slice(0,-1), text:msg('fileAt',name), low:low.length ? msg('lowPrint',low) : '', pdf});
   } catch { printBusy(false); printWrong(T('File cetak tidak bisa dibuat. Coba lagi.')); }
 }
 $('closeprint').onclick = () => sheet.close();
@@ -2108,7 +2136,7 @@ async function toGoogle() {
   printBusy(true); if (!hasPass()) printNote(T('Menunggu izin dari Google'),msg('allow',whoHere()),'info');
   try {
     if (!hasPass()) { await loadGoogle(); googlePass = {token:await calendarToken(), until:Date.now() + 50 * 6e4, who:whoHere()}; }
-    printNote(title,T('Memeriksa yang sudah ada'),'busy'); const news = await addToGoogle(items,googlePass.token,say); printBusy(false); printNote(''); stepDone('out'); showGuide(); showDone({title:T(news ? 'Google Calendar sudah diisi' : 'Tidak ada yang berubah'), text:T(news ? 'Sudah masuk ke Google Calendar, di kalender bernama yoryer 27.' : 'Kalender yoryer 27 sudah berisi semuanya.'), google:'https://calendar.google.com/'});
+    printNote(title,T('Memeriksa yang sudah ada'),'busy'); const news = await addToGoogle(items,googlePass.token,say); track('export',{format:'google'}); printBusy(false); printNote(''); stepDone('out'); showGuide(); showDone({title:T(news ? 'Google Calendar sudah diisi' : 'Tidak ada yang berubah'), text:T(news ? 'Sudah masuk ke Google Calendar, di kalender bernama yoryer 27.' : 'Kalender yoryer 27 sudah berisi semuanya.'), google:'https://calendar.google.com/'});
   } catch (e) { if (e.message === 'refused') googlePass.until = 0; printBusy(false); printWrong(T(GOOGLE_WRONG[e.message] ?? 'Google Calendar tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.')); }
 }
 /* Tells the events of this browser from those of another one on the same computer, so neither deletes the other's. */
@@ -2146,7 +2174,7 @@ async function follow() {
   const token = (guest || await sync()) && await sendFeed(); printBusy(false);
   if (!token) { printWrong(T('Kalender belum bisa disiapkan. Periksa koneksi, lalu coba lagi.')); return; }
   const address = `${location.origin}/api/kalender.ics?link=${token}`, sub = windows ? 'https://outlook.live.com/calendar/0/addfromweb?' + new URLSearchParams({url:address, name:'yoryer 27'}) : address.replace(/^https?/,'webcal');
-  printNote(''); if (!sheet.open) return; stepDone('out'); showGuide(); showDone({title:T('Satu langkah lagi'), text:T(windows ? 'Setujui di Outlook yang terbuka. Setelah itu, perubahan di sini ikut masuk sendiri.' : 'Pilih Berlangganan di aplikasi Kalender yang terbuka. Setelah itu, perubahan di sini ikut masuk sendiri.'), sub, file:windows});
+  track('export',{format:windows ? 'outlook' : 'apple'}); printNote(''); if (!sheet.open) return; stepDone('out'); showGuide(); showDone({title:T('Satu langkah lagi'), text:T(windows ? 'Setujui di Outlook yang terbuka. Setelah itu, perubahan di sini ikut masuk sendiri.' : 'Pilih Berlangganan di aplikasi Kalender yang terbuka. Setelah itu, perubahan di sini ikut masuk sendiri.'), sub, file:windows});
   $('opensub').click();
 }
 /* The file is for a system without either app, and for another device. */
@@ -2158,7 +2186,7 @@ function toDevice() {
 }
 /* No page can open this file in the calendar app, so the pop-up says how, and leads to where Google takes it in. */
 function saveCalendar() {
-  saveFile(calendarBlob(),'yoryer-27.ics'); showDone({title:T('File kalender sudah diunduh'), text:T('Buka yoryer-27.ics dari folder unduhan, lalu pilih kalender tujuannya. Untuk Google Calendar dan Outlook, impor file itu lewat situsnya di komputer.'), google:'https://calendar.google.com/calendar/r/settings/export'});
+  track('export',{format:'file'}); saveFile(calendarBlob(),'yoryer-27.ics'); showDone({title:T('File kalender sudah diunduh'), text:T('Buka yoryer-27.ics dari folder unduhan, lalu pilih kalender tujuannya. Untuk Google Calendar dan Outlook, impor file itu lewat situsnya di komputer.'), google:'https://calendar.google.com/calendar/r/settings/export'});
 }
 $('otherdevice').onclick = saveCalendar;
 new ResizeObserver(countHidden).observe($('stage'));
@@ -2294,7 +2322,7 @@ $('photofile').onchange = async () => {
   if (document.activeElement === document.body) {
     if (view === 'month') focusPhoto(added.length ? first : 0); else ($('yearbox').querySelector(`[data-photo="${m}"]`) || $('yearbox').querySelector(`[data-month="${m}"]`)).focus({preventScroll:true});
   }
-  if (added.length) { const guide = view === 'month' && key === photoKey() ? startCoach(first) : ''; const text = msg('photosAdded',added.length,MONTHS[m]); showToast(text); say([text,guide].filter(Boolean).join(' ')); await keepPhotos(key); }
+  if (added.length) { track('add_photo'); const guide = view === 'month' && key === photoKey() ? startCoach(first) : ''; const text = msg('photosAdded',added.length,MONTHS[m]); showToast(text); say([text,guide].filter(Boolean).join(' ')); await keepPhotos(key); }
 };
 function removePhoto(key,i) {
   endCoach(); const [gone] = photos[key].splice(i,1); if (!guest) binned([...binnedIds(),gone.id]); URL.revokeObjectURL(gone.url);
@@ -2486,14 +2514,14 @@ $('addform').onsubmit = async ev => {
   if (isStale()) { setError('ename',T(STALE)); $('ename').focus(); return; }
   if (together) {
     const was = editing, why = await editTogether({name,date}); if (!note.open) { if (why) toast(T(why),'info'); return; } if (why) { setError('ename',T(why)); $('ename').focus(); return; }
-    toast(was ? msg('edited',name) : msg('added',localDate(date,{day:'numeric',month:'long'}),name)); closeNote(view === 'month' || noteDate ? null : $('add')); return;
+    if (!was) track('add_event',{by:'friend'}); toast(was ? msg('edited',name) : msg('added',localDate(date,{day:'numeric',month:'long'}),name)); closeNote(view === 'month' || noteDate ? null : $('add')); return;
   }
   const e = {...editing,name,date}, m = partsOf(e).m;
   state.events = [...state.events.filter(x => x !== editing),e].sort((x,y) => x.date.localeCompare(y.date)); state.month = m; if (!isShown(e)) makers.add(makerOf(e));
   if (noteDate) dayStop = date;
   /* The month follows the event to its date. */
   if (view === 'month') { dayStop = date; history.replaceState(null,'',monthHash(m)); leavePhotos(); }
-  beat(); save(); draw(); toast(editing ? msg('edited',name) : msg('added',localDate(date,{day:'numeric',month:'long'}),name));
+  if (!editing) track('add_event',{by:'owner'}); beat(); save(); draw(); toast(editing ? msg('edited',name) : msg('added',localDate(date,{day:'numeric',month:'long'}),name));
   closeNote(view === 'month' || noteDate ? null : editing ? $('datelist').querySelectorAll('button')[shown().indexOf(e)] : $('add'));
 };
 /* The share sheet. Each step gives its title and its parts, and everything is drawn again when a step opens. */
@@ -2619,9 +2647,13 @@ const FACT = {
   key:'M6.5 9A3.5 3.5 0 1 0 6.5 16A3.5 3.5 0 1 0 6.5 9M9 10L16.5 2.5M13 6L15.8 8.8',
   mail:'M4 4.5H16A1.8 1.8 0 0 1 17.8 6.3V13.7A1.8 1.8 0 0 1 16 15.5H4A1.8 1.8 0 0 1 2.2 13.7V6.3A1.8 1.8 0 0 1 4 4.5M2.6 6L10 11.2L17.4 6',
   day:'M5 4H15A2 2 0 0 1 17 6V15A2 2 0 0 1 15 17H5A2 2 0 0 1 3 15V6A2 2 0 0 1 5 4M3 8.2H17M7 2.5V5.2M13 2.5V5.2',
+  print:'M6 7V3H14V7M6 14H4.5A1.5 1.5 0 0 1 3 12.5V8.5A1.5 1.5 0 0 1 4.5 7H15.5A1.5 1.5 0 0 1 17 8.5V12.5A1.5 1.5 0 0 1 15.5 14H14M6 11.5H14V17H6Z',
+  rest:'M10 6.5A3.5 3.5 0 1 0 10 13.5A3.5 3.5 0 1 0 10 6.5M10 2V3.6M10 16.4V18M2 10H3.6M16.4 10H18M4.3 4.3L5.5 5.5M14.5 14.5L15.7 15.7M15.7 4.3L14.5 5.5M5.5 14.5L4.3 15.7',
+  devices:'M10 14.5H2M3.5 14.5V6A1.5 1.5 0 0 1 5 4.5H14A1.5 1.5 0 0 1 15.5 6M13.5 8H16.5A1.2 1.2 0 0 1 17.7 9.2V15.3A1.2 1.2 0 0 1 16.5 16.5H13.5A1.2 1.2 0 0 1 12.3 15.3V9.2A1.2 1.2 0 0 1 13.5 8',
   all:'M10 2.5A7.5 7.5 0 1 0 10 17.5A7.5 7.5 0 1 0 10 2.5M2.8 10H17.2M10 2.5C5.8 6.8 5.8 13.2 10 17.5C14.2 13.2 14.2 6.8 10 2.5'
 };
 const ETC = {
+  mode:'M10 3A7 7 0 1 0 10 17A7 7 0 1 0 10 3V17M12.5 4V16M14.8 5.5V14.5',
   bin:'M3.5 5.5H16.5M8 5.5V3.5H12V5.5M5.2 5.5L6 16.5H14L14.8 5.5M8.4 8.5V13.5M11.6 8.5V13.5',
   leave:'M4 4H16A1.5 1.5 0 0 1 17.5 5.5V15A1.5 1.5 0 0 1 16 16.5H4A1.5 1.5 0 0 1 2.5 15V5.5A1.5 1.5 0 0 1 4 4M7.8 8L12.2 12.4M12.2 8L7.8 12.4',
   who:'M10 3.2A3.4 3.4 0 1 0 10 10A3.4 3.4 0 1 0 10 3.2M3.6 17C3.6 13.9 6.3 12.4 10 12.4S16.4 13.9 16.4 17',
@@ -2672,14 +2704,14 @@ function beat(on = true) {
 const typing = () => { if (note.open && typed() !== before && Date.now() - beaten > 5000) beat(); };
 note.addEventListener('input',typing); note.addEventListener('click',typing); setInterval(typing,3e4); addEventListener('pagehide',() => beat(false));
 setInterval(() => { if (shownHere.length > 2) showMe(); },5000);
-/* Everything about the account that is seldom needed, closed until it is asked for: the language, the maker, a bug, and the ways out. */
+/* Everything about the account that is seldom needed, closed until it is asked for: the language, light or dark, the maker, a bug, and the ways out. */
 const MAKER = {site:'https://abdulhadiy.com/', mail:'abdulhadiy8@gmail.com'};
 let etcOpen = false, report = '';
 function etc(...ways) {
   const lang = el('div','lang'); lang.setAttribute('role','group'); showLang(lang);
   const who = el('a','row wide',el('span','',T('Lihat pembuat')),el('span','fixed',new URL(MAKER.site).host),svg('chev','0 0 20 20','M7 5H15V13M15 5L5 15'),el('span','sr',T('terbuka di tab baru'))); who.href = MAKER.site; who.target = '_blank'; who.rel = 'noopener';
-  const rows = [el('div','row langrow',el('span','',T('Bahasa')),lang),who,wideRow(T('Laporkan bug'),'',() => openShare('bug')),...ways.filter(Boolean)];
-  rows.forEach((row,i) => row.prepend(svg('kind','0 0 20 20',[FACT.all,ETC.who,ETC.bug,ETC.out,together ? ETC.leave : ETC.bin][i])));
+  const rows = [el('div','row langrow',el('span','',T('Bahasa')),lang),el('div','row langrow',el('span','',T('Tampilan')),modePick()),who,wideRow(T('Laporkan bug'),'',() => openShare('bug')),...ways.filter(Boolean)];
+  rows.forEach((row,i) => row.prepend(svg('kind','0 0 20 20',[FACT.all,ETC.mode,ETC.who,ETC.bug,ETC.out,together ? ETC.leave : ETC.bin][i])));
   const body = el('div','etcbody',...rows), head = el('button','row wide',el('span','',T('Lainnya')),svg('chev','0 0 20 20','M4 7.5L10 13.5L16 7.5')); head.type = 'button'; body.id = 'etc'; body.hidden = !etcOpen;
   head.setAttribute('aria-controls','etc'); head.setAttribute('aria-expanded',etcOpen);
   head.onclick = async () => {
@@ -2688,6 +2720,18 @@ function etc(...ways) {
     body.hidden = !etcOpen; if (etcOpen) body.lastElementChild?.scrollIntoView({block:'nearest', behavior:still.matches ? 'auto' : 'smooth'});
   };
   return el('div','rows etc',head,body);
+}
+/* As the device, light or dark, with the one in use pressed. It changes at once, and the sheet stays open. */
+const MODES = {
+  auto:['Ikuti perangkat','M4 4H16A1.5 1.5 0 0 1 17.5 5.5V12A1.5 1.5 0 0 1 16 13.5H4A1.5 1.5 0 0 1 2.5 12V5.5A1.5 1.5 0 0 1 4 4M10 13.5V16.5M7 16.5H13'],
+  light:['Terang',FACT.rest],
+  dark:['Gelap','M16.5 11.8A7 7 0 1 1 8.2 3.5A5.6 5.6 0 0 0 16.5 11.8Z']
+};
+function modePick() {
+  const box = el('div','lang'), mark = () => { for (const b of box.children) b.setAttribute('aria-pressed',b.dataset.mode === document.documentElement.dataset.mode); };
+  box.setAttribute('role','group'); box.setAttribute('aria-label',T('Tampilan'));
+  box.append(...Object.entries(MODES).map(([to,[name,sign]]) => { const b = button('',T(name),() => { setMode(to); write('localStorage','moment-mode',{mode:to}); mark(); track('mode',{mode:to}); }); b.className = ''; b.dataset.mode = to; b.title = T(name); b.append(svg('','0 0 20 20',sign)); return b; }));
+  mark(); return box;
 }
 /* Both languages, with the one in use pressed. The buttons stay the same ones, so the focus does too. */
 function showLang(box) {
@@ -2702,13 +2746,32 @@ async function answer(x, yes) {
   if (await act('answer',{id:x.id, yes})) { shareNote(T(NOT_KEPT)); return; }
   draw(); openShare('team'); toast(msg(yes ? 'letIn' : 'keptOut',x.name));
 }
+/* What logging in opens, for what was pressed. Which calendar app is named depends on the device, as in the export choices. */
+const LOGIN_FOR = {
+  export:{title:'Login untuk export', gains:() => [
+    ['day','Masuk ke aplikasi kalender',apple ? 'Google Calendar atau Kalender Apple' : windows ? 'Google Calendar atau Outlook' : 'Langsung ke Google Calendar'],
+    ['print','Siap dicetak dengan foto','PDF untuk kalender dinding atau meja'],
+    ['rest','Hari libur ikut masuk','Termasuk cuti bersama dan saran libur panjang']]},
+  share:{title:'Login untuk Share', gains:() => [
+    ['pen','Plan bareng teman','Perubahan teman langsung masuk'],
+    ['eye','Bagikan untuk dilihat','Selalu mengikuti isi terbaru'],
+    ['key','Hanya yang Anda undang','Teman masuk dengan email undangannya']]},
+  account:{gains:() => [
+    ['devices','Terbuka di perangkat lain','Login dengan akun Google yang sama'],
+    ['pen','Plan bareng teman','Perubahan teman langsung masuk'],
+    ['print','Export kalender','Ke aplikasi kalender atau PDF siap cetak']]},
+  own:{gains:() => [
+    ['day','Kalender 2027 milik Anda','Tandai acara dan tambah foto sendiri'],
+    ['devices','Terbuka di perangkat lain','Login dengan akun Google yang sama'],
+    ['pen','Plan bareng teman','Perubahan teman langsung masuk']]}
+};
 const STEPS = {
   home() {
     const a = account(), team = a.team ?? [], edits = team.filter(m => m.joined).length, row = (pic, name, about, step) => { const b = el('button','format',pic,el('span','',el('b','',name),el('small','',about))); b.type = 'button'; b.dataset.step = step; b.onclick = () => openShare(step); return b; };
     const dots = el('small','',...[0,0,1,0,1,0,0,0,0,0,0,1].map(on => el('i',on ? 'on' : '')));
     const pen = svg('kind','0 0 20 20','M12.8 4.2L15.8 7.2L7.2 15.8L3.8 16.2L4.2 12.8Z'); pen.style.cssText = 'width:34px;height:34px;stroke-width:1.1;align-self:center;justify-self:center';
     return ['Share',el('div','formats',
-      row(leaf(pen),T('Edit bareng'),waiting() || (edits ? msg('teamOn',edits) : team.length ? T('Undangan belum diterima') : T('Teman login, lalu mengubah langsung')),'team'),
+      row(leaf(pen),T('Plan bareng'),waiting() || (edits ? msg('teamOn',edits) : team.length ? T('Undangan belum diterima') : T('Teman login, lalu mengubah langsung')),'team'),
       row(leaf(dots),T('Bagikan kalender'),a.viewers?.length ? msg('viewOn',a.viewers.length) : T('Orang lain hanya bisa melihat'),'look'))];
   },
   /* Who may look: people invited by email. */
@@ -2721,10 +2784,10 @@ const STEPS = {
     const a = account(), team = a.team ?? [], wait = asks(); if (!team.length && !a.log?.length && !wait.length) return STEPS.invite(); backTo = guest ? null : 'home';
     const person = (name, side) => el('li','row person',face(name),el('span','',name),el('small','muted',side));
     /* A friend sees who is in. Letting people in and out is up to the owner. */
-    if (together) return [T('Edit bareng'),el('ul','rows',person(a.name,T('Pemilik kalender')),...team.filter(m => m.joined).map(m => person(m.name,m.id === guest.me.id ? T('Anda') : teamState(m)))),
+    if (together) return [T('Plan bareng'),el('ul','rows',person(a.name,T('Pemilik kalender')),...team.filter(m => m.joined).map(m => person(m.name,m.id === guest.me.id ? T('Anda') : teamState(m)))),
       a.log?.length && el('div','rows',wideRow(T('Perubahan teman'),'',() => openShare('changes'))),para(msg('ownerOnly',a.name))];
     const n = news().length;
-    return [T('Edit bareng'),...(wait.length ? [el('ul','rows',...wait.map(x => el('li','asking',el('div','',face(x.name),el('span','',el('b','',msg('asks',x.name)),el('small','',x.email))),el('div','pair',button(T('Tolak'),msg('refuse',x.name),() => answer(x,false)),main(T('Terima'),() => answer(x,true))))))] : []),team.length ? people('team',team) : !wait.length && blank('people',T('Belum ada teman yang bisa mengedit'),T('Undang teman untuk mengisi kalender ini bersama.')),
+    return [T('Plan bareng'),...(wait.length ? [el('ul','rows',...wait.map(x => el('li','asking',el('div','',face(x.name),el('span','',el('b','',msg('asks',x.name)),el('small','',x.email))),el('div','pair',button(T('Tolak'),msg('refuse',x.name),() => answer(x,false)),main(T('Terima'),() => answer(x,true))))))] : []),team.length ? people('team',team) : !wait.length && blank('people',T('Belum ada teman yang bisa mengedit'),T('Undang teman untuk mengisi kalender ini bersama.')),
       a.log?.length && el('div','rows',wideRow(T('Perubahan teman'),n ? msg('fresh',n) : '',() => openShare('changes'))),
       steps(wait.length ? button(T('Undang teman'),'',() => openShare('invite')) : main(T('Undang teman'),() => openShare('invite')))];
   },
@@ -2736,7 +2799,7 @@ const STEPS = {
       const mail = invited.mail.trim().toLowerCase(), list = account()[kind] ?? [];
       const why = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) ? 'Tulis email yang lengkap, misalnya nama@contoh.com.' : mail === accountMail() ? 'Ini email Anda sendiri. Tulis email teman.' : list.some(m => m.email === mail) ? 'Email ini sudah diundang.' : list.length >= MAX_TEAM ? 'Sudah 10 teman. Keluarkan salah satu untuk mengundang yang lain.' : '';
       if (!setError('mate',why && T(why))) { $('mate').focus(); return; }
-      if (await act('invite',{kind, email:mail})) { shareNote(T('Undangan belum bisa dibuat. Coba lagi.')); return; }
+      if (await act('invite',{kind, email:mail})) { shareNote(T('Undangan belum bisa dibuat. Coba lagi.')); return; } track('invite',{kind:look ? 'view' : 'plan'});
       const id = account()[kind].find(m => m.email === mail)?.id; invited = null; if (mirror.mails) await sendMail(id,kind,mail); else { openShare('member',id,kind); copyLink(); }
     },row,wrong,
       facts(['eye',T('Bisa melihat'),T('Semua acara dan foto'),true],look ? ['pen',T('Tidak bisa mengubah'),T('Teman bisa meminta akses edit kepada Anda'),false] : ['pen',T('Bisa mengubah'),T('Tambah, ubah, dan hapus tanpa persetujuan Anda'),true],
@@ -2776,10 +2839,10 @@ const STEPS = {
   },
   login(next, format) {
     if (next) login = {next,format}; backTo = null;
-    const why = {own:'Login dulu untuk membuat kalender Anda sendiri.', export:'Login dulu untuk export kalender. Setelah itu pilihan export langsung terbuka.', account:'Login supaya kalender ini tersimpan di akun Anda.'}[login.next] ?? 'Login dulu untuk membagikan kalender atau mengajak teman mengisinya.';
+    const {title = 'Login', gains} = LOGIN_FOR[login.next] ?? LOGIN_FOR.share;
     loadGoogle().catch(() => {});
     const go = button(T('Lanjutkan dengan Google'),'',signIn), policy = el('a','',T('Kebijakan privasi')); go.id = 'google'; go.classList.add('dark'); go.prepend(googleSign()); policy.href = '/privasi'; policy.target = '_blank'; policy.rel = 'noopener';
-    return [T('Login'),para(T(why)),steps(go),
+    return [T(title),facts(...gains().map(([sign,name,about]) => [sign,T(name),T(about)])),steps(go),
       /* Opened from the account button, where the language and the rest are too. */
       login.next === 'account' && etc(),
       el('p','hint kept',T('Acara dan foto Anda disimpan di akun ini.'),policy)];
@@ -2866,7 +2929,7 @@ async function enter(pass) {
   take(answer); if (!guest) goal.saved = adopt();
   /* An invitation is for one address: another account is logged in now, but does not open it. */
   if (goal.next === 'join' && mirror.role === 'out') { loginNote(msg('notYours',accountMail(),masked(guest.link.email))); draw(); return; }
-  if (answer.fresh) { login = goal; openShare('name'); $('myname').focus(); } else arrived(goal);
+  track(answer.fresh ? 'sign_up' : 'login',{method:'Google', from:goal.next}); if (answer.fresh) { login = goal; openShare('name'); $('myname').focus(); } else arrived(goal);
 }
 async function rename(name) { acting++; const {ok, why, answer} = await call('name',{name}); acting--; acts++; if (ok) take(answer); return ok ? '' : why; }
 /* What was asked for before logging in goes on now. */
@@ -3421,7 +3484,7 @@ function show(moveFocus) {
   if ($('monthmenu').matches(':popover-open')) $('monthmenu').hidePopover();
   placeAdd(); draw(); scrollTo(0,0); const land = landOn; landOn = null;
   if (month) startCoach(0);
-  if (left) enterView(view,state.month,left);
+  trackPage(); if (left) enterView(view,state.month,left);
   if (!moveFocus) return;
   if (month && land) dayAt(land).focus({preventScroll:true}); else if (month) $('pvmonth').focus({preventScroll:true}); else $('yearbox').querySelector(`[data-month="${state.month}"]`).focus();
   const next = detailNext; detailNext = null; if (next) openDetail(next);

@@ -22,6 +22,13 @@ p,ul{margin:0 0 12px}ul{padding-left:20px}li{margin-bottom:6px}
 .date{color:var(--muted)}
 section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px}
 </style>
+<script>
+/* The look chosen in the calendar holds here too. */
+try {
+  const {mode} = JSON.parse(localStorage.getItem('moment-mode')) ?? {}, list = [...document.styleSheets[0].cssRules].find(r => r.media).media;
+  if (mode === 'light' || mode === 'dark') { document.documentElement.style.colorScheme = mode; list.mediaText = mode === 'dark' ? 'all' : 'not all'; }
+} catch { /* As the device. */ }
+</script>
 </head>
 <body>
 <div class="wrap">
@@ -29,11 +36,11 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 <main>
 <section>
 <h1>Kebijakan privasi yoryer 27</h1>
-<p class="date">Berlaku sejak 26 Desember 2026</p>
+<p class="date">Berlaku sejak 28 Desember 2026</p>
 <p>yoryer 27 adalah kalender pribadi 2027 di yoryer27.abdulhadiy.com, dibuat dan dikelola oleh Abdul Hadiy. Halaman ini menjelaskan data yang disimpan dan siapa yang bisa melihatnya.</p>
 
 <h2>Tanpa login</h2>
-<p>Acara dan foto hanya disimpan di browser Anda dan tidak dikirim ke server kami.</p>
+<p>Acara dan foto hanya disimpan di browser Anda dan tidak dikirim ke server kami. Yang dicatat hanya statistik kunjungan, dijelaskan di bawah.</p>
 
 <h2>Kalau Anda login dengan Google</h2>
 <p>Kami menerima nama, alamat email, dan nomor pengenal akun Google Anda. Kami tidak menerima kata sandi Anda. Setelah login, yang disimpan di server kami:</p>
@@ -47,7 +54,11 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 <li>tanda bahwa Anda sedang login, selama 90 hari atau sampai Anda keluar.</li>
 </ul>
 <p>Selama Anda login, browser menyimpan salinan kalender supaya tetap bisa dibuka tanpa internet. Saat Anda keluar, salinan itu dihapus. Kalender di akun tetap ada.</p>
-<p>Data ini dipakai untuk membuka kalender Anda di perangkat lain dan membagikannya kepada orang yang Anda pilih. Kami tidak menjualnya, tidak memakainya untuk iklan, dan tidak memasang pelacak.</p>
+<p>Data ini dipakai untuk membuka kalender Anda di perangkat lain dan membagikannya kepada orang yang Anda pilih. Kami tidak menjualnya, dan tidak memakainya untuk iklan.</p>
+
+<h2>Statistik kunjungan</h2>
+<p>Kami memakai Google Analytics untuk mengetahui berapa orang yang memakai yoryer 27 dan fitur apa yang dipakai. Yang dikirim ke Google: jenis halaman yang dibuka, situs asal kunjungan, jenis browser dan perangkat, bahasa, perkiraan kota atau negara dari alamat IP, dan tindakan seperti login, menambah acara, menambah foto, export, mengundang teman, atau mengganti tampilan.</p>
+<p>Isi kalender tidak ikut: tidak ada nama acara, tanggal, foto, nama, email, atau link undangan. Google Analytics menyimpan cookie dengan nomor acak di browser Anda selama paling lama 13 bulan. Fitur iklannya dimatikan. Di Eropa cookie itu tidak dipasang. Kalau browser Anda mengirim Global Privacy Control, tidak ada statistik yang dikirim sama sekali. Anda juga bisa memblokirnya dengan <a href="https://tools.google.com/dlpage/gaoptout?hl=id">add-on dari Google</a>.</p>
 
 <h2>Google Calendar</h2>
 <p>Kalau Anda memilih Google Calendar di Export, Google meminta izin terpisah. Izin itu dipakai untuk membuat kalender bernama yoryer 27 dan mengisi, memperbarui, atau menghapus acara di kalender itu. Kami tidak membaca kalender Anda yang lain. Izinnya hanya ada di browser Anda, tidak dikirim ke server kami, dan bisa dicabut di <a href="https://myaccount.google.com/connections">akun Google Anda</a>.</p>
@@ -74,11 +85,11 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 
 <section id="en" lang="en">
 <h1>yoryer 27 privacy policy</h1>
-<p class="date">In effect since 26 December 2026</p>
+<p class="date">In effect since 28 December 2026</p>
 <p>yoryer 27 is a personal 2027 calendar at yoryer27.abdulhadiy.com, made and run by Abdul Hadiy. This page explains what is stored and who can see it.</p>
 
 <h2>Without logging in</h2>
-<p>Events and photos are kept in your browser only and are not sent to our server.</p>
+<p>Events and photos are kept in your browser only and are not sent to our server. Only visit statistics are recorded, as explained below.</p>
 
 <h2>If you log in with Google</h2>
 <p>We receive your name, email address and Google account ID. We never receive your password. After you log in, our server keeps:</p>
@@ -92,7 +103,11 @@ section+section{border-top:1px solid var(--line);margin-top:48px;padding-top:8px
 <li>a sign that you are logged in, for 90 days or until you log out.</li>
 </ul>
 <p>While you are logged in, the browser keeps a copy of the calendar so that it opens without internet. Logging out deletes that copy. The calendar in your account stays.</p>
-<p>We use this to open your calendar on your other devices and to share it with the people you choose. We do not sell it, use it for advertising, or run trackers.</p>
+<p>We use this to open your calendar on your other devices and to share it with the people you choose. We do not sell it or use it for advertising.</p>
+
+<h2>Visit statistics</h2>
+<p>We use Google Analytics to learn how many people use yoryer 27 and which features they use. What goes to Google: the kind of page opened, the site a visit came from, the type of browser and device, the language, an approximate city or country from the IP address, and actions such as logging in, adding an event, adding a photo, exporting, inviting a friend or changing the appearance.</p>
+<p>What is in your calendar is not included: no event names, dates, photos, names, email addresses or invitation links. Google Analytics keeps a cookie with a random number in your browser for up to 13 months. Its advertising features are off. In Europe that cookie is not set. If your browser sends Global Privacy Control, no statistics are sent at all. You can also block them with <a href="https://tools.google.com/dlpage/gaoptout">Google's add-on</a>.</p>
 
 <h2>Google Calendar</h2>
 <p>If you choose Google Calendar under Export, Google asks for a separate permission. It is used to create a calendar named yoryer 27 and to add, update or delete events in that calendar. We do not read your other calendars. The permission stays in your browser, is not sent to our server, and can be withdrawn in <a href="https://myaccount.google.com/connections">your Google account</a>.</p>

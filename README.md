@@ -47,9 +47,9 @@ Semua halaman 300 dpi dan tepat seukuran hasil jadinya. Tepinya kertas putih den
 
 Tombol Share meminta login dulu, lalu menampilkan dua pilihan. Export juga meminta login dulu, lalu menampilkan pilihannya. Login dari tombol akun langsung kembali ke kalender. Fitur lain tidak membutuhkan login. Tombol bulat di kanan atas membuka login, atau akun kalau sudah login, dan pilihan bahasa ada di keduanya. Setelah login tombolnya memakai inisial nama. Kalendernya sama untuk pemilik, teman, dan pemegang link: tanggal, libur panjang, daftar acara, dan foto.
 
-- **Edit bareng**: undangan untuk satu email. Server mengirimnya ke alamat itu, dan pemilik juga bisa menyalin linknya. Link itu membuka halaman undangan, dan pilihan akun Google muncul sendiri kalau browsernya mengizinkan. Teman login dengan akun Google yang memakai email itu, melihat semua acara dan foto, lalu menambah, mengubah, dan menghapusnya tanpa persetujuan. Tampilannya sama dengan milik pemilik, termasuk Export dan Share. Keduanya bisa membaca siapa mengubah acara apa di Perubahan teman dan mengembalikan acara yang dihapus teman. Hanya pemilik yang bisa mengundang, mengeluarkan teman, dan mematikan link.
+- **Plan bareng**: undangan untuk satu email. Server mengirimnya ke alamat itu, dan pemilik juga bisa menyalin linknya. Link itu membuka halaman undangan, dan pilihan akun Google muncul sendiri kalau browsernya mengizinkan. Teman login dengan akun Google yang memakai email itu, melihat semua acara dan foto, lalu menambah, mengubah, dan menghapusnya tanpa persetujuan. Tampilannya sama dengan milik pemilik, termasuk Export dan Share. Keduanya bisa membaca siapa mengubah acara apa di Perubahan teman dan mengembalikan acara yang dihapus teman. Hanya pemilik yang bisa mengundang, mengeluarkan teman, dan mematikan link.
 - **Bagikan kalender**: undangan yang sama, tetapi hanya untuk melihat. Isinya selalu mengikuti kalender terbaru. Tidak ada link yang terbuka tanpa login. Di halaman undangan pilihan bahasa ada di kepala halaman.
-- **Minta akses edit**: halaman lihat sama dengan halaman pemilik, termasuk nama pembuat acara, Export, dan Share. Bedanya, tombol utamanya Minta akses edit, dan menambah acara atau foto juga membuka permintaan itu. Setelah diterima, tombol utamanya menjadi Edit kalender ini. Yang belum login diminta login dulu, lalu permintaannya sampai ke pemilik di Share, Edit bareng, untuk diterima atau ditolak.
+- **Minta akses edit**: halaman lihat sama dengan halaman pemilik, termasuk nama pembuat acara, Export, dan Share. Bedanya, tombol utamanya Minta akses edit, dan menambah acara atau foto juga membuka permintaan itu. Setelah diterima, tombol utamanya menjadi Edit kalender ini. Yang belum login diminta login dulu, lalu permintaannya sampai ke pemilik di Share, Plan bareng, untuk diterima atau ditolak.
 - **Semua orang dan Orang**: dua tombol di atas daftar acara, muncul kalau kalender diisi lebih dari satu orang, dan tetap terlihat saat daftar digulir. Semua orang menampilkan semuanya. Lewat Orang, pilih Saya, satu teman, atau beberapa orang sekaligus, lalu kalender dan daftar hanya menampilkan acara mereka. Pemilik kalender juga bisa menekan Tambah orang di menu itu untuk mengundang teman. Pencarian, Export, dan cetak tetap berisi semuanya.
 
 Saat pemilik atau teman sedang mengubah acara, inisialnya muncul di samping tombol akun orang lain yang membuka kalender yang sama. Inisial itu hilang 2 menit setelah perubahan terakhir, atau langsung saat halamannya ditutup.
@@ -110,7 +110,8 @@ Arah visual, token, dan komponen ada di [DESIGN.md](DESIGN.md).
 - Sampai 4 foto di setiap bulan yang selalu disusun otomatis. Bulan tanpa foto menampilkan tempat foto yang bisa diklik. Tombol titik tiga di setiap foto berisi Tambah foto, Jadikan foto pertama, dan Hapus foto. Hapus foto perlu ditahan 2 detik, sama seperti Hapus acara, dan tidak bisa dibatalkan. Foto bisa digeser langsung di kalender (di ponsel, ketuk dulu) atau dengan tombol panah. Saat foto pertama ditambahkan, foto itu bergerak sedikit dan menampilkan petunjuknya. Petunjuk ini hanya muncul sekali. Di tampilan tahun, semua foto sebuah bulan tampil kecil di samping namanya.
 - Hari libur nasional dan cuti bersama 2027, dengan angka tebal. Tanggal pengguna berupa lingkaran penuh, dan libur panjang berlatar abu-abu.
 - Laporkan bug di bagian Lainnya mengirim tulisan bebas ke email pembuat lewat Resend, paling banyak 5 per akun, 10 tanpa login, dan 20 semuanya dalam sehari.
-- Teks awalnya berbahasa Indonesia. Pilihan bahasa di tombol akun, bagian Lainnya, mengubah semuanya ke bahasa Inggris, juga file cetak dan acara di kalender.
+- Teks awalnya berbahasa Indonesia. Pilihan bahasa di tombol akun, bagian Lainnya, mengubah semuanya ke bahasa Inggris, juga file cetak dan acara di kalender. Di bawahnya ada pilihan Tampilan: ikuti perangkat, terang, atau gelap.
+- Google Analytics menghitung kunjungan dan fitur yang dipakai, hanya di situs live. Isi kalender, nama, email, dan alamat undangan tidak pernah dikirim. Di Eropa tanpa cookie, dan dengan Global Privacy Control tidak ada yang dikirim.
 
 Tanpa login, tanggal dan foto hanya disimpan di browser pengguna. Setelah login, keduanya juga disimpan di akun, dengan foto diperkecil sampai 2000 piksel. `server.mjs` hanya bisa dibuka dari komputer itu sendiri, dan hanya halaman ini yang boleh memintanya menulis ke Kalender. Kalau pengguna memilih Google Calendar, nama dan tanggal acaranya dikirim ke Google, tanpa foto. Penjelasan untuk pengguna ada di `privasi.html`.
 
@@ -135,6 +136,7 @@ Halamannya ada di `index.html`. `server.mjs` menyajikannya di komputer ini, dan 
 | `HOLIDAYS`, `LEAVE` | Hari libur dan cuti bersama |
 | `FORMATS` | Ukuran dan tata letak file cetak, dalam milimeter |
 | `GOOGLE_CLIENT_ID` | Kunci untuk mengaktifkan Google Calendar |
+| `GA`, `LIVE` | ID pengukuran Google Analytics dan satu-satunya alamat yang mengirimnya |
 
 ## Sumber hari libur
 
@@ -176,7 +178,8 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 | `share.mjs` | Login yang dibatalkan dan ditolak, undangan lihat yang mengikuti kalender, undangan yang dimatikan, export setelah login, akun, dua perangkat dan dua orang di satu browser, foto dan acara yang hilang dari browser lalu kembali dari akun, dua bahasa, dan lebar 320 sampai 700px |
 | `guest.mjs` | Kalender yang sama untuk pemilik, teman yang mengedit, dan teman yang hanya melihat, foto di ketiganya, kalender sendiri, undangan lihat dan edit untuk satu akun Google, minta akses edit, bahasa di kepala halaman, dan lebar 320 sampai 900px |
 | `search.mjs` | Pencarian: pintasan, hasil menurut nama, teman, bulan, dan tanggal, pilihan dengan keyboard, tanpa hasil, dan lebar 320 sampai 960px |
-| `together.mjs` | Edit bareng: undangan untuk satu email, perubahan dari dua sisi, catatan perubahan, siapa yang sedang mengubah, mengeluarkan dan meninggalkan, dua bahasa, dan lebar 320 sampai 700px |
+| `track.mjs` | Google Analytics: tidak ada yang dikirim di luar situs live atau dengan Global Privacy Control, dan yang dikirim tidak memuat isi kalender, nama, email, atau link undangan |
+| `together.mjs` | Plan bareng: undangan untuk satu email, perubahan dari dua sisi, catatan perubahan, siapa yang sedang mengubah, mengeluarkan dan meninggalkan, dua bahasa, dan lebar 320 sampai 700px |
 | `why.mjs` | Akibat dari Hapus akun, Keluarkan, Matikan link, dan tombol sejenis: muncul saat disorot, saat fokus keyboard, dan saat disentuh |
 | `makers.mjs` | Menampilkan acara dari orang tertentu, dan tombolnya yang tetap di atas saat digulir: pemilik, teman, beberapa sekaligus, di tahun dan bulan, 320 sampai 1280px. Juga halaman lihat yang tidak bisa mengubah apa pun sebelum pemiliknya menerima permintaan |
 | `header.mjs` | Kepala halaman untuk pemilik, teman, dan halaman lihat: pencarian di tengah tepat di bawah lembarnya, Export dan Share selebar panel, 320 sampai 1728px |

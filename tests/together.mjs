@@ -603,7 +603,7 @@ const past = async () => {
   await p.click('#share');
   await p.click('[data-step=team]');
   await p.waitForFunction(() => document.querySelector('#sharesheet input'));
-  ok('and Edit together starts with inviting', !/Perubahan teman/.test(await p.innerText('#sharesheet')), await p.innerText('#sharesheet'));
+  ok('and Plan together starts with inviting', !/Perubahan teman/.test(await p.innerText('#sharesheet')), await p.innerText('#sharesheet'));
   await c.close();
 };
 

@@ -65,9 +65,16 @@ const owner = async () => {
   const p = await open();
   ok('the invitation row is there with three events', await p.isVisible('#invite'));
   await p.keyboard.press('s');
-  ok('S opens sharing, which starts with logging in', (await title(p)) === 'Login' && (await p.locator('[data-step]').count()) === 0);
+  ok(
+    'S opens sharing, which starts with logging in',
+    (await title(p)) === 'Login untuk Share' && (await p.locator('[data-step]').count()) === 0,
+  );
   ok('the title has the focus', (await p.evaluate(() => document.activeElement.id)) === 'sharetitle');
-  ok('it says why', (await p.innerText('#sharebody')).includes('membagikan kalender atau mengajak teman'));
+  ok(
+    'it shows what sharing gives, as three points above the button',
+    (await p.locator('#sharebody > .facts:first-child li').allInnerTexts()).map(t => t.split('\n')[0]).join() ===
+      'Plan bareng teman,Bagikan untuk dilihat,Hanya yang Anda undang',
+  );
   await checkAxe(p, 'axe login');
   await p.screenshot({ path: out + '/login.png' });
   await p.evaluate(() => void (window.googleAs = ''));
@@ -77,7 +84,7 @@ const owner = async () => {
   await p.evaluate(() => void (window.googleAs = 'nobody'));
   await p.click('#google');
   await p.waitForFunction(() => /belum berhasil/.test(document.querySelector('#sharenote').innerText));
-  ok('a pass that Google does not know is refused', (await title(p)) === 'Login');
+  ok('a pass that Google does not know is refused', (await title(p)) === 'Login untuk Share');
   ok(
     'there is no field for an address and nothing about a test',
     !(await p.locator('#sharebody input').count()) && !/prototipe|contoh/i.test(await p.innerText('#sharebody')),
@@ -196,7 +203,9 @@ const accountTest = async () => {
   await p.click('#printout');
   ok(
     'export asks to log in first',
-    (await title(p)) === 'Login' && /pilihan export langsung terbuka/.test(await p.innerText('#sharebody')),
+    (await title(p)) === 'Login untuk export' &&
+      (await p.locator('#sharebody > .facts:first-child li').count()) === 3 &&
+      /Kalender Apple[^]*kalender dinding atau meja[^]*saran libur panjang/.test(await p.innerText('#sharebody .facts')),
   );
   ok('and only then', (await p.isHidden('#print')) && !(await session(p)));
   await checkAxe(p, 'axe login for export');
@@ -635,7 +644,7 @@ const rest = async () => {
   await openMore(p);
   ok(
     'opened, in this order',
-    /^Bahasa\s+EN\s+ID\s+Lihat pembuat\s+abdulhadiy\.com[^]*Laporkan bug\s+Keluar\s+Hapus akun/.test(await p.innerText('#etc')),
+    /^Bahasa\s+EN\s+ID\s+Tampilan\s+Lihat pembuat\s+abdulhadiy\.com[^]*Laporkan bug\s+Keluar\s+Hapus akun/.test(await p.innerText('#etc')),
     await p.innerText('#etc'),
   );
   const maker = await p.locator('#etc a').evaluate(a => [a.href, a.target, a.rel].join());

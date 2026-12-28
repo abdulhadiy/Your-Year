@@ -1,6 +1,6 @@
 /* Dark mode: follows the device, readable in every state, glass over any photo, and light print files. */
 import { readFile } from 'node:fs/promises';
-import { browser, url, out, errs, ok, checkAxe, openMonth, openPrint, addPhotos, finish } from './helpers.mjs';
+import { browser, url, out, errs, ok, checkAxe, openMonth, openPrint, openMore, addPhotos, finish } from './helpers.mjs';
 
 const events = [
   { name: 'Ulang Tahun Ibu', date: '2027-01-12' },
@@ -128,8 +128,61 @@ async function device() {
   await p.emulateMedia({ colorScheme: 'light' });
   ok('the print file is the same light one', dark.equals(await image()));
 }
+/* The choice under the language: at once, kept, and the same colours as the device would give. */
+async function choice() {
+  const p = await open(375, 812, 'light'),
+    q = await open(375, 812, 'dark');
+  const look = p =>
+    p.evaluate(() =>
+      [...getComputedStyle(document.documentElement)]
+        .filter(k => k.startsWith('--') || k === 'color-scheme')
+        .map(k => k + getComputedStyle(document.documentElement).getPropertyValue(k))
+        .join(';'),
+    );
+  const bar = p =>
+    p.evaluate(() =>
+      [...document.querySelectorAll('meta[name=theme-color]')]
+        .filter(m => matchMedia(m.media).matches)
+        .map(m => m.content)
+        .join(),
+    );
+  const pick = async (p, mode) => {
+    if (await p.isHidden('#sharesheet')) {
+      await p.click('#me');
+      await openMore(p);
+    }
+    await p.click(`[data-mode=${mode}]:not(html)`);
+  };
+  const day = await page(p),
+    night = await page(q);
+  await p.click('#me');
+  await openMore(p);
+  ok('the look follows the device at first', (await p.getAttribute('button[data-mode=auto]', 'aria-pressed')) === 'true' && day !== night);
+  ok(
+    'it stands right under the language',
+    await p.evaluate(() =>
+      document.querySelector('button[data-lang]').closest('.row').nextElementSibling.contains(document.querySelector('button[data-mode]')),
+    ),
+  );
+  await checkAxe(p, 'the look: axe light');
+  await pick(p, 'dark');
+  ok('dark at once, and the sheet stays open', (await page(p)) === night && (await p.isVisible('#sharesheet')));
+  ok('all the colours are those of a dark device', (await bar(p)) === (await bar(q)) && (await bar(p)) === '#0c0c0e');
+  await checkAxe(p, 'the look: axe dark');
+  await p.screenshot({ path: `${out}/choice.png` });
+  await p.reload();
+  ok('kept after a reload', (await page(p)) === night);
+  await p.emulateMedia({ colorScheme: 'dark' });
+  await pick(p, 'light');
+  ok('light on a dark device', (await page(p)) === day && (await bar(p)) === '#f2f2f7');
+  await pick(p, 'auto');
+  ok(
+    'and back to the device',
+    (await page(p)) === night && (await look(p)).replace(/color-scheme[^;]*/, '') === (await look(q)).replace(/color-scheme[^;]*/, ''),
+  );
+}
 await Promise.all(
-  [states(1200, 850), states(375, 812), contrast('light'), contrast('dark'), device()].map(q =>
+  [states(1200, 850), states(375, 812), contrast('light'), contrast('dark'), device(), choice()].map(q =>
     q.catch(e => ok('suite finished', false, e.message.slice(0, 600))),
   ),
 );

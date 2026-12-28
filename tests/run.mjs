@@ -32,6 +32,7 @@ const queue = [
   ['rights'],
   ['flows'],
   ['phone'],
+  ['track'],
 ];
 let total = 0,
   broken = 0;
