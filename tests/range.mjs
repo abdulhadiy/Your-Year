@@ -26,6 +26,15 @@ const drag = async (p, a, b, button = 'left') => {
   await p.mouse.down({ button });
   await p.mouse.move(...to, { steps: 8 });
 };
+const drop = async (p, a, b) => {
+  const mid = async d => {
+    const r = await p.locator(`[data-pick="${d}"]`).boundingBox();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  };
+  await p.mouse.move(...(await mid(a)));
+  await p.mouse.down();
+  await p.mouse.move(...(await mid(b)), { steps: 6 });
+};
 const events = p => p.evaluate(() => JSON.parse(localStorage['moment-design']).events);
 const picked = p =>
   p.evaluate(() =>
@@ -96,19 +105,46 @@ const save = async (p, name) => {
 
   /* The sheet of the event itself. */
   await p.click('#datelist button');
-  ok('the sheet has both dates', (await p.innerText('#datevalue')) === '19 Jan 2027' && (await p.innerText('#endvalue')) === '22 Jan 2027');
-  await p.click('#eend');
-  ok('the last date cannot come first', (await p.isDisabled('[data-pick="2027-01-18"]')) && (await p.isDisabled('#pickprev')));
-  await checkAxe(p, 'range picker');
-  await p.click('[data-pick="2027-01-25"]');
+  const value = () => p.innerText('#datevalue');
+  ok('one row has all dates', (await value()) === '19-22 Jan 2027' && (await p.locator('#datefield').count()) === 1, await value());
   await p.click('#edate');
-  await p.click('[data-pick="2027-01-20"]');
-  ok('a new first date takes the last along', (await p.innerText('#endvalue')) === '26 Jan 2027', await p.innerText('#endvalue'));
+  const marked = () => p.locator('#pickdays [aria-pressed=true]').count();
+  ok('the small calendar shows them', (await marked()) === 4);
+  await checkAxe(p, 'range picker');
+  await drop(p, '2027-01-25', '2027-01-20');
+  ok('dragging there chooses too, while it is dragged', (await value()) === '20-25 Jan 2027' && (await marked()) === 6, await value());
+  await p.keyboard.press('Escape');
+  await p.mouse.up();
+  ok('Escape lets go and leaves the sheet open', (await isOpen(p)) && (await value()) === '19-22 Jan 2027', await value());
+  await drop(p, '2027-01-20', '2027-01-26');
+  await p.mouse.up();
   await p.click('#savenote');
   await p.waitForSelector('#note', { state: 'hidden' });
-  ok('both are kept', JSON.stringify(await events(p)) === '[{"name":"Liburan","date":"2027-01-20","to":"2027-01-26"}]', await events(p));
+  ok(
+    'the new dates are kept',
+    JSON.stringify(await events(p)) === '[{"name":"Liburan","date":"2027-01-20","to":"2027-01-26"}]',
+    await events(p),
+  );
   await p.click('#datelist button');
-  await p.click('#eend');
+  await p.click('#edate');
+  await p.click('[data-pick="2027-01-20"]');
+  ok('a click is one date', (await value()) === '20 Jan 2027' && (await marked()) === 1, await value());
+  /* On into the next month. */
+  await drop(p, '2027-01-28', '2027-01-29');
+  const arrow = await p.locator('#picknext').boundingBox();
+  await p.mouse.move(arrow.x + 20, arrow.y + 20, { steps: 3 });
+  await p.waitForSelector('[data-pick="2027-02-02"]');
+  const next = await p.locator('[data-pick="2027-02-02"]').boundingBox();
+  await p.mouse.move(next.x + 20, next.y + 20, { steps: 3 });
+  await p.mouse.up();
+  ok('held over the arrow it goes on into the next month', (await value()) === '28 Jan - 2 Feb 2027', await value());
+  await p.click('[data-pick="2027-02-10"]');
+  await p.click('[data-pick="2027-02-08"]', { modifiers: ['Shift'] });
+  ok('Shift and a click choose up to there', (await value()) === '8-10 Feb 2027', await value());
+  await p.click('[data-pick="2027-02-10"]');
+  for (let k = 0; k < 2; k++) await p.keyboard.press('Shift+ArrowRight');
+  ok('and so do Shift and the arrow keys', (await value()) === '10-12 Feb 2027', await value());
+  await p.click('#pickprev');
   await p.click('[data-pick="2027-01-20"]');
   await p.click('#savenote');
   await p.waitForSelector('#note', { state: 'hidden' });
@@ -161,8 +197,7 @@ const save = async (p, name) => {
 {
   const p = await mk([], { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
   await p.tap('#add');
-  await p.tap('#edate').catch(() => {});
-  ok('a phone has the row for the last date', await p.isVisible('#eend'));
+  ok('a phone has one row for the dates', await p.isVisible('#edate'));
   ok('nothing is wider than the phone', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 /* An event of one date inside a longer one keeps its circle, and every number can be read. */
@@ -237,8 +272,9 @@ for (const mode of ['light', 'dark']) {
   );
   await d.click('[data-date="2027-03-17"]');
   await d.click('#notelist button');
-  await d.click('#eend');
-  await d.click('[data-pick="2027-03-20"]');
+  await d.click('#edate');
+  await drop(d, '2027-03-15', '2027-03-20');
+  await d.mouse.up();
   await d.click('#savenote');
   await d.waitForSelector('#note', { state: 'hidden' });
   ok(

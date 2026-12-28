@@ -15,7 +15,7 @@ const mk = async (events = [], options = {}) => {
 };
 const at = async (p, d) => {
   let r = null;
-  while (!(r = await p.locator(`[data-date="${d}"]`).boundingBox())) await p.waitForTimeout(20);
+  while (!(r = await p.locator(`[data-date="${d}"],[data-pick="${d}"]`).last().boundingBox())) await p.waitForTimeout(20);
   return [r.x + r.width / 2, r.y + r.height / 2];
 };
 const events = p => p.evaluate(() => JSON.parse(localStorage['moment-design']).events);
@@ -69,10 +69,11 @@ const free = p =>
   ok('a held date is dragged with a finger', (await picked(p)) === '01-19,01-20,01-21,01-22', await picked(p));
   await p.up();
   ok('letting go opens the sheet on a phone', (await isOpen(p)) && (await title(p)) === '19-22 Januari', await title(p));
-  ok('its last date can still be changed', (await p.isVisible('#eend')) && /22 Jan 2027/.test(await p.innerText('#eend')));
-  await p.tap('#eend');
-  await p.tap('[data-pick="2027-01-23"]');
-  ok('the title follows the last date', (await title(p)) === '19-23 Januari', await title(p));
+  ok('its dates can still be changed', (await p.innerText('#edate')) === '19-22 Jan 2027');
+  await p.tap('#edate');
+  await p.slide('2027-01-19', '2027-01-23');
+  await p.up();
+  ok('the same way, and the title follows', (await title(p)) === '19-23 Januari', await title(p));
   ok('and so do the dates behind it', (await picked(p)) === '01-19,01-20,01-21,01-22,01-23', await picked(p));
   await checkAxe(p, 'range sheet on a phone');
   await save(p, 'Liburan');
@@ -99,12 +100,13 @@ const free = p =>
   await p.waitForSelector('#note', { state: 'hidden' });
 
   await p.tap('[data-date="2027-01-14"]');
-  ok(
-    'a tap opens the date with the row for the last one',
-    (await title(p)) === 'Kamis, 14 Januari' && (await p.isVisible('#eend')) && (await p.isHidden('#edate')),
-  );
-  await p.tap('#eend');
-  await p.tap('[data-pick="2027-01-20"]');
+  ok('a tap opens the date with its row', (await title(p)) === 'Kamis, 14 Januari' && (await p.innerText('#edate')) === '14 Jan 2027');
+  await p.tap('#edate');
+  await p.slide('2027-01-14', '2027-01-20', 0);
+  await p.up();
+  ok('without holding nothing is chosen', (await isOpen(p)) && (await title(p)) === 'Kamis, 14 Januari', await title(p));
+  await p.slide('2027-01-14', '2027-01-20');
+  await p.up();
   ok('the tapped date becomes several', (await title(p)) === '14-20 Januari', await title(p));
   ok('what is on those dates is shown', /Liburan/.test(await p.innerText('#noteday')));
   await save(p, 'Kursus');

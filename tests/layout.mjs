@@ -37,7 +37,9 @@ async function note() {
   await p.click(day('2027-08-17'));
   ok(
     'a click on a date asks for the event name',
-    (await p.innerText('#notetitle')) === 'Selasa, 17 Agustus' && (await act(p)) === 'ename' && (await p.isHidden('#datefield')),
+    (await p.innerText('#notetitle')) === 'Selasa, 17 Agustus' &&
+      (await act(p)) === 'ename' &&
+      (await p.innerText('#datevalue')) === '17 Agu 2027',
     await p.innerText('#note'),
   );
   ok(

@@ -32,7 +32,7 @@ async function make() {
   const p = await mk();
   await p.click('[data-date="2027-02-13"]');
   ok('More is closed at first', (await p.isHidden('#morebody')) && (await p.getAttribute('#morehead', 'aria-expanded')) === 'false');
-  ok('and says what is in it', (await sum(p)) === 'Catatan dan ulangi', await sum(p));
+  ok('and says what is in it', (await sum(p)) === 'Ulangi dan catatan', await sum(p));
   await p.fill('#ename', 'Arisan');
   await p.focus('#morehead');
   await p.keyboard.press('Enter');
@@ -91,7 +91,11 @@ async function monthly() {
   await more(p);
   await p.click('[data-repeat=month]');
   await save(p);
-  ok('months without that day are left out', (await marked(p)).join() === '01-31,03-31,05-31,07-31,08-31,10-31,12-31', (await marked(p)).join());
+  ok(
+    'months without that day are left out',
+    (await marked(p)).join() === '01-31,03-31,05-31,07-31,08-31,10-31,12-31',
+    (await marked(p)).join(),
+  );
   await p.click('#datelist button');
   ok('the sheet still knows', (await sum(p)) === 'Bulanan', await sum(p));
   await more(p);
@@ -107,21 +111,17 @@ async function lastDate() {
   await more(p);
   ok('so the choice is not there', (await p.isHidden('#repeatrow')) && (await p.isVisible('#enote')));
   await checkAxe(p, 'sheet with a last date');
-  await p.focus('#endless');
-  await p.keyboard.press('Enter');
-  ok(
-    'the last date can be taken away',
-    (await p.innerText('#endvalue')) === 'Pilih tanggal' && (await p.isHidden('#endless')) && (await p.isVisible('#repeatrow')),
-  );
-  ok('the focus stays in the row', await p.evaluate(() => document.activeElement.id === 'eend'));
+  ok('repeating comes before the note', await p.evaluate(() => !!(repeatrow.compareDocumentPosition(enote) & 4)));
+  await p.click('#edate');
+  await p.click('[data-pick="2027-06-16"]');
+  ok('one click makes it one date', (await p.innerText('#datevalue')) === '16 Jun 2027' && (await p.isVisible('#repeatrow')));
   await p.keyboard.press('Escape');
   ok('leaving asks first', await p.isVisible('#askyes'));
   await p.click('#askno');
   await p.click('[data-repeat=week]');
-  await p.click('#eend');
-  await p.click('[data-pick="2027-06-18"]');
-  ok('a new last date hides repeating', (await p.isHidden('#repeatrow')) && (await p.isVisible('#endless')));
-  await p.click('#endless');
+  await p.click('[data-pick="2027-06-18"]', { modifiers: ['Shift'] });
+  ok('several dates hide repeating', await p.isHidden('#repeatrow'));
+  await p.click('[data-pick="2027-06-16"]');
   await p.click('[data-repeat=""]');
   await save(p);
   ok('one date is kept', JSON.stringify(await kept(p)) === '[{"name":"test","date":"2027-06-16"}]', await kept(p));
@@ -135,16 +135,9 @@ async function lastDate() {
   await p.mouse.down();
   await p.mouse.move(...(await at('2027-01-22')), { steps: 6 });
   await p.mouse.up();
-  ok(
-    'a sheet for several dates has the first one too',
-    (await p.innerText('#datelabel')) === 'Mulai' && (await p.innerText('#datevalue')) === '19 Jan 2027',
-  );
+  ok('a sheet for several dates has them in one row', (await p.innerText('#datevalue')) === '19-22 Jan 2027');
   await p.click('#edate');
-  await p.click('[data-pick="2027-01-20"]');
-  ok('which can be changed, and the title follows', (await p.innerText('#notetitle')) === '20-23 Januari', await p.innerText('#notetitle'));
   await p.click('[data-pick="2027-01-19"]');
-  await p.click('#endless');
-  ok('for one date it is called the date', (await p.innerText('#datelabel')) === 'Tanggal' && (await p.isVisible('#edate')));
   ok('also right after dragging', (await p.innerText('#notetitle')) === 'Selasa, 19 Januari', await p.innerText('#notetitle'));
   await p.fill('#ename', 'Rapat');
   await save(p);

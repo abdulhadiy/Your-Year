@@ -270,6 +270,10 @@ h2{font-size:var(--t2);font-weight:600;line-height:1.3}
 @media(hover:hover){.pickdays button:hover span{background:var(--press)}}
 .pickdays button:active span,.pickdays [aria-pressed=true]:not(.joinl.joinr) span{background:var(--sheen) var(--solid);box-shadow:var(--set);color:var(--on-solid);font-weight:600}
 .pickdays button:focus-visible{outline-offset:-2px;border-radius:50%}
+/* The sheet is lighter than the calendar in the dark, so there the bar is too. */
+@media(prefers-color-scheme:dark){:root:not([data-loading]) .pickdays :is(.joinl,.joinr)::before{background:color-mix(in srgb,var(--ink) 28%,var(--paper))}}
+/* While dates are being dragged over, only those dates are marked. */
+[data-choosing] .pickdays button:not([aria-pressed=true]) span{background:none}
 /* What is known about the date. Below the form and without a card of its own: it informs, the form is what the sheet is for. */
 .noteday{--muted:color-mix(in srgb,var(--ink) 25%,var(--quiet));margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--line);box-shadow:inset 0 1px 0 var(--cut);color:var(--muted);font-size:var(--t0);line-height:1.4}
 .noteday b{font-weight:600}
@@ -282,14 +286,6 @@ h2{font-size:var(--t2);font-weight:600;line-height:1.3}
 /* A long list scrolls in its own place. The row that is cut off shows it. */
 #notelist.long{max-height:17rem;margin-inline:calc(-1*var(--s2));padding:0 var(--s2) var(--s5);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;-webkit-mask:linear-gradient(#000 calc(100% - 2rem),transparent);mask:linear-gradient(#000 calc(100% - 2rem),transparent)}
 #ename-h:empty{min-height:0;margin:0}
-/* Takes the last date away again. */
-#endless{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0 calc(-1*var(--s3)) 0 auto;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
-#endless:not([hidden])+.value{margin-left:0}
-#endless svg{width:24px;height:24px;padding:5px;border-radius:50%;background:var(--press);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
-@media(hover:hover){#endless:hover svg{background:var(--fill-press);color:var(--ink)}}
-#endless:active svg{background:var(--solid);color:var(--on-solid)}
-#endvalue.none{color:color-mix(in srgb,var(--ink) 80%,var(--muted))}
-.value[aria-expanded=true] #endvalue.none,.value:active #endvalue.none{color:var(--on-solid)}
 /* What an event can have besides its name and date, closed until it is asked for. The closed row says what is in it. */
 #addform #more{margin-top:var(--s4)}
 #morehead>span:first-child{flex:none}
@@ -1190,7 +1186,6 @@ try { setMode(JSON.parse(localStorage.getItem('moment-mode'))?.mode); } catch { 
       <div class="rows">
         <div class="row"><label for="ename">Nama</label><input id="ename" maxlength="28" autocomplete="off" enterkeyhint="done" aria-describedby="ename-h ename-e"></div>
         <div class="row" id="datefield"><span id="datelabel">Tanggal</span><button type="button" class="value" id="edate" aria-labelledby="datelabel datevalue" aria-expanded="false" aria-controls="picker"><span id="datevalue"></span></button></div>
-        <div class="row" id="endfield"><span id="endlabel">Sampai</span><button type="button" id="endless" aria-label="Hapus tanggal akhir" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M15 5L5 15"/></svg></button><button type="button" class="value" id="eend" aria-labelledby="endlabel endvalue" aria-expanded="false" aria-controls="picker"><span id="endvalue"></span></button></div>
         <div class="picker" id="picker" role="group" aria-labelledby="pickmonth" hidden>
           <div class="pickhead"><b id="pickmonth" aria-live="polite"></b><button type="button" class="btn round" id="pickprev" aria-label="Bulan sebelumnya"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4L6.5 10L12.5 16"/></svg></button><button type="button" class="btn round" id="picknext" aria-label="Bulan berikutnya"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4L13.5 10L7.5 16"/></svg></button></div>
           <div class="pickdays" id="pickdays"></div>
@@ -1200,8 +1195,8 @@ try { setMode(JSON.parse(localStorage.getItem('moment-mode'))?.mode); } catch { 
       <div class="rows etc" id="more">
         <button type="button" class="row wide" id="morehead" aria-expanded="false" aria-controls="morebody"><span>Lainnya</span><span class="fixed" id="moresum"></span><svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7.5L10 13.5L16 7.5"/></svg></button>
         <div class="etcbody" id="morebody" hidden>
-          <div class="row"><label for="enote">Catatan</label><textarea id="enote" maxlength="500" rows="3"></textarea></div>
           <div class="row langrow" id="repeatrow"><span id="repeatlabel">Ulangi</span><div class="lang" id="repeat" role="group" aria-labelledby="repeatlabel"><button type="button" data-repeat="">Tidak</button><button type="button" data-repeat="week">Mingguan</button><button type="button" data-repeat="month">Bulanan</button></div></div>
+          <div class="row"><label for="enote">Catatan</label><textarea id="enote" maxlength="500" rows="3"></textarea></div>
         </div>
       </div>
     </div>
@@ -1268,7 +1263,7 @@ const EN = {
   'Bulan sebelumnya':'Previous month', 'Bulan berikutnya':'Next month', 'Foto dihapus.':'Photo deleted.', 'File foto':'Photo files', 'Ganti bulan':'Change month', 
   'Tambah foto':'Add photo', 'Jadikan foto pertama':'Make first photo', 'Hapus foto':'Delete photo',
  
-  'Batal':'Cancel', 'Kalau tambah acara di sini':'If you add an event here', 'Nama':'Name', 'Tanggal':'Date', 'Mulai':'From', 'Sampai':'Until', 'Di tanggal ini':'On this date', 'Hapus acara':'Delete event', 'Tahan selama 2 detik':'Hold for 2 seconds', 'Belum dihapus.':'Not deleted.', 'Hapus foto ini?':'Delete this photo?', 'Ubah':'Edit', 'Posisi foto disimpan.':'Photo position saved.',
+  'Batal':'Cancel', 'Kalau tambah acara di sini':'If you add an event here', 'Nama':'Name', 'Tanggal':'Date', 'Di tanggal ini':'On this date', 'Hapus acara':'Delete event', 'Tahan selama 2 detik':'Hold for 2 seconds', 'Belum dihapus.':'Not deleted.', 'Hapus foto ini?':'Delete this photo?', 'Ubah':'Edit', 'Posisi foto disimpan.':'Photo position saved.',
   'Bahasa diubah ke Indonesia.':'Language changed to English.', 'Tutup':'Close', 'Buka Google Calendar':'Open Google Calendar',
   'Unduh file untuk perangkat lain':'Download a file for another device', 'yoryer 27, muat ulang':'yoryer 27, refresh', 'Muat ulang':'Refresh', 'Memuat ulang.':'Refreshing.', 'Kalender sudah dimuat ulang.':'Calendar refreshed.',
   'Tahun Baru 2027 Masehi':"New Year's Day 2027", 'Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah':"Isra and Mi'raj of the Prophet Muhammad 1448 AH", 'Tahun Baru Imlek 2578 Kongzili':'Chinese New Year 2578 Kongzili',
@@ -1277,8 +1272,8 @@ const EN = {
   '1 Muharam Tahun Baru Islam 1449 Hijriah':'Islamic New Year 1449 AH', 'Maulid Nabi Muhammad S.A.W.':'Birthday of the Prophet Muhammad', 'Proklamasi Kemerdekaan':'Independence Day', 'Kelahiran Yesus Kristus':'Christmas Day',
   'Isra Mikraj Nabi Muhammad S.A.W. 1449 Hijriah':"Isra and Mi'raj of the Prophet Muhammad 1449 AH",
   'Ulang Tahun Ibu':"Mom's Birthday", 'Hari Jadi':'Anniversary', 'Kumpul Keluarga':'Family Gathering', 'Ulang Tahun Ayah':"Dad's Birthday",
-  'Ambil cuti di tanggal ini':'Take leave on this day', 'Lainnya':'More', 'Catatan':'Note', 'Ulangi':'Repeat', 'Tidak':'No', 'Mingguan':'Weekly', 'Bulanan':'Monthly', 'Hapus tanggal akhir':'Remove the end date', 'Pilih tanggal':'Choose a date', 'Satu hari saja':'One day only',
-  'Catatan dan ulangi':'Note and repeat', 'Ada catatan':'Has a note', 'Catatan diubah':'Note changed', 'Misalnya tempat, jam, atau barang bawaan':'Such as the place, the time or what to bring',
+  'Ambil cuti di tanggal ini':'Take leave on this day', 'Lainnya':'More', 'Catatan':'Note', 'Ulangi':'Repeat', 'Tidak':'No', 'Mingguan':'Weekly', 'Bulanan':'Monthly', 
+  'Ulangi dan catatan':'Repeat and note', 'Ada catatan':'Has a note', 'Catatan diubah':'Note changed', 'Misalnya tempat, jam, atau barang bawaan':'Such as the place, the time or what to bring',
   'Perubahan berlaku untuk semua tanggal ulangannya.':'Changes apply to every date it repeats on.', 'Semua tanggal ulangannya ikut terhapus.':'Every date it repeats on is deleted too.', 'Lihat pembuat':'View author', 'terbuka di tab baru':'opens in a new tab', 'Laporkan bug':'Report a bug', 'Apa yang terjadi?':'What happened?', 'Ceritakan apa yang Anda lakukan dan apa yang salah.':'Say what you did and what went wrong.', 'Tulis dulu apa yang terjadi.':'Write what happened first.', 'Kirim laporan':'Send report', 'Mengirim laporan':'Sending report', 'Laporan terkirim. Terima kasih.':'Report sent. Thank you.', 'Batas laporan hari ini sudah tercapai.':'The limit for reports today has been reached.', 'Laporan belum terkirim.':'The report was not sent.', 'Dikirim ke pembuat yoryer 27':'Sent to the maker of yoryer 27', 'Jenis browser dan ukuran layar ikut terkirim':'Your browser type and screen size are included', 'Isi kalender tidak ikut terkirim':'Your calendar is not included', 'Tanpa nama dan email Anda':'Without your name or email',
   'Cuti bersama':'Collective leave', 'Cuti':'Leave', 'Libur panjang':'Long break', 'Tanggal Anda':'Your dates',
   'Pilih foto JPG, PNG, atau WebP.':'Choose a JPG, PNG or WebP photo.', 'Foto ini tidak bisa dibuka. Coba simpan sebagai JPG dulu.':'This photo cannot be opened. Try saving it as a JPG first.',
@@ -2456,56 +2451,93 @@ const extras = () => ({repeat:noteEnd > noteValue ? '' : repeats, note:fit($('en
 function showMore() {
   const {repeat, note} = extras(), one = noteEnd === noteValue; $('repeatrow').hidden = !one;
   for (const b of $('repeat').children) b.setAttribute('aria-pressed',b.dataset.repeat === repeats);
-  $('moresum').textContent = $('morehead').getAttribute('aria-expanded') === 'true' ? '' : [repeat && T(repeat === 'week' ? 'Mingguan' : 'Bulanan'),note && (repeat ? T('Ada catatan').toLowerCase() : T('Ada catatan'))].filter(Boolean).join(', ') || T(one ? 'Catatan dan ulangi' : 'Catatan');
+  $('moresum').textContent = $('morehead').getAttribute('aria-expanded') === 'true' ? '' : [repeat && T(repeat === 'week' ? 'Mingguan' : 'Bulanan'),note && (repeat ? T('Ada catatan').toLowerCase() : T('Ada catatan'))].filter(Boolean).join(', ') || T(one ? 'Ulangi dan catatan' : 'Catatan');
 }
 $('repeat').onclick = e => { const b = e.target.closest('[data-repeat]'); if (b) { repeats = b.dataset.repeat; showMore(); } };
 $('enote').oninput = showMore;
 const openMore = foldRow($('morehead'),$('morebody'),showMore);
 $('morehead').onclick = () => openMore($('morehead').getAttribute('aria-expanded') !== 'true');
 /* The date row opens a small calendar in the sheet itself, as in Calendar on iPhone. */
-let noteValue = '', noteEnd = '', pickMonth = 0, pickStop = '', picking = 'edate';
+let noteValue = '', noteEnd = '', pickMonth = 0, pickStop = '';
 /* The first and the last date of the event. One date is both. */
-function setNoteDate(date, end = date) {
-  noteValue = date; noteEnd = end; for (const [id,d] of [['datevalue',date],['endvalue',end]]) $(id).textContent = localDate(d,{day:'numeric',month:'short',year:'numeric'});
-  /* An event on one date has no last date, and can be given one. Once there, it can be taken away again. */
-  const one = end === date; $('endless').hidden = one; $('endvalue').classList.toggle('none',one); if (one) $('endvalue').textContent = T('Pilih tanggal'); else $('datefield').hidden = $('endfield').hidden = false;
-  $('datelabel').firstChild.data = T(one ? 'Tanggal' : 'Mulai');
-  showMore();
-  pickStop = picking === 'eend' ? end : date; pickMonth = +pickStop.slice(5,7)-1; drawPicker(); if (noteDate && !editing) aboutDates(date,end);
+function setNoteDate(date, end = date, stop = date) {
+  noteValue = date; noteEnd = end; showMore();
+  pickStop = stop; pickMonth = +stop.slice(5,7)-1; drawPicker(); if (noteDate && !editing) aboutDates(date,end);
 }
 /* A sheet opened from the calendar has its dates as the title and shows what is already on them. The same dates are marked behind it. */
 function aboutDates(date, to) {
-  $('notetitle').textContent = to > date ? rangeText({from:date, to}) : localDate(date,{weekday:'long',day:'numeric',month:'long'});
   const rests = findBreaks(), x = MONTHS.slice(+date.slice(5,7)-1,+to.slice(5,7)).flatMap((_,i) => daysOf(+date.slice(5,7)-1 + i,rests)).filter(x => date <= x.date && x.date <= to);
   $('noteday').replaceChildren(...dayRows(x,shown().filter(e => isIn(e,date,to)),date)); $('noteday').hidden = !$('noteday').children.length;
   if (to > date || range) { setRange(date,to); range.open = true; }
 }
-/* The last date never comes before the first. */
-const lowest = () => picking === 'eend' ? noteValue : dateOf(0,1);
 function drawPicker() {
-  const m = pickMonth; $('pickmonth').textContent = `${MONTHS[m]} ${YEAR}`; $('pickprev').disabled = m === +lowest().slice(5,7)-1; $('picknext').disabled = m === 11;
-  if (!pickStop.startsWith(dateOf(m,1).slice(0,7))) pickStop = dateOf(m,1); if (pickStop < lowest()) pickStop = lowest();
-  const cells = weekLetters().map(d => { const b = el('b','',d); b.setAttribute('aria-hidden','true'); return b; });
+  const m = pickMonth; $('pickmonth').textContent = `${MONTHS[m]} ${YEAR}`; $('pickprev').disabled = m === 0; $('picknext').disabled = m === 11;
+  if (!pickStop.startsWith(dateOf(m,1).slice(0,7))) pickStop = dateOf(m,1);
+  const cells = weekLetters().map(d => { const b = el('b','',d); b.setAttribute('aria-hidden','true'); return b; }), last = new Date(YEAR,m+1,0).getDate();
   for (let i = new Date(YEAR,m,1).getDay(); i--;) cells.push(el('span'));
-  for (let d = 1; d <= new Date(YEAR,m+1,0).getDate(); d++) {
-    const date = dateOf(m,d), b = el('button','',el('span','',String(d))); b.type = 'button'; b.dataset.pick = date; b.tabIndex = date === pickStop ? 0 : -1;
-    b.setAttribute('aria-label',localDate(date,{weekday:'long',day:'numeric',month:'long'})); b.setAttribute('aria-pressed',noteValue <= date && date <= noteEnd); b.disabled = date < lowest(); cells.push(b);
-    b.className = [date > noteValue && date <= noteEnd && 'joinl', date >= noteValue && date < noteEnd && 'joinr', d === 1 && 'mstart', d === new Date(YEAR,m+1,0).getDate() && 'mend'].filter(Boolean).join(' ');
+  for (let d = 1; d <= last; d++) {
+    const date = dateOf(m,d), b = el('button',[d === 1 && 'mstart', d === last && 'mend'].filter(Boolean).join(' '),el('span','',String(d))); b.type = 'button'; b.dataset.pick = date; b.tabIndex = date === pickStop ? 0 : -1;
+    b.setAttribute('aria-label',localDate(date,{weekday:'long',day:'numeric',month:'long'})); cells.push(b);
   }
-  $('pickdays').replaceChildren(...cells);
+  /* The finger stays on the date it came down on: without it in the page, the browser would no longer say where the finger goes. */
+  if (trace?.touch) { const b = trace.b; b.hidden = true; delete b.dataset.pick; cells.push(b); }
+  $('pickdays').replaceChildren(...cells); paintPicks();
 }
-$('endless').onclick = () => { setNoteDate(noteValue); setError('ename',''); say(T('Satu hari saja')); $('eend').focus(); };
-const pickFocus = () => $('pickdays').querySelector(`[data-pick="${pickStop}"]`).focus();
-function openPicker(on, of = 'edate') { $('picker').hidden = !on; picking = of; for (const id of ['edate','eend']) $(id).setAttribute('aria-expanded',on && id === of); }
-for (const id of ['edate','eend']) $(id).onclick = () => { openPicker($('picker').hidden || picking !== id,id); setNoteDate(noteValue,noteEnd); if (!$('picker').hidden) $('picker').scrollIntoView({block:'nearest'}); };
-$('pickdays').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) {
-  /* A new first date takes the last one along, so the event stays as long as it was. */
-  const d = b.dataset.pick, end = indexOf(d) + indexOf(noteEnd) - indexOf(noteValue); if (picking === 'eend') setNoteDate(noteValue,d); else setNoteDate(d,isoOf(Math.min(end,364))); setError('ename',''); pickFocus(); } };
+/* The dates of the event, or while dragging those passed over. */
+function paintPicks() {
+  const [from,to] = trace?.now ? inOrder({a:trace.from, b:trace.now}) : [noteValue,noteEnd], short = d => localDate(d,{day:'numeric',month:'short',year:'numeric'});
+  $('datevalue').textContent = from === to ? short(to) : `${from.slice(0,7) === to.slice(0,7) ? +from.slice(8) + '-' : localDate(from,{day:'numeric',month:'short'}) + ' - '}${short(to)}`;
+  if (noteDate && !editing) $('notetitle').textContent = from < to ? rangeText({from,to}) : localDate(from,{weekday:'long',day:'numeric',month:'long'});
+  for (const b of $('pickdays').querySelectorAll('[data-pick]')) {
+    const d = b.dataset.pick; b.setAttribute('aria-pressed',from <= d && d <= to); b.classList.toggle('joinl',d > from && d <= to); b.classList.toggle('joinr',d >= from && d < to);
+  }
+}
+/* From one date to another, in any order. */
+function pickRange(a, b, focus = true) { const [from,to] = inOrder({a,b}); setNoteDate(from,to,b); setError('ename',''); if (from < to) say(rangeText({from,to})); if (focus) $('pickdays').querySelector(`[data-pick="${pickStop}"]`).focus({preventScroll:true}); }
+function openPicker(on) { $('picker').hidden = !on; $('edate').setAttribute('aria-expanded',on); }
+$('edate').onclick = () => { openPicker($('picker').hidden); pickMonth = +noteValue.slice(5,7)-1; pickStop = noteValue; drawPicker(); if (!$('picker').hidden) $('picker').scrollIntoView({block:'nearest'}); };
+/* Dates are chosen as in the calendar behind the sheet: a click is one date, dragging is several, and with a finger the date is held first.
+   Shift with a click or an arrow key goes on from the date that was chosen last. trace is the press: from where, up to where, and the button it began on. */
+let trace = null, traced = false, pickFrom = '', pickTurn = 0;
+const endTrace = () => { clearTimeout(trace?.timer); clearInterval(pickTurn); pickTurn = 0; if (trace?.held) delete document.documentElement.dataset.choosing; trace = null; };
+/* Lets go without choosing anything. */
+const dropTrace = () => { if (!trace) return; const drawn = trace.now; endTrace(); if (drawn) setNoteDate(noteValue,noteEnd,pickStop); };
+const takeTrace = () => { trace.held = true; trace.now = trace.from; document.documentElement.dataset.choosing = ''; paintPicks(); };
+$('pickdays').onclick = e => {
+  const b = e.target.closest('[data-pick]'); if (traced) { traced = false; return; } if (!b) return;
+  if (e.shiftKey) pickRange(pickFrom || noteValue,b.dataset.pick); else pickRange(pickFrom = b.dataset.pick,b.dataset.pick);
+};
+$('pickdays').addEventListener('pointerdown',e => {
+  const b = e.target.closest('[data-pick]'); traced = false; dropTrace(); if (!b || !e.isPrimary || e.button || e.ctrlKey || e.shiftKey) return;
+  const touch = e.pointerType !== 'mouse'; trace = {from:b.dataset.pick, now:'', b, touch, held:false, x:e.clientX, y:e.clientY};
+  if (touch) trace.timer = setTimeout(() => { takeTrace(); navigator.vibrate?.(8); },HOLD_DATE);
+});
+addEventListener('pointerdown',e => { if (trace && !e.isPrimary) { traced = trace.held; dropTrace(); } },true);
+addEventListener('pointermove',e => {
+  if (!trace) return; if (trace.touch && !trace.held) { if (Math.hypot(e.clientX - trace.x,e.clientY - trace.y) > 10) endTrace(); return; }
+  if (!trace.touch && !(e.buttons & 1)) { dropTrace(); return; }
+  const over = document.elementFromPoint(e.clientX,e.clientY), date = over?.closest('[data-pick]')?.dataset.pick, turn = trace.held && over?.closest('#pickprev,#picknext');
+  /* Held over an arrow, the months go by, so an event can go on into the next one. */
+  if (!turn) { clearInterval(pickTurn); pickTurn = 0; } else if (!pickTurn) { const go = () => { if (!turn.disabled) { pickMonth += turn.id === 'picknext' ? 1 : -1; drawPicker(); } }; go(); pickTurn = setInterval(go,700); }
+  if (!date || date === (trace.now || trace.from)) return; if (!trace.held) takeTrace(); trace.now = date; paintPicks();
+});
+addEventListener('pointerup',() => {
+  if (!trace) return; const {from,now,held,touch} = trace; endTrace(); if (!held) return;
+  /* No click may follow on what is under the pointer now. */
+  traced = true; setTimeout(() => { traced = false; },touch ? 50 : 0); pickFrom = from; pickRange(from,now);
+});
+for (const type of ['pointercancel','blur']) addEventListener(type,dropTrace);
+for (const type of ['touchmove','touchend']) $('pickdays').addEventListener(type,e => { if ((trace?.held || traced) && e.cancelable) e.preventDefault(); },{passive:false});
+$('pickdays').addEventListener('contextmenu',e => { if (trace?.touch) e.preventDefault(); });
+/* While dragging no key does anything else. Escape lets go of the dates and leaves the sheet open. */
+addEventListener('keydown',e => { if (trace?.held) { e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { dropTrace(); traced = true; } } },true);
 $('pickdays').onkeydown = e => {
   const by = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7}[e.key], next = by && isoOf(indexOf(pickStop) + by);
-  if (!by) return; e.preventDefault(); if (!next.startsWith(YEAR) || next < lowest()) return; pickStop = next; pickMonth = +next.slice(5,7)-1; drawPicker(); pickFocus();
+  if (!by) return; e.preventDefault(); if (!next.startsWith(YEAR)) return;
+  if (e.shiftKey) { if (pickStop !== noteValue && pickStop !== noteEnd || !pickFrom) pickFrom = pickStop; pickRange(pickFrom,next); return; }
+  pickFrom = ''; pickStop = next; pickMonth = +next.slice(5,7)-1; drawPicker(); $('pickdays').querySelector(`[data-pick="${pickStop}"]`).focus();
 };
-for (const [id,by,other] of [['pickprev',-1,'picknext'],['picknext',1,'pickprev']]) $(id).onclick = () => { pickMonth += by; drawPicker(); if ($(id).disabled) $(other).focus(); };
+for (const [id,by,other] of [['pickprev',-1,'picknext'],['picknext',1,'pickprev']]) $(id).onclick = () => { if (traced) return; pickMonth += by; drawPicker(); if ($(id).disabled) $(other).focus(); };
 /* One small picture for each kind of row on a date. */
 const KIND = {
   rest:'M10 5.5A4.5 4.5 0 1 0 10 14.5A4.5 4.5 0 1 0 10 5.5Z',
@@ -2541,9 +2573,7 @@ function openNote(e = null, date = null, name = '', to = date) {
   $('notetitle').textContent = e ? T('Ubah acara') : T('Acara baru'); $('deletenote').hidden = !e; resetHold();
   $('savenote').textContent = e ? T('Simpan perubahan') : T('Tambah acara'); $('ename').placeholder = e ? '' : T('Misalnya Arisan');
   $('noteday').replaceChildren(); $('noteday').hidden = true;
-  /* The title already says the date. With a finger the last one can still be chosen here, for who does not know that a date can be held and dragged. */
-  $('datefield').hidden = !e && !!date; $('endfield').hidden = !e && !!date && !touch.matches;
-  $('ename').value = e ? e.name : name; picking = 'edate'; if (e) setNoteDate(e.date,endOf(e)); else if (date) setNoteDate(date,to); else setNoteDate(view === 'year' && today().startsWith(YEAR) ? today() : dayStop);
+  $('ename').value = e ? e.name : name; pickFrom = ''; if (e) setNoteDate(e.date,endOf(e)); else if (date) setNoteDate(date,to); else setNoteDate(view === 'year' && today().startsWith(YEAR) ? today() : dayStop);
   /* Nothing has been said about the date yet, so the calendar is open. */
   openPicker(!e && !date && (view === 'year' || !!name)); if (name) $('ename').oninput();
   before = typed(); liftNote(); if (!note.open) note.showModal();
@@ -2562,7 +2592,7 @@ const liftNote = () => { for (const id of ['note','sharesheet']) $(id).style.set
 /* Focus goes back at once: the dialog's own close event comes later and could take focus from the next action.
    The list is drawn again after a change, so the button that opened the sheet may be gone. */
 function closeNote(target = opener) { note.close(); (target?.isConnected && target !== document.body ? target : (view === 'month' || noteDate) && dayAt(dayStop) || $('add')).focus({preventScroll:!!noteDate}); }
-note.onclose = () => { if (note.open) return; if (range?.open) setRange(); for (const id of ['notetitle','noteday','datevalue','endvalue','pickmonth','pickdays','savenote','moresum','ename-h']) $(id).textContent = ''; $('ename').placeholder = $('enote').placeholder = $('enote').value = ''; };
+note.onclose = () => { if (note.open) return; endTrace(); if (range?.open) setRange(); for (const id of ['notetitle','noteday','datevalue','pickmonth','pickdays','savenote','moresum','ename-h']) $(id).textContent = ''; $('ename').placeholder = $('enote').placeholder = $('enote').value = ''; };
 /* Asks before something is lost. */
 let agreed = null;
 function askFirst(title, yes, no, then, about = '') {
@@ -2744,7 +2774,7 @@ for (const [d,close] of [[note,leaveNote],[sheet,() => sheet.close()],[share,clo
     from = {x:t.clientX, y:t.clientY}; trail = [[e.timeStamp,0]];
   },{passive:true});
   d.addEventListener('touchmove',e => {
-    if (!from) return; const t = e.touches[0], dx = t.clientX - from.x, dy = t.clientY - from.y;
+    if (trace?.held) from = null; if (!from) return; const t = e.touches[0], dx = t.clientX - from.x, dy = t.clientY - from.y;
     if (!pulling) { if (Math.hypot(dx,dy) < 4) return; if (dy <= Math.abs(dx) || !e.cancelable) { from = null; return; } pulling = true; hideWhy(); }
     e.preventDefault(); by = Math.max(0,dy); trail.push([e.timeStamp,by]); d.style.transform = `translateY(${by}px)`;
   },{passive:false});
