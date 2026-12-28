@@ -14,6 +14,7 @@ const queue = [
   ['dark'],
   ['calendar'],
   ['keys'],
+  ['range'],
   ['move'],
   ['languages'],
   ['first'],

@@ -181,6 +181,22 @@ await Promise.all([
   dimas.act('edit', { now: { name: 'Tiga', date: '2027-05-01' } }, edit),
 ]);
 ok('three changes at once are all kept', (await rani.state()).calendar.events.filter(e => e.date === '2027-05-01').length === 3);
+{
+  const trip = { name: 'Mudik', date: '2027-05-10', to: '2027-05-14' },
+    one = { name: 'Mudik', date: '2027-05-10' },
+    mine = async () => (await rani.state()).calendar.events.find(e => e.name === 'Mudik');
+  await dimas.act('edit', { now: trip }, edit);
+  ok('an event of several dates is kept whole', (await mine()).to === '2027-05-14');
+  ok('the same name on the same first date is a double', (await dimas.act('edit', { now: one }, edit)).status === 409);
+  ok('it is found only as it is now', (await dimas.act('edit', { was: one, now: E1 }, edit)).status === 409);
+  await dimas.act('edit', { was: trip, now: one }, edit);
+  ok('it can become one date', !('to' in (await mine())));
+  ok(
+    'a last date before the first is refused',
+    (await dimas.act('edit', { was: one, now: { ...one, to: '2027-05-01' } }, edit)).status === 400,
+  );
+  await dimas.act('edit', { was: one }, edit);
+}
 await dimas.act('edit', { was: E2 }, edit);
 const log = (await rani.state()).calendar.log;
 ok('the owner reads who deleted what', log.at(-1).what === 'cut' && log.at(-1).who === 'Dimas' && log.at(-1).event.name === 'Rahasia');
@@ -292,6 +308,11 @@ const jar = rani.cookie();
   ok('all day, up to and including the last', /DTSTART;VALUE=DATE:20270101\r\nDTEND;VALUE=DATE:20270104/.test(first.text));
   await owner.act('events', { add: [E2], cut: [E1] });
   const later = (await read(feed)).text;
+  await owner.act('events', { add: [{ name: 'Liburan', date: '2027-07-05', to: '2027-07-09' }] });
+  ok(
+    'an event of several dates is one',
+    /DTSTART;VALUE=DATE:20270705\r\nDTEND;VALUE=DATE:20270710\r\nSUMMARY:Liburan/.test((await read(feed)).text),
+  );
   ok('a change is there at the next reading', /Rahasia/.test(later) && !/Arisan/.test(later));
   ok('asking again keeps the address', (await make(owner)).data.feed === feed && (await owner.state()).feed === true);
   ok('the address opens nothing else', (await nobody.state(feed)).role === 'gone');

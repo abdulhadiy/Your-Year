@@ -268,7 +268,7 @@ h2{font-size:var(--t2);font-weight:600;line-height:1.3}
 .pickdays button{display:grid;place-items:center;min-width:0;padding:0;border:0;background:none}
 .pickdays button span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%}
 @media(hover:hover){.pickdays button:hover span{background:var(--press)}}
-.pickdays button:active span,.pickdays [aria-pressed=true] span,.pickdays [aria-pressed=true]:hover span{background:var(--sheen) var(--solid);box-shadow:var(--set);color:var(--on-solid);font-weight:600}
+.pickdays button:active span,.pickdays [aria-pressed=true]:not(.joinl.joinr) span{background:var(--sheen) var(--solid);box-shadow:var(--set);color:var(--on-solid);font-weight:600}
 .pickdays button:focus-visible{outline-offset:-2px;border-radius:50%}
 /* What is known about the date. Below the form and without a card of its own: it informs, the form is what the sheet is for. */
 .noteday{--muted:color-mix(in srgb,var(--ink) 25%,var(--quiet));margin-top:var(--s5);padding-top:var(--s4);border-top:1px solid var(--line);box-shadow:inset 0 1px 0 var(--cut);color:var(--muted);font-size:var(--t0);line-height:1.4}
@@ -377,6 +377,22 @@ button.month .dows{font-size:inherit;line-height:1.6}
 .days>span .num{--dot:1.6em}
 .days .own .num,.grid .own{background:var(--sheen) var(--solid);color:var(--on-solid);font-weight:600}
 .days .own:not(.now) .num,.grid td:not(.now) .own{box-shadow:var(--set)}
+/* The dates being chosen look as they will afterwards, also under the pointer: the first and the last are filled circles, like every date of your own. */
+:is(.days,.grid) .pickend.pickend.pickend .num{background:var(--sheen) var(--solid);box-shadow:var(--set);color:var(--on-solid);font-weight:600}
+/* Between them runs a quiet bar, a shade darker than a long break. At the end of a week or a month it goes on to the edge. Not in the skeleton. */
+.joinl,.joinr,.pickl,.pickr,.pickend{position:relative}
+.days>*{--dot:1.7em}
+.days>span{--dot:1.6em}
+.pickdays>*{--dot:40px}
+:root:not([data-loading]) :is(.joinl,.joinr,.pickl,.pickr)::before{content:"";position:absolute;z-index:1;inset:0 50%;height:var(--dot);margin-block:auto;background:color-mix(in srgb,var(--ink) 15%,var(--paper));pointer-events:none}
+:root:not([data-loading]) td:is(.joinl,.joinr,.pickl,.pickr)::before{top:6px;bottom:auto;height:1.75rem;margin:0}
+:root:not([data-loading]) :is(.joinl,.pickl)::before{left:0}
+:root:not([data-loading]) :is(.joinr,.pickr)::before{right:-1px}
+:root:not([data-loading]) :is(.joinl,.pickl):is(.mstart,:nth-child(7n+1))::before{border-start-start-radius:var(--pill);border-end-start-radius:var(--pill)}
+:root:not([data-loading]) :is(.joinr,.pickr):is(.mend,:nth-child(7n))::before{right:0;border-start-end-radius:var(--pill);border-end-end-radius:var(--pill)}
+:is(.joinl.joinr,.pickl.pickr):not(.own,.pickend) .num:not(.own){color:var(--ink);font-weight:600}
+:is(.joinl,.joinr,.pickl,.pickr,.pickend)>.num,:is(.joinl,.joinr,.pickl,.pickr)>.day .num,.pickdays button span{position:relative;z-index:1}
+[data-choosing],[data-choosing] *{cursor:default;user-select:none;-webkit-user-select:none}
 /* Today, once it is 2027: an open circle. */
 .now .num{box-shadow:0 0 0 1.5px var(--paper),0 0 0 3px var(--ink);color:var(--ink)}
 .now .num.own,.days .own.now .num{color:var(--on-solid)}
@@ -978,7 +994,7 @@ kbd{min-width:24px;padding:1px 6px;border-radius:7px;background:var(--tile) var(
   .days{flex:1;min-height:0;container-type:size;grid-template-rows:repeat(6,minmax(0,1fr))}
   .days button{min-height:0;font-size:min(12cqh,var(--t1));line-height:1}
   .dows{line-height:clamp(.875rem,2.7vh,1.25rem)}
-  .days .num{--dot:min(1.8em,16cqh)}
+  .days>*,.days .num{--dot:min(1.8em,16cqh)}
   #stage{display:flex;flex:1;flex-direction:column;min-height:0}
   /* 24.5rem is the room for six weeks with a name in each. */
   #stage .photos{flex:none;height:clamp(96px,100% - 24.5rem,46%)}
@@ -1041,7 +1057,7 @@ kbd{min-width:24px;padding:1px 6px;border-radius:7px;background:var(--tile) var(
 @media(prefers-contrast:more){.rows{box-shadow:0 0 0 1px var(--control)}:root{--muted:#3a3a3f;--quiet:#3a3a3f;--control:#5c5c63;--line:#85858b}.glass,.note,.tip{--glass:var(--glass-off);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 1px var(--ink)}}
 @media(prefers-contrast:more) and (prefers-color-scheme:dark){:root{--muted:#d1d1d6;--quiet:#d1d1d6;--control:#aeaeb4;--line:#85858b}}
 /* Windows high contrast drops backgrounds, which mark the active choice here. */
-@media(forced-colors:active){.off{outline:1px solid Highlight}.own.num,.own .num{outline:2px solid Highlight}.row.tick input{appearance:auto;-webkit-appearance:auto}.glass,.card,.btn,.rows,.gift{border:1px solid}.row input:focus{outline:2px solid Highlight;outline-offset:-2px}}
+@media(forced-colors:active){.off,.joinl,.joinr,.pickl,.pickr{outline:1px solid Highlight}.own.num,.own .num{outline:2px solid Highlight}.row.tick input{appearance:auto;-webkit-appearance:auto}.glass,.card,.btn,.rows,.gift{border:1px solid}.row input:focus{outline:2px solid Highlight;outline-offset:-2px}}
 </style>
 <script>
 /* Light, dark, or as the device is. Before the first paint, so nothing flashes. The colours stay in their media queries: a choice only makes those always or never true. */
@@ -1153,6 +1169,7 @@ try { setMode(JSON.parse(localStorage.getItem('moment-mode'))?.mode); } catch { 
       <div class="rows">
         <div class="row"><label for="ename">Nama</label><input id="ename" maxlength="28" autocomplete="off" enterkeyhint="done" aria-describedby="ename-h ename-e"></div>
         <div class="row" id="datefield"><span id="datelabel">Tanggal</span><button type="button" class="value" id="edate" aria-labelledby="datelabel datevalue" aria-expanded="false" aria-controls="picker"><span id="datevalue"></span></button></div>
+        <div class="row" id="endfield"><span id="endlabel">Sampai</span><button type="button" class="value" id="eend" aria-labelledby="endlabel endvalue" aria-expanded="false" aria-controls="picker"><span id="endvalue"></span></button></div>
         <div class="picker" id="picker" role="group" aria-labelledby="pickmonth" hidden>
           <div class="pickhead"><b id="pickmonth" aria-live="polite"></b><button type="button" class="btn round" id="pickprev" aria-label="Bulan sebelumnya"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4L6.5 10L12.5 16"/></svg></button><button type="button" class="btn round" id="picknext" aria-label="Bulan berikutnya"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4L13.5 10L7.5 16"/></svg></button></div>
           <div class="pickdays" id="pickdays"></div>
@@ -1223,7 +1240,7 @@ const EN = {
   'Bulan sebelumnya':'Previous month', 'Bulan berikutnya':'Next month', 'Foto dihapus.':'Photo deleted.', 'File foto':'Photo files', 'Ganti bulan':'Change month', 
   'Tambah foto':'Add photo', 'Jadikan foto pertama':'Make first photo', 'Hapus foto':'Delete photo',
  
-  'Batal':'Cancel', 'Kalau tambah acara di sini':'If you add an event here', 'Nama':'Name', 'Tanggal':'Date', 'Di tanggal ini':'On this date', 'Hapus acara':'Delete event', 'Tahan selama 2 detik':'Hold for 2 seconds', 'Belum dihapus.':'Not deleted.', 'Hapus foto ini?':'Delete this photo?', 'Ubah':'Edit', 'Posisi foto disimpan.':'Photo position saved.',
+  'Batal':'Cancel', 'Kalau tambah acara di sini':'If you add an event here', 'Nama':'Name', 'Tanggal':'Date', 'Sampai':'Until', 'Di tanggal ini':'On this date', 'Hapus acara':'Delete event', 'Tahan selama 2 detik':'Hold for 2 seconds', 'Belum dihapus.':'Not deleted.', 'Hapus foto ini?':'Delete this photo?', 'Ubah':'Edit', 'Posisi foto disimpan.':'Photo position saved.',
   'Bahasa diubah ke Indonesia.':'Language changed to English.', 'Tutup':'Close', 'Buka Google Calendar':'Open Google Calendar',
   'Unduh file untuk perangkat lain':'Download a file for another device', 'yoryer 27, muat ulang':'yoryer 27, refresh', 'Muat ulang':'Refresh', 'Memuat ulang.':'Refreshing.', 'Kalender sudah dimuat ulang.':'Calendar refreshed.',
   'Tahun Baru 2027 Masehi':"New Year's Day 2027", 'Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah':"Isra and Mi'raj of the Prophet Muhammad 1448 AH", 'Tahun Baru Imlek 2578 Kongzili':'Chinese New Year 2578 Kongzili',
@@ -1301,7 +1318,7 @@ const NAMES = {id:[...MONTHS], en:['January','February','March','April','May','J
 const weekLetters = () => [...(lang === 'en' ? 'SMTWTFS' : 'MSSRKJS')];
 const many = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const MSG = {id:{
-    dates:n => `${n} tanggal ditandai`, removed:x => `${x} dihapus.`, added:(d,x) => `${d} ditandai: ${x}.`, edited:x => `${x} disimpan.`, askDelete:x => `Hapus ${x}?`, first:n => `Foto ${n} sekarang foto pertama.`,
+    dates:n => `${n} tanggal ditandai`, till:d => `sampai ${d}`, removed:x => `${x} dihapus.`, added:(d,x) => `${d} ditandai: ${x}.`, edited:x => `${x} disimpan.`, askDelete:x => `Hapus ${x}?`, first:n => `Foto ${n} sekarang foto pertama.`,
     photos:n => `${n} foto`, photo:(i,w) => `Foto ${i}, ${w}`, move:(i,w) => `Geser foto ${i}, ${w}`, addTo:w => `Tambah foto, ${w}`,
 full:n => `Maksimal ${MAX_PHOTOS} foto. ${n} foto tidak ditambahkan.`, photosAdded:(n,m) => `${n} foto ditambahkan ke ${m}.`,
     page:n => `Halaman ${n} dari 12`, fileAt:x => `Filenya ${x}, ada di folder unduhan.`, lowPrint:list => `Foto di ${list.length > 1 ? `${list.slice(0,-1).join(', ')}${list.length > 2 ? ',' : ''} dan ${list.at(-1)}` : list[0]} bisa terlihat kabur, karena terlalu kecil untuk ukuran cetak ini.`, more:n => `+${n} lagi`,
@@ -1324,7 +1341,7 @@ full:n => `Maksimal ${MAX_PHOTOS} foto. ${n} foto tidak ditambahkan.`, photosAdd
     stepAt:(n,all) => `Langkah ${n} dari ${all}`, persons:n => `${n} orang`, showing:(n,all) => `${n} dari ${all} acara ditampilkan.`, askedTo:x => `Permintaan terkirim ke ${x}.`,
     denied:w => `Izin kalender belum diberikan. Buka Pengaturan Sistem, Privasi & Keamanan, ${w}, beri akses penuh, lalu coba lagi.`
 }, en:{
-    dates:n => `${many(n,'date')} marked`, removed:x => `${x} deleted.`, added:(d,x) => `${d} marked: ${x}.`, edited:x => `${x} saved.`, askDelete:x => `Delete ${x}?`, first:n => `Photo ${n} is now the first photo.`,
+    dates:n => `${many(n,'date')} marked`, till:d => `until ${d}`, removed:x => `${x} deleted.`, added:(d,x) => `${d} marked: ${x}.`, edited:x => `${x} saved.`, askDelete:x => `Delete ${x}?`, first:n => `Photo ${n} is now the first photo.`,
     photos:n => many(n,'photo'), photo:(i,w) => `Photo ${i}, ${w}`, move:(i,w) => `Drag photo ${i}, ${w}`, full:n => `Up to ${MAX_PHOTOS} photos. ${many(n,'photo')} not added.`, photosAdded:(n,m) => `${many(n,'photo')} added to ${m}.`,
     page:n => `Page ${n} of 12`, fileAt:x => `The file is ${x}, in your downloads.`, lowPrint:list => `Photos in ${list.length > 1 ? `${list.slice(0,-1).join(', ')} and ${list.at(-1)}` : list[0]} may look blurry, because they are too small for this print size.`, more:n => `+${n} more`,
     breakFrom:(names,more) => `Because of ${names.join(' and ')}${more > 0 ? `, and ${more} more` : ''}`, openMonth:(m,names) => [`${m}, open this month`,...names].join(', '), icsBreak:(n,list) => `${n}-day long break${list ? ` (leave ${list})` : ''}`,
@@ -1360,7 +1377,9 @@ const button = (text, label, fn) => { const b = el('button','btn',text); b.type 
 const say = text => { $('live').textContent = ''; setTimeout(() => $('live').textContent = text, 50); };
 /* At most 28 long, and never in the middle of a character such as an emoji. */
 const fit = text => { let out = ''; for (const c of text) { if (out.length + c.length > 28) break; out += c; } return out; };
-const validDate = d => { if (!/^2027-\d\d-\d\d$/.test(d)) return false; const x = new Date(d + 'T00:00:00Z'); return !isNaN(x) && x.toISOString().slice(0,10) === d; };
+const validDate = d => { if (typeof d !== 'string' || !/^2027-\d\d-\d\d$/.test(d)) return false; const x = new Date(d + 'T00:00:00Z'); return !isNaN(x) && x.toISOString().slice(0,10) === d; };
+/* An event is on one date, or on every date from date to to. */
+const endOf = e => e.to ?? e.date, isOn = (e, date) => e.date <= date && date <= endOf(e), plainEvent = ({name,date,to}) => ({name, date, ...(to && {to})});
 const partsOf = e => ({m:+e.date.slice(5,7)-1, d:+e.date.slice(8)});
 
 /* Keys '0' to '11' are the months. Older versions also kept 'all', photos shared by every month; that entry is left alone and no longer shown. */
@@ -1445,7 +1464,7 @@ const inviteIn = s => together ? teamIn(s) : viewing ? viewerIn(s) : null;
 /* Editing together. An account also holds team, one entry for each invited address, and log, what those people changed. */
 const teamIn = s => { for (const a of Object.values(s.accounts)) { const m = a.team?.find(m => m.token === guest.token); if (m && (m.joined || alive(m))) return {a,m}; } return null; };
 const meIn = s => { const found = teamIn(s); return found?.m.joined && mailIn(s) === found.m.email ? found : null; };
-const keyOf = e => e.date + e.name, tagOf = m => 'm:' + m.id;
+const keyOf = e => e.date + (e.to ? '/' + e.to : '') + e.name, tagOf = m => 'm:' + m.id;
 function load() {
   if (!guest) return restore(read('localStorage','moment-design'));
   if (together) {
@@ -1476,7 +1495,7 @@ function restore(raw) {
   const s = fresh();
   if (Array.isArray(raw.events)) s.events = raw.events.filter(e => e && typeof e.name === 'string' && e.name.trim() && validDate(e.date))
     /* from and by: the friend who added it. */
-    .map(e => ({name:fit(e.name), date:e.date, ...(typeof e.from === 'string' && e.from && {from:fit(e.from)}), ...(typeof e.by === 'string' && {by:e.by})}));
+    .map(e => ({name:fit(e.name), date:e.date, ...(validDate(e.to) && e.to > e.date && {to:e.to}), ...(typeof e.from === 'string' && e.from && {from:fit(e.from)}), ...(typeof e.by === 'string' && {by:e.by})}));
   translateExamples(s.events);
   if (Number.isInteger(raw.month) && raw.month >= 0 && raw.month < 12) s.month = raw.month;
   return s;
@@ -1606,19 +1625,21 @@ function findBreaks(events = state.events) {
     for (const [,days,name] of holidaysIn(m)) for (const d of days) names.set(indexOf(dateOf(m,d)),name);
     for (const [,days] of leaveIn(m)) for (const d of days) joint.add(indexOf(dateOf(m,d)));
   });
-  for (const e of events) { const i = indexOf(e.date); own.set(i,[...(own.get(i) || []),e.name]); }
+  /* An event of several dates counts for a break that holds all of them. Otherwise two weeks away would ask for leave on one Friday. */
+  for (const e of events) { const a = indexOf(e.date), b = indexOf(endOf(e)), k = a * DAYS + b; own.set(k,{a, b, names:[...(own.get(k)?.names ?? []),e.name]}); }
+  const spans = [...own.values()].sort((x,y) => x.a - y.a || x.b - y.b);
   const weekend = i => new Date(Date.UTC(YEAR,0,1+i)).getUTCDay() % 6 === 0, free = i => weekend(i) || names.has(i) || joint.has(i);
   /* Every run that cannot grow without more leave. */
   const found = [];
   for (let a = 0; a < DAYS; a++) {
     if (a && free(a-1)) continue;
-    const take = [], marked = []; let anchor = false;
+    const take = []; let anchor = false;
     for (let b = a; b < DAYS; b++) {
       if (!free(b)) take.push(b); else if (!weekend(b)) anchor = true;
-      if (own.has(b)) marked.push(b);
       if (take.length > MAX_LEAVE) break;
-      if (b - a < 2 || b + 1 < DAYS && free(b+1) || !anchor && !marked.length) continue;
-      found.push({a, b, days:b - a + 1, anchor, take:[...take], marked:[...marked]});
+      if (b - a < 2 || b + 1 < DAYS && free(b+1)) continue;
+      const marked = spans.filter(x => a <= x.a && x.b <= b); if (!anchor && !marked.length) continue;
+      found.push({a, b, days:b - a + 1, anchor, take:[...take], marked});
     }
   }
   /* The set with the highest total. best[d] has only runs that end before day d-1, so another can start on day d. */
@@ -1639,26 +1660,28 @@ function findBreaks(events = state.events) {
     x => 1e9 * given.filter(g => holds(x,g)).length + 1e6 * x.marked.length - 1e3 * x.take.length + x.days - 1e-5 * x.a);
   return kept.map(({a,b,take,marked}) => {
     const days = Array.from({length:b-a+1},(_,i) => a+i);
-    return {from:isoOf(a), to:isoOf(b), key:isoOf(a) + '/' + isoOf(b), days:days.length, take:take.map(isoOf), own:marked.flatMap(i => own.get(i)),
+    return {from:isoOf(a), to:isoOf(b), key:isoOf(a) + '/' + isoOf(b), days:days.length, take:take.map(isoOf), own:[...new Set(marked.flatMap(x => x.names))],
       why:[...new Set([...days.filter(i => names.has(i)).map(i => names.get(i)), ...(days.some(i => joint.has(i)) ? [T('Cuti bersama')] : [])])]};
   });
 }
 const dayText = date => localDate(date,{day:'numeric',month:'long',...(date.startsWith(YEAR) ? {} : {year:'numeric'})});
 const rangeText = b => b.from.slice(0,7) === b.to.slice(0,7) ? `${+b.from.slice(8)}-${dayText(b.to)}` : `${dayText(b.from)} - ${dayText(b.to)}`;
+/* When an event is: its date, or its first and last. */
+const whenText = e => e.to ? rangeText({from:e.date, to:e.to}) : dayText(e.date);
 
 /* What each date of a month carries, for both views and the images. */
 function daysOf(m, breaks, events = shown()) {
   const length = new Date(YEAR,m+1,0).getDate();
   return Array.from({length},(_,i) => {
-    const d = i+1, date = dateOf(m,d), rest = breaks.find(b => b.from <= date && date <= b.to);
-    return {d, date, last:d === length, own:events.filter(e => e.date === date).map(e => e.name), hol:holidaysIn(m).find(h => h[1].includes(d))?.[2],
+    const d = i+1, date = dateOf(m,d), rest = breaks.find(b => b.from <= date && date <= b.to), has = events.filter(e => isOn(e,date));
+    return {d, date, last:d === length, has, own:has.map(e => e.name), mark:has.some(e => e.date === date || endOf(e) === date), before:has.some(e => e.date < date), after:has.some(e => endOf(e) > date), hol:holidaysIn(m).find(h => h[1].includes(d))?.[2],
       joint:leaveIn(m).some(h => h[1].includes(d)), rest, take:!!rest?.take.includes(date)};
   });
 }
 /* The device's date, which is only in this calendar during 2027. */
 const today = () => new Date().toLocaleDateString('sv-SE');
 const dayLabel = (m,x) => [`${x.d} ${MONTHS[m]}`, x.date === today() && T('Hari ini'), x.hol, x.joint && T('Cuti bersama'), ...x.own, x.rest && T('Libur panjang'), x.take && T('Cuti')].filter(Boolean).join(', ');
-const marks = x => [x.hol && 'hol', x.joint && 'joint', x.rest && 'off', x.rest && (x.rest.from === x.date || x.d === 1) && 'from', x.rest && (x.rest.to === x.date || x.last) && 'to'].filter(Boolean).join(' ');
+const marks = x => [x.hol && 'hol', x.joint && 'joint', x.rest && 'off', x.rest && (x.rest.from === x.date || x.d === 1) && 'from', x.rest && (x.rest.to === x.date || x.last) && 'to', x.before && 'joinl', x.after && 'joinr', x.d === 1 && 'mstart', x.last && 'mend'].filter(Boolean).join(' ');
 function dayButton(m, x, cls, ...content) {
   const b = el('button',cls,...content); b.type = 'button'; b.dataset.date = x.date; b.tabIndex = x.date === dayStop ? 0 : -1;
   if (x.date === today()) { b.classList.add('now'); b.setAttribute('aria-current','date'); }
@@ -1674,8 +1697,9 @@ function monthTable(m, days) {
     if (cell % 7 === 0) body.append(el('tr'));
     const x = days[cell - first], td = el('td'); body.lastChild.append(td); if (!x) continue;
     td.className = marks(x);
-    td.append(dayButton(m,x,'day',el('span','num' + (x.own.length ? ' own' : ''),String(x.d))));
-    const names = el('div','names',...x.own.map(name => el('small','ev',name)));
+    td.append(dayButton(m,x,'day',el('span','num' + (x.mark ? ' own' : ''),String(x.d))));
+    /* The name of an event of several dates is written once in each week. */
+    const names = el('div','names',...x.has.filter(e => e.date === x.date || x.d === 1 || cell % 7 === 0).map(e => el('small','ev',e.name)));
     if (x.hol || x.joint) names.append(el('small','hn',x.hol || T('Cuti bersama')));
     if (x.take) names.append(el('small','take',T('Cuti')));
     if (names.childElementCount) td.append(names);
@@ -1694,7 +1718,7 @@ function stopAt(date) {
 }
 const localDate = (date, options) => new Date(date + 'T00:00:00').toLocaleDateString(lang === 'en' ? 'en-GB' : 'id-ID',options);
 function removeEvent(e) { state.events = state.events.filter(x => x !== e); save(); draw(); toast(msg('removed',e.name),'bin'); }
-const eventsIn = m => shown().filter(e => partsOf(e).m === m).length;
+const eventsIn = m => shown().filter(e => partsOf(e).m <= m && +endOf(e).slice(5,7)-1 >= m).length;
 /* A new visitor gets a guide of three steps, one at a time. What was done or skipped stays so, also after a reload or after deleting it again. Every calendar has its own guide. */
 const seen = more => write('localStorage','moment-seen',{...read('localStorage','moment-seen'),...more}), narrow = matchMedia('(max-width:1099px)');
 let begun = !!guest || !!read('localStorage','moment-seen').begin;
@@ -1775,7 +1799,7 @@ function showDates() {
   if (guest && !showGuest()) return;
   const n = state.events.length;
   $('invite').hidden = !!guest || !!guide || n < 3 || !!read('localStorage','moment-seen').invite || !!account()?.team?.length;
-  $('dcount').textContent = guest ? msg('calendarOf',guest.owner) : n ? msg('dates',n) : T('Tanggal Anda');
+  $('dcount').textContent = guest ? msg('calendarOf',guest.owner) : n ? msg('dates',state.events.reduce((all,e) => all + indexOf(endOf(e)) - indexOf(e.date) + 1,0)) : T('Tanggal Anda');
   $('dempty').hidden = shown().length > 0; $('showall').hidden = !makers.size; $('nodates').replaceChildren(makers.size ? blank('people',T('Belum ada acara dari yang dipilih'),T('Pilih orang lain, atau tampilkan semua.')) : viewing ? blank('add',T('Belum ada acara di kalender ini'),T('Acara tampil di sini setelah ditambahkan pemiliknya.')) : blank('add',T('Belum ada acara'),T(compact.matches ? 'Buka bulannya, lalu pilih tanggalnya.' : 'Pilih tanggal di kalender untuk menambahkannya.')));
   if (!n && !begun && !offered) { offered = true; seen({[GUIDE]:guide = {}}); }
   if (n && !begun) { begun = true; seen({begin:true}); }
@@ -1783,7 +1807,7 @@ function showDates() {
   $('datelist').replaceChildren(...MONTHS.flatMap((name,m) => {
     const list = shown().filter(e => partsOf(e).m === m); if (!list.length) return [];
     const head = el('h3','',name,' ',el('span','count',msg('events',list.length))), rows = el('ul','',...list.map((e,i) => {
-      const b = el('button','',el('span',list[i-1]?.date === e.date ? 'when again' : 'when',String(partsOf(e).d),el('span','sr',' ' + name)),el('span','n',e.name),el('span','week',localDate(e.date,{weekday:'short'}))); b.type = 'button'; b.onclick = () => viewing ? openShare('day',e.date) : openNote(e); return el('li','',b);
+      const b = el('button','',el('span',list[i-1]?.date === e.date && !e.to && !list[i-1].to ? 'when again' : 'when',String(partsOf(e).d),el('span','sr',' ' + name)),el('span','n',e.name),el('span','week',e.to ? msg('till',e.to.slice(0,7) === e.date.slice(0,7) ? String(+e.to.slice(8)) : localDate(e.to,{day:'numeric',month:'short'})) : localDate(e.date,{weekday:'short'}))); b.type = 'button'; b.onclick = () => viewing ? openShare('day',e.date) : openNote(e); return el('li','',b);
     }));
     head.id = 'list-' + m; rows.setAttribute('aria-labelledby',head.id); return [el('section','',head,rows)];
   }));
@@ -1800,13 +1824,13 @@ function showYear(breaks) {
     const list = daysOf(m,breaks), days = el('div','days'), dows = el('div','dows',...weekLetters().map(x => el('span','',x))), small = compact.matches; dows.setAttribute('aria-hidden','true');
     for (let i = new Date(YEAR,m,1).getDay(); i--;) days.append(el('span'));
     for (const x of list) {
-      const cls = marks(x) + (x.own.length ? ' own' : ''), num = el('span','num',String(x.d));
+      const cls = marks(x) + (x.mark ? ' own' : ''), num = el('span','num',String(x.d));
       days.append(small ? el('span',cls + (x.date === today() ? ' now' : ''),num) : dayButton(m,x,cls,num));
     }
     const own = listOf(String(m)), title = [el('span','mname',small ? name.slice(0,3) : name)];
     if (own.length) title.push(el('span','minis',...own.map(p => { const img = photoImage(p); img.style.objectPosition = cssPos(p); return img; })));
     const open = el('button',small ? 'month' : '',...(small ? [el('b','',...title)] : title)); open.type = 'button'; open.dataset.month = m;
-    open.setAttribute('aria-label',msg('openMonth',name,[...(own.length ? [msg('photos',own.length)] : []),...(small ? list.flatMap(x => x.own) : eventsIn(m) ? [msg('events',eventsIn(m))] : [])]));
+    open.setAttribute('aria-label',msg('openMonth',name,[...(own.length ? [msg('photos',own.length)] : []),...(small ? [...new Set(list.flatMap(x => x.has))].map(e => e.name) : eventsIn(m) ? [msg('events',eventsIn(m))] : [])]));
     /* Gone once the month is full. */
     const add = own.length < MAX_PHOTOS ? [el('button','addphoto',svg('','0 0 20 20','M10.5 4H5A2.5 2.5 0 0 0 2.5 6.5V14A2.5 2.5 0 0 0 5 16.5H13.5A2.5 2.5 0 0 0 16 14V10M2.8 14.5L7 10.5L12.5 16.2M15.5 2V7M13 4.5H18'))] : [];
     for (const b of add) { b.type = 'button'; b.dataset.photo = m; b.disabled = photoBusy !== null; b.title = T('Tambah foto'); b.setAttribute('aria-label',msg('addPhoto',name)); b.onclick = () => pickPhotos(m); }
@@ -1834,12 +1858,12 @@ function draw() {
   $(view === 'year' ? 'stage' : 'yearbox').replaceChildren();
   shownBreaks = breaks; breaksWith.clear();
   if (view === 'year') { showYear(breaks); showPhotoErrors(); } else showMonth(breaks);
-  showDates();
+  showDates(); paintRange();
 }
 /* What goes into the user's own calendar: marked dates, the holidays and the suggested breaks. Each row: id, first day, last day, name, details. */
 function calendarItems() {
   const items = [];
-  state.events.forEach(e => items.push(['date-' + e.date + '-' + [...e.name].map(c => c.codePointAt(0).toString(16)).join(''),e.date,e.date,e.name]));
+  state.events.forEach(e => items.push(['date-' + e.date + (e.to ? '-' + e.to : '') + '-' + [...e.name].map(c => c.codePointAt(0).toString(16)).join(''),e.date,endOf(e),e.name]));
   MONTHS.forEach((_,m) => {
     for (const [,days,name] of holidaysIn(m)) items.push(['holiday-' + dateOf(m,days[0]),dateOf(m,days[0]),dateOf(m,days.at(-1)),name]);
     for (const [,days] of leaveIn(m)) for (const d of days) items.push(['joint-' + dateOf(m,d),dateOf(m,d),dateOf(m,d),T('Cuti bersama')]);
@@ -1873,7 +1897,7 @@ const FORMATS = {
   mini:{name:'Kalender meja kecil', about:'A6, 10,5 × 14,8 cm', file:'meja-kecil', w:105, h:148, photo:[7,13,91,54], dates:[7,73,91,68], all:[7,14,91,127], big:1.25, title:5.4, num:3.1, text:2.1}
 };
 /* Printed pages stay light in dark mode too. The values are the light tokens. */
-const INK = {paper:'#fff', ink:'#1c1c1e', muted:'#5c5c63', break:'#e9e9ee'};
+const INK = {paper:'#fff', ink:'#1c1c1e', muted:'#5c5c63', break:'#e9e9ee', span:'#dcdcdf'};
 /* Everything the pages need is read at once, so later changes on the page cannot mix into them. */
 function printPlans() {
   const breaks = findBreaks();
@@ -1882,12 +1906,13 @@ function printPlans() {
 /* What the marks on a page mean, in the order of the dates. rank 0 stays longest when there is no room for all. */
 function printList(m, days) {
   const span = list => list.length > 1 && list.at(-1) - list[0] === list.length - 1 ? `${list[0]}-${list.at(-1)}` : list.join(', '), rows = [], add = (list, name, rank) => rows.push({at:list[0], when:span(list), name, rank});
-  for (const x of days) for (const name of x.own) add([x.d],name,0);
+  const month = dateOf(m,1).slice(0,7), edges = (from, to) => (from.startsWith(month) ? '' : msg('since',dayText(from))) + (to.startsWith(month) ? '' : msg('until',dayText(to)));
+  for (const e of new Set(days.flatMap(x => x.has))) add(days.filter(x => x.has.includes(e)).map(x => x.d),e.name + edges(e.date,endOf(e)),0);
   for (const name of new Set(days.map(x => x.hol).filter(Boolean))) add(days.filter(x => x.hol === name).map(x => x.d),name,1);
   for (const x of days) if (x.joint && !days[x.d-2]?.joint) { const run = days.slice(x.d-1); add(run.slice(0,run.findIndex(y => !y.joint)).map(y => y.d),T('Cuti bersama'),1); }
   for (const b of new Set(days.map(x => x.rest).filter(Boolean))) {
-    const inside = days.filter(x => x.rest === b), take = inside.filter(x => x.take).map(x => x.d), month = dateOf(m,1).slice(0,7);
-    add(inside.map(x => x.d),T('Libur panjang') + (b.from.startsWith(month) ? '' : msg('since',dayText(b.from))) + (b.to.startsWith(month) ? '' : msg('until',dayText(b.to))) + (take.length ? msg('takeLeave',span(take)) : ''),2);
+    const inside = days.filter(x => x.rest === b), take = inside.filter(x => x.take).map(x => x.d);
+    add(inside.map(x => x.d),T('Libur panjang') + edges(b.from,b.to) + (take.length ? msg('takeLeave',span(take)) : ''),2);
   }
   return rows.sort((a,b) => a.at - b.at || a.rank - b.rank);
 }
@@ -1927,10 +1952,16 @@ function drawPage(g, k, f, plan, pictures) {
     let to = i; while (plan.days[to+1]?.rest === d.rest && (first + to + 1) % 7) to++;
     const [a,cy] = place(at), [b] = place(first + to); g.fillStyle = INK.break; g.beginPath(); g.roundRect((a - r) * k,(cy - bar) * k,(b - a + 2 * r) * k,2 * bar * k,bar * k); g.fill();
   });
+  /* So is an event of several dates, a shade darker, from the circle on its first date to the one on its last. */
   plan.days.forEach((d,i) => {
-    const [cx,cy] = place(first + i), own = d.own.length > 0, off = d.hol || d.joint;
+    if (!d.before && !d.after) return; const at = first + i, [cx,cy] = place(at), head = !i || at % 7 === 0, tail = d.last || at % 7 === 6;
+    const from = !d.before ? cx : head ? cx - r : cx - col / 2, to = !d.after ? cx : tail ? cx + r : cx + col / 2 + .05, a = d.before && head ? bar * k : 0, b = d.after && tail ? bar * k : 0;
+    g.fillStyle = INK.span; g.beginPath(); g.roundRect(from * k,(cy - bar) * k,(to - from) * k,2 * bar * k,[a,b,b,a]); g.fill();
+  });
+  plan.days.forEach((d,i) => {
+    const [cx,cy] = place(first + i), own = d.mark, off = d.hol || d.joint;
     if (own) { g.fillStyle = INK.ink; g.beginPath(); g.arc(cx * k,cy * k,bar * k,0,7); g.fill(); }
-    write(String(d.d),cx,cy + num * .36,own ? 'paper' : off ? 'ink' : 'muted',num,off ? 700 : own ? 600 : 400);
+    write(String(d.d),cx,cy + num * .36,own ? 'paper' : off || d.own.length ? 'ink' : 'muted',num,off ? 700 : d.own.length ? 600 : 400);
   });
   g.textAlign = 'left';
   /* The list below the last week. Text shrinks a little before anything is left out; what is left out is counted. */
@@ -2360,28 +2391,37 @@ const setError = (id,text) => { $(id+'-e').textContent = text; text ? $(id).setA
 const note = $('note'), ask = $('ask');
 /* date is the clicked date: it is then the title, and the sheet also shows what is already on it. Without one, the date is typed. */
 let editing = null, noteDate = null, before = '', opener = null, pressedOutside = false;
-const typed = () => $('ename').value + '|' + noteValue;
+const typed = () => $('ename').value + '|' + noteValue + '|' + noteEnd;
 /* The date row opens a small calendar in the sheet itself, as in Calendar on iPhone. */
-let noteValue = '', pickMonth = 0, pickStop = '';
-function setNoteDate(date) { noteValue = pickStop = date; pickMonth = +date.slice(5,7)-1; $('datevalue').textContent = localDate(date,{day:'numeric',month:'short',year:'numeric'}); drawPicker(); }
+let noteValue = '', noteEnd = '', pickMonth = 0, pickStop = '', picking = 'edate';
+/* The first and the last date of the event. One date is both. */
+function setNoteDate(date, end = date) {
+  noteValue = date; noteEnd = end; for (const [id,d] of [['datevalue',date],['endvalue',end]]) $(id).textContent = localDate(d,{day:'numeric',month:'short',year:'numeric'});
+  pickStop = picking === 'eend' ? end : date; pickMonth = +pickStop.slice(5,7)-1; drawPicker();
+}
+/* The last date never comes before the first. */
+const lowest = () => picking === 'eend' ? noteValue : dateOf(0,1);
 function drawPicker() {
-  const m = pickMonth; $('pickmonth').textContent = `${MONTHS[m]} ${YEAR}`; $('pickprev').disabled = m === 0; $('picknext').disabled = m === 11;
-  if (!pickStop.startsWith(dateOf(m,1).slice(0,7))) pickStop = dateOf(m,1);
+  const m = pickMonth; $('pickmonth').textContent = `${MONTHS[m]} ${YEAR}`; $('pickprev').disabled = m === +lowest().slice(5,7)-1; $('picknext').disabled = m === 11;
+  if (!pickStop.startsWith(dateOf(m,1).slice(0,7))) pickStop = dateOf(m,1); if (pickStop < lowest()) pickStop = lowest();
   const cells = weekLetters().map(d => { const b = el('b','',d); b.setAttribute('aria-hidden','true'); return b; });
   for (let i = new Date(YEAR,m,1).getDay(); i--;) cells.push(el('span'));
   for (let d = 1; d <= new Date(YEAR,m+1,0).getDate(); d++) {
     const date = dateOf(m,d), b = el('button','',el('span','',String(d))); b.type = 'button'; b.dataset.pick = date; b.tabIndex = date === pickStop ? 0 : -1;
-    b.setAttribute('aria-label',localDate(date,{weekday:'long',day:'numeric',month:'long'})); b.setAttribute('aria-pressed',date === noteValue); cells.push(b);
+    b.setAttribute('aria-label',localDate(date,{weekday:'long',day:'numeric',month:'long'})); b.setAttribute('aria-pressed',noteValue <= date && date <= noteEnd); b.disabled = date < lowest(); cells.push(b);
+    b.className = [date > noteValue && date <= noteEnd && 'joinl', date >= noteValue && date < noteEnd && 'joinr', d === 1 && 'mstart', d === new Date(YEAR,m+1,0).getDate() && 'mend'].filter(Boolean).join(' ');
   }
   $('pickdays').replaceChildren(...cells);
 }
 const pickFocus = () => $('pickdays').querySelector(`[data-pick="${pickStop}"]`).focus();
-function openPicker(on) { $('picker').hidden = !on; $('edate').setAttribute('aria-expanded',on); }
-$('edate').onclick = () => { openPicker($('picker').hidden); if (!$('picker').hidden) $('picker').scrollIntoView({block:'nearest'}); };
-$('pickdays').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) { setNoteDate(b.dataset.pick); setError('ename',''); pickFocus(); } };
+function openPicker(on, of = 'edate') { $('picker').hidden = !on; picking = of; for (const id of ['edate','eend']) $(id).setAttribute('aria-expanded',on && id === of); }
+for (const id of ['edate','eend']) $(id).onclick = () => { openPicker($('picker').hidden || picking !== id,id); setNoteDate(noteValue,noteEnd); if (!$('picker').hidden) $('picker').scrollIntoView({block:'nearest'}); };
+$('pickdays').onclick = e => { const b = e.target.closest('[data-pick]'); if (b) {
+  /* A new first date takes the last one along, so the event stays as long as it was. */
+  const d = b.dataset.pick, end = indexOf(d) + indexOf(noteEnd) - indexOf(noteValue); if (picking === 'eend') setNoteDate(noteValue,d); else setNoteDate(d,isoOf(Math.min(end,364))); setError('ename',''); pickFocus(); } };
 $('pickdays').onkeydown = e => {
   const by = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7}[e.key], next = by && isoOf(indexOf(pickStop) + by);
-  if (!by) return; e.preventDefault(); if (!next.startsWith(YEAR)) return; pickStop = next; pickMonth = +next.slice(5,7)-1; drawPicker(); pickFocus();
+  if (!by) return; e.preventDefault(); if (!next.startsWith(YEAR) || next < lowest()) return; pickStop = next; pickMonth = +next.slice(5,7)-1; drawPicker(); pickFocus();
 };
 for (const [id,by,other] of [['pickprev',-1,'picknext'],['picknext',1,'pickprev']]) $(id).onclick = () => { pickMonth += by; drawPicker(); if ($(id).disabled) $(other).focus(); };
 /* One small picture for each kind of row on a date. */
@@ -2403,25 +2443,24 @@ function dayRows(x, own, date) {
     const words = [kindIcon(kind),el('span','n',el('b','',name),' ',el('small','',about))]; if (!open) return el('li','',el('div','dayrow',...words));
     const b = el('button','dayrow',...words,' ',el('span','edit',T('Ubah'),chevron())); b.type = 'button'; b.onclick = open; return el('li','',b);
   };
-  const rows = own.map(e => row('own',e.name,guest ? (together && e.by === tagOf(guest.me) ? T('Acara Anda') : msg('from',e.from || guest.owner)) : e.from ? msg('from',e.from) : T('Acara Anda'),viewing ? null : () => ifDone(() => openNote(e,date))));
-  if (x.hol || x.joint) rows.push(row(x.hol ? 'hol' : 'joint',x.hol || T('Cuti bersama'),T('Hari libur')));
-  if (x.rest) {
-    rows.push(row('rest',msg('breakDays',x.rest.days),msg('breakAbout',rangeText(x.rest),leaveText(x.rest))));
-  }
+  const rows = own.map(e => row('own',e.name,(guest ? (together && e.by === tagOf(guest.me) ? T('Acara Anda') : msg('from',e.from || guest.owner)) : e.from ? msg('from',e.from) : T('Acara Anda')) + (e.to ? ', ' + whenText(e) : ''),viewing ? null : () => ifDone(() => openNote(e,date))));
+  const off = new Set(), all = [].concat(x);
+  for (const x of all) { const name = x.hol || x.joint && T('Cuti bersama'); if (name && !off.has(name)) { off.add(name); rows.push(row(x.hol ? 'hol' : 'joint',name,T('Hari libur'))); } }
+  for (const rest of new Set(all.map(x => x.rest).filter(Boolean))) rows.push(row('rest',msg('breakDays',rest.days),msg('breakAbout',rangeText(rest),leaveText(rest))));
   if (!rows.length) return [];
   const list = el('ul',rows.length > 5 ? 'long' : '',...rows); list.id = 'notelist'; list.setAttribute('aria-label',T('Di tanggal ini')); return [list];
 }
-function openNote(e = null, date = null, name = '') {
+function openNote(e = null, date = null, name = '', to = date) {
   /* Who can only look has to ask the owner first. */
   if (viewing) { openAsk(date); return; }
   if (e) e = state.events.find(x => keyOf(x) === keyOf(e)) ?? e;
   hideToast(); editing = e; noteDate = date; if (!note.open) opener = document.activeElement; hideTip(); $('addform').reset(); setError('ename',''); $('ename-h').textContent = '';
-  $('notetitle').textContent = e ? T('Ubah acara') : date ? localDate(date,{weekday:'long',day:'numeric',month:'long'}) : T('Acara baru'); $('deletenote').hidden = !e; resetHold();
-  const x = !e && date && daysOf(+date.slice(5,7)-1,findBreaks()).find(x => x.date === date), own = x ? shown().filter(e => e.date === date) : [];
+  $('notetitle').textContent = e ? T('Ubah acara') : date ? to > date ? rangeText({from:date, to}) : localDate(date,{weekday:'long',day:'numeric',month:'long'}) : T('Acara baru'); $('deletenote').hidden = !e; resetHold();
+  const rests = findBreaks(), x = !e && date && MONTHS.slice(+date.slice(5,7)-1,+to.slice(5,7)).flatMap((_,i) => daysOf(+date.slice(5,7)-1 + i,rests)).filter(x => date <= x.date && x.date <= to), own = x ? shown().filter(e => e.date <= to && date <= endOf(e)) : [];
   $('savenote').textContent = e ? T('Simpan perubahan') : T('Tambah acara'); $('ename').placeholder = e ? '' : T('Misalnya Arisan');
   $('noteday').replaceChildren(...(x ? dayRows(x,own,date) : [])); $('noteday').hidden = !$('noteday').children.length;
-  $('datefield').hidden = !!x;
-  $('ename').value = e ? e.name : name; setNoteDate(e ? e.date : date || (view === 'year' && today().startsWith(YEAR) ? today() : dayStop));
+  $('datefield').hidden = $('endfield').hidden = !!x;
+  $('ename').value = e ? e.name : name; picking = 'edate'; if (e) setNoteDate(e.date,endOf(e)); else if (date) setNoteDate(date,to); else setNoteDate(view === 'year' && today().startsWith(YEAR) ? today() : dayStop);
   /* Nothing has been said about the date yet, so the calendar is open. */
   openPicker(!e && !date && (view === 'year' || !!name)); if (name) $('ename').oninput();
   before = typed(); liftNote(); if (!note.open) note.showModal();
@@ -2440,7 +2479,7 @@ const liftNote = () => { for (const id of ['note','sharesheet']) $(id).style.set
 /* Focus goes back at once: the dialog's own close event comes later and could take focus from the next action.
    The list is drawn again after a change, so the button that opened the sheet may be gone. */
 function closeNote(target = opener) { note.close(); (target?.isConnected && target !== document.body ? target : (view === 'month' || noteDate) && dayAt(dayStop) || $('add')).focus({preventScroll:!!noteDate}); }
-note.onclose = () => { if (note.open) return; for (const id of ['notetitle','noteday','datevalue','pickmonth','pickdays','savenote']) $(id).textContent = ''; $('ename').placeholder = ''; };
+note.onclose = () => { if (note.open) return; if (range?.open) setRange(); for (const id of ['notetitle','noteday','datevalue','endvalue','pickmonth','pickdays','savenote']) $(id).textContent = ''; $('ename').placeholder = ''; };
 /* Asks before something is lost. */
 let agreed = null;
 function askFirst(title, yes, no, then, about = '') {
@@ -2526,20 +2565,20 @@ const resetPhotoHold = holdToDelete($('photodelete'),'Hapus foto',() => T('Hapus
 menu.addEventListener('toggle',resetPhotoHold);
 $('addform').onsubmit = async ev => {
   ev.preventDefault(); if (acting && together) return;
-  const name = $('ename').value.trim(), date = noteValue, taken = state.events.some(e => e !== editing && e.date === date && e.name === name);
+  const name = $('ename').value.trim(), date = noteValue, now = plainEvent({name, date, to:noteEnd > date && noteEnd}), taken = state.events.some(e => e !== editing && e.date === date && e.name === name);
   const fine = setError('ename', !name ? T('Nama acara masih kosong. Isi nama acara, misalnya Ulang Tahun Ibu.') : taken ? T('Acara ini sudah ada di tanggal itu. Isi nama lain.') : '');
   if (!fine) { $('ename').focus(); return; }
   if (isStale()) { setError('ename',T(STALE)); $('ename').focus(); return; }
   if (together) {
-    const was = editing, why = await editTogether({name,date}); if (!note.open) { if (why) toast(T(why),'info'); return; } if (why) { setError('ename',T(why)); $('ename').focus(); return; }
-    if (!was) track('add_event',{by:'friend'}); toast(was ? msg('edited',name) : msg('added',localDate(date,{day:'numeric',month:'long'}),name)); closeNote(view === 'month' || noteDate ? null : $('add')); return;
+    const was = editing, why = await editTogether(now); if (!note.open) { if (why) toast(T(why),'info'); return; } if (why) { setError('ename',T(why)); $('ename').focus(); return; }
+    if (!was) track('add_event',{by:'friend'}); toast(was ? msg('edited',name) : msg('added',whenText(now),name)); closeNote(view === 'month' || noteDate ? null : $('add')); return;
   }
-  const e = {...editing,name,date}, m = partsOf(e).m;
+  const {to, ...rest} = editing ?? {}, e = {...rest,...now}, m = partsOf(e).m;
   state.events = [...state.events.filter(x => x !== editing),e].sort((x,y) => x.date.localeCompare(y.date)); state.month = m; if (!isShown(e)) makers.add(makerOf(e));
   if (noteDate) dayStop = date;
   /* The month follows the event to its date. */
   if (view === 'month') { dayStop = date; history.replaceState(null,'',monthHash(m)); leavePhotos(); }
-  if (!editing) track('add_event',{by:'owner'}); beat(); save(); draw(); toast(editing ? msg('edited',name) : msg('added',localDate(date,{day:'numeric',month:'long'}),name));
+  if (!editing) track('add_event',{by:'owner'}); beat(); save(); draw(); toast(editing ? msg('edited',name) : msg('added',whenText(now),name));
   closeNote(view === 'month' || noteDate ? null : editing ? $('datelist').querySelectorAll('button')[shown().indexOf(e)] : $('add'));
 };
 /* The share sheet. Each step gives its title and its parts, and everything is drawn again when a step opens. */
@@ -2843,7 +2882,7 @@ const STEPS = {
       const back = x.what === 'cut' && !x.back && button(T('Kembalikan'),msg('bringBack',e.name),async () => {
         if (await act('back',{id:x.id})) { shareNote(T(NOT_KEPT)); return; }
         if (guest) state = {...load(), month:state.month}; else settle(); beat(); draw(); openShare('changes'); toast(msg('isBack',e.name)); });
-      const about = e && el('div','about',dateLeaf(e.date),el('span','',el(x.what === 'cut' && !x.back ? 's' : 'b','',e.name),...[localDate(e.date,{weekday:'long',day:'numeric',month:'long'}),x.was && msg('was',x.was.name,longDate(x.was.date)),x.back && T('Sudah dikembalikan')].filter(Boolean).map(t => el('small','',t))),...(back ? [back] : []));
+      const about = e && el('div','about',dateLeaf(e.date),el('span','',el(x.what === 'cut' && !x.back ? 's' : 'b','',e.name),...[e.to ? whenText(e) : localDate(e.date,{weekday:'long',day:'numeric',month:'long'}),x.was && msg('was',x.was.name,whenText(x.was)),x.back && T('Sudah dikembalikan')].filter(Boolean).map(t => el('small','',t))),...(back ? [back] : []));
       return el('li','change',face(x.who,DID[x.what]),el('div','',el('p','did',el('span','',el('b','',x.who),' ',msg('act',x.what)),...(unread.has(x.id) ? [el('span','fresh',T('Baru'))] : []),at),...(about ? [about] : [])));
     };
     const box = el('div','log',...[...days].flatMap(([day,all]) => [el('h3','',dayName[day] ?? day),el('ul','',...all.map(one))])); box.tabIndex = 0; box.setAttribute('role','group'); box.setAttribute('aria-label',T('Perubahan teman'));
@@ -2920,7 +2959,7 @@ const STEPS = {
   },
   ask() { shownDay = null; return [T(askState().is === 'in' ? 'Edit kalender ini' : 'Minta akses edit'),...askParts()]; },
   day(date) {
-    shownDay = date; const x = daysOf(+date.slice(5,7)-1,findBreaks()).find(x => x.date === date), rows = dayRows(x,state.events.filter(e => e.date === date),date);
+    shownDay = date; const x = daysOf(+date.slice(5,7)-1,findBreaks()).find(x => x.date === date), rows = dayRows(x,state.events.filter(e => isOn(e,date)),date);
     return [localDate(date,{weekday:'long',day:'numeric',month:'long'}),rows.length ? rows : blank('',T('Tidak ada acara di tanggal ini'),'',date),...askParts(date)];
   }
 };
@@ -2980,7 +3019,7 @@ const without = (list, others) => { const there = new Set(others.map(keyOf)); re
 /* Takes over what the server has, with what was changed here since base on top. */
 function settle(base = synced().events) {
   const a = account(); if (guest || !a) return; const add = without(state.events,base), cut = without(base,state.events), key = note.open && editing && keyOf(editing);
-  agree({events:a.events.map(({name,date}) => ({name,date}))});
+  agree({events:a.events.map(plainEvent)});
   state.events = [...without(a.events,cut),...without(add,a.events)].map(e => ({...e})).sort((x,y) => x.date.localeCompare(y.date));
   if (key) editing = state.events.find(e => keyOf(e) === key) ?? editing;
   $('nosave').hidden = write('localStorage','moment-design',state);
@@ -3022,7 +3061,7 @@ function sync() {
   return sending = (async () => {
     for (;;) {
       more = false; const base = synced().events, sent = state.events.map(e => ({...e})), add = without(sent,base), cut = without(base,sent);
-      if (add.length || cut.length) { if (await act('events',{add, cut:cut.map(({name,date}) => ({name,date}))})) return false; settle(sent); }
+      if (add.length || cut.length) { if (await act('events',{add, cut:cut.map(plainEvent)})) return false; settle(sent); }
       if (!more) return true;
     }
   })().finally(() => { sending = null; });
@@ -3081,7 +3120,7 @@ const isStale = () => !!editing && !state.events.includes(editing);
 /* next is the event as it should be, or null to delete it. Gives back what went wrong. */
 const EDIT_WRONG = {stale:STALE, double:'Acara ini sudah ada di tanggal itu. Isi nama lain.', gone:'Akses Anda ke kalender ini sudah berhenti.', refused:'Akses Anda ke kalender ini sudah berhenti.', login:'Akses Anda ke kalender ini sudah berhenti.'};
 async function editTogether(next) {
-  const plain = e => e && {name:e.name, date:e.date}, why = await act('edit',{was:plain(editing), now:next});
+  const why = await act('edit',{was:editing && plainEvent(editing), now:next});
   if (why) return EDIT_WRONG[why] ?? NOT_KEPT;
   beat();
   if (next) { state.month = +next.date.slice(5,7)-1; if (noteDate || view === 'month') dayStop = next.date; if (view === 'month') history.replaceState(null,'',monthHash(state.month)); }
@@ -3192,11 +3231,11 @@ document.querySelectorAll('.today').forEach(b => { b.hidden = !today().startsWit
 const finder = $('find'), plain = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(), wordsOf = text => plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 let hits = [], hitAt = -1;
 function findable() {
-  const off = MONTHS.flatMap((_,m) => [...holidaysIn(m).map(([,days,name]) => ({name, date:dateOf(m,days[0]), to:days.length > 1 ? days.at(-1) : 0})),...leaveIn(m).flatMap(([,days]) => days.map(d => ({name:T('Cuti bersama'), date:dateOf(m,d)})))]).sort((a,b) => a.date.localeCompare(b.date));
+  const off = MONTHS.flatMap((_,m) => [...holidaysIn(m).map(([,days,name]) => ({name, date:dateOf(m,days[0]), ...(days.length > 1 && {to:dateOf(m,days.at(-1))})})),...leaveIn(m).flatMap(([,days]) => days.map(d => ({name:T('Cuti bersama'), date:dateOf(m,d)})))]).sort((a,b) => a.date.localeCompare(b.date));
   return [[T(guest || state.events.some(e => e.from) ? 'Acara' : 'Acara Anda'),state.events],[T('Hari libur'),off]];
 }
 function matches(x, words) {
-  const name = plain(x.name), all = wordsOf([x.name,x.from ?? '',localDate(x.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}),x.to ?? ''].join(' '));
+  const name = plain(x.name), all = wordsOf([x.name,x.from ?? '',localDate(x.date,{weekday:'long',day:'numeric',month:'long',year:'numeric'}),x.to ? longDate(x.to) : ''].join(' '));
   /* A number is a whole number, so 1 does not find the 12th. */
   return words.every(w => /^\d+$/.test(w) ? all.includes(w) : name.includes(w) || all.some(a => a.startsWith(w)));
 }
@@ -3206,12 +3245,12 @@ function marked(name, words) {
   return [name.slice(0,i),el('mark','',name.slice(i,i + w.length)),name.slice(i + w.length)];
 }
 function showHits() {
-  const words = wordsOf($('q').value), next = state.events.filter(e => e.date >= today()).sort((a,b) => a.date.localeCompare(b.date)).slice(0,5);
+  const words = wordsOf($('q').value), next = state.events.filter(e => endOf(e) >= today()).sort((a,b) => a.date.localeCompare(b.date)).slice(0,5);
   const groups = (words.length ? findable().map(([title,list]) => [title,list.filter(x => matches(x,words))]) : [[T('Acara terdekat'),next]]).filter(g => g[1].length);
   hits = groups.flatMap(g => g[1]); const none = !hits.length; let i = 0;
   $('hits').replaceChildren(...groups.map(([title,list],g) => {
     const head = el('h3','',title), box = el('div','',head,...list.map(x => {
-      const n = i++, day = localDate(x.date,{weekday:'long',day:'numeric',month:'long'}), o = el('div','hit',dateLeaf(x.date),el('span','',el('b','',...marked(x.name,words)),el('small','',[day + (x.to ? ' - ' + longDate(x.date.slice(0,8) + String(x.to).padStart(2,'0')) : ''),x.from && msg('from',x.from)].filter(Boolean).join(', '))));
+      const n = i++, day = localDate(x.date,{weekday:'long',day:'numeric',month:'long'}), o = el('div','hit',dateLeaf(x.date),el('span','',el('b','',...marked(x.name,words)),el('small','',[day + (x.to ? ' - ' + longDate(x.to) : ''),x.from && msg('from',x.from)].filter(Boolean).join(', '))));
       o.id = 'hit-' + n; o.setAttribute('role','option'); o.onclick = () => takeHit(n); return o;
     }));
     head.id = 'hits-' + g; head.setAttribute('role','presentation'); box.setAttribute('role','group'); box.setAttribute('aria-labelledby',head.id); return box;
@@ -3268,7 +3307,7 @@ function breakLines(x) {
 let tipTimer = 0;
 /* The break as a piece of the calendar: its days on the band, your events solid, and a line under the days that need leave. A long one takes two rows. The words above say the same. */
 function breakStrip(rest, adding) {
-  const days = [], own = new Set(shown().map(e => e.date)); if (adding) own.add(adding);
+  const days = [], own = new Set(shown().filter(e => e.date <= rest.to && rest.from <= endOf(e)).flatMap(e => { const all = []; for (let i = indexOf(e.date); i <= indexOf(endOf(e)); i++) all.push(isoOf(i)); return all; })); if (adding) own.add(adding);
   for (let at = Date.parse(rest.from), end = Date.parse(rest.to); at <= end; at += DAY) days.push(new Date(at).toISOString().slice(0,10));
   const rows = Math.ceil(days.length / 9), n = Math.ceil(days.length / rows), box = el('div','run'); box.setAttribute('aria-hidden','true'); box.style.setProperty('--n',n);
   for (let i = 0; i < days.length; i += n) {
@@ -3299,9 +3338,9 @@ function foresee(date) {
 }
 const hideTip = () => { clearTimeout(tipTimer); tip.hidden = true; foresee(); };
 function showTip(b) {
-  if ('flying' in $('page').dataset) return;
+  if ('flying' in $('page').dataset || range) return;
   const {date, month} = b.dataset, x = date && daysOf(+date.slice(5,7)-1,shownBreaks).find(x => x.date === date), count = date ? 0 : eventsIn(+month);
-  const lines = !date ? (count ? [['',msg('events',count)]] : []) : [...x.own.map(name => ['own',name]), ...(x.hol || x.joint ? [['',x.hol || T('Cuti bersama')]] : []), ...(x.rest ? breakLines(x) : [])];
+  const lines = !date ? (count ? [['',msg('events',count)]] : []) : [...x.has.flatMap(e => [['own',e.name],...(e.to ? [['muted',whenText(e)]] : [])]), ...(x.hol || x.joint ? [['',x.hol || T('Cuti bersama')]] : []), ...(x.rest ? breakLines(x) : [])];
   /* A date without an event of its own says how to add one, and which long break that would make. Alone it waits a moment, so nothing flashes on the way to another date. */
   const free = date && !viewing && !x.own.length, then = free && breakWith(date).find(b => b.from <= date && date <= b.to), more = then && then.key !== x.rest?.key ? [['muted if',T('Kalau tambah acara di sini')],['rest',msg('breakDays',then.days)],['muted',msg('breakAbout',rangeText(then),leaveText(then))]] : [];
   const said = list => list.map(([cls,text]) => el('p',cls,text));
@@ -3355,18 +3394,60 @@ $('stage').addEventListener('touchend',e => {
 },{passive:true});
 $('page').addEventListener('click',e => {
   const day = e.target.closest('[data-date]'), month = e.target.closest('[data-month]');
-  if (day) { clicked = e.detail ? day.dataset.date : null; stopAt(day.dataset.date); if (viewing) openShare('day',day.dataset.date); else openNote(null,day.dataset.date); } else if (month) go(+month.dataset.month);
+  if (dragged) { dragged = false; return; }
+  /* The dates that Shift and the arrow keys chose, opened with Enter. */
+  if (day && range && !e.detail && day.dataset.date === range.b) { openRange(); return; }
+  setRange(); if (day) { clicked = e.detail ? day.dataset.date : null; stopAt(day.dataset.date); if (viewing) openShare('day',day.dataset.date); else openNote(null,day.dataset.date); } else if (month) go(+month.dataset.month);
 });
 /* In a month, the arrow keys continue into the next one. A date that was only clicked is not walked from: there left and right change the month. */
 let clicked = null;
 $('page').addEventListener('keydown',e => {
   const by = {ArrowLeft:-1, ArrowRight:1, ArrowUp:-7, ArrowDown:7}[e.key], date = e.target.dataset?.date;
-  if (!by || !date || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  if (view === 'month' && date === clicked && Math.abs(by) === 1) return;
+  if (!by || !date || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey && viewing) return;
+  if (view === 'month' && date === clicked && Math.abs(by) === 1 && !e.shiftKey) return;
   clicked = null; e.preventDefault(); const next = isoOf(indexOf(date) + by); if (!next.startsWith(YEAR)) return;
-  const m = +next.slice(5,7)-1; if (view === 'month' && m !== state.month) setMonth(m);
-  stopAt(next).focus();
+  const from = e.shiftKey ? range && !range.open ? range.a : date : null; setRange(); const m = +next.slice(5,7)-1; if (view === 'month' && m !== state.month) setMonth(m);
+  if (from) setRange(from,next); stopAt(next).focus(); if (from) { hideTip(); say(chosenText()); }
 });
+
+/* Several dates at once: press a date with the mouse, drag to another one, let go. Shift and an arrow key do the same from the date in focus, and Enter opens it.
+   a is where it began and b where it is now, so it can also go backwards. The dates stay marked behind the sheet until that closes. */
+let range = null, held = null, dragged = false;
+const inOrder = ({a,b}) => a < b ? [a,b] : [b,a], chosenText = () => { const [from,to] = inOrder(range); return from === to ? dayText(from) : rangeText({from,to}); };
+function setRange(a = null, b = null) { if (!a && !range) return; range = a && {a,b}; paintRange(); }
+function paintRange() {
+  document.querySelectorAll('.picked').forEach(c => c.classList.remove('picked','pickend','pickl','pickr')); if (!range) return; const [from,to] = inOrder(range);
+  for (const b of $(view === 'year' ? 'yearbox' : 'stage').querySelectorAll('[data-date]')) {
+    const d = b.dataset.date; if (d < from || d > to) continue;
+    (b.closest('td') ?? b).classList.add('picked',...(d === from || d === to ? ['pickend'] : []),...(d > from ? ['pickl'] : []),...(d < to ? ['pickr'] : []));
+  }
+}
+function openRange() {
+  const [from,to] = inOrder(range); range.open = true; clicked = null; stopAt(from)?.focus({preventScroll:true}); openNote(null,from,'',to);
+}
+function endPress() { held = null; delete document.documentElement.dataset.choosing; }
+const stopRange = () => { if (!held) return; endPress(); setRange(); };
+$('page').addEventListener('pointerdown',e => {
+  dragged = false; const day = e.target.closest('[data-date]'); setRange();
+  if (day && e.pointerType === 'mouse' && e.button === 0 && !e.ctrlKey && !viewing && !loading) held = day.dataset.date;
+});
+addEventListener('pointermove',e => {
+  if (!held) return; if (!(e.buttons & 1)) { stopRange(); return; }
+  /* Between two dates, and beside the calendar, the last one stays chosen. */
+  const now = document.elementFromPoint(e.clientX,e.clientY)?.closest('#yearbox [data-date],#stage [data-date]')?.dataset.date; if (!now || now === (range?.b ?? held)) return;
+  if (!range) { hideTip(); document.documentElement.dataset.choosing = ''; } setRange(held,now);
+});
+addEventListener('pointerup',() => {
+  if (!held) return; const from = held, chosen = range; endPress(); if (!chosen) return;
+  /* Back on the first date it is an ordinary click again. */
+  if (chosen.b === from) { setRange(); return; } dragged = true; setTimeout(() => { dragged = false; }); openRange();
+});
+addEventListener('pointercancel',stopRange); addEventListener('blur',stopRange);
+/* While dragging no key does anything else. Escape lets go of the dates. */
+addEventListener('keydown',e => {
+  if (held && range) { e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { stopRange(); dragged = true; } }
+  else if (range && !note.open && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setRange(); }
+},true);
 
 /* Shortcuts. There is no list of them: each action shows its own key on hover and keyboard focus. */
 const LETTERS = {

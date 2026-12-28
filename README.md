@@ -27,6 +27,8 @@ Hari libur, cuti bersama, dan libur panjang selalu tampil. Klik tanggalnya di ta
 
 Lembar yang terbuka juga menampilkan acara yang sudah ada di tanggal itu. Klik sebuah acara untuk mengubah atau menghapusnya. Tombol + menambah acara dengan tanggal yang dipilih di kalender kecil di dalam lembar itu.
 
+Untuk acara beberapa hari, tekan sebuah tanggal dengan mouse, tarik ke tanggal lain, lalu lepas. Bisa ke belakang dan melewati bulan, dan `Esc` membatalkannya. Di ponsel, isi baris Sampai di lembar tombol +. Acaranya tetap satu: tampil sebagai satu pita di kalender, dan diubah atau dihapus sekaligus.
+
 Di layar mulai 1100px, kalender selalu muat satu layar dan daftar tanggal di sampingnya digulir di dalam kartunya sendiri. Nama bulan di daftar tetap terlihat sampai bulan berikutnya, juga di ponsel. Jumlah acaranya muncul saat bulan itu disorot, dan selalu terlihat di layar sentuh. Di ponsel halaman tetap digulir.
 
 Tampilan terang atau gelap mengikuti pengaturan perangkat. File cetak selalu terang.
@@ -76,7 +78,7 @@ Pintasannya muncul di sebelah nama tindakan saat tombolnya disorot atau difokus.
 | `F` | Di tampilan bulan: tambah foto |
 | `Esc` | Kembali ke tampilan tahun, atau menutup lembar yang terbuka |
 
-Kalau sebuah tanggal dipilih dengan `Tab`, panah berpindah hari. Kalau sebuah foto dipilih, panah menggeser foto itu.
+Kalau sebuah tanggal dipilih dengan `Tab`, panah berpindah hari, `Shift` dan panah memilih beberapa tanggal, lalu `Enter` membuat acaranya. Kalau sebuah foto dipilih, panah menggeser foto itu.
 
 ## Kalender di perangkat
 
@@ -168,6 +170,7 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 | `layout.mjs` | Kalender muat satu layar, pindah antara tahun dan bulan, lembar acara, tampilan ponsel, nama bulan yang tetap terlihat, jumlah acara per bulan, paling banyak empat ukuran huruf, fokus keyboard, lebar 320 sampai 1600px, penyimpanan diblokir |
 | `dark.mjs` | Mode gelap di setiap tampilan, kontras kaca di atas foto, dan file cetak yang tetap terang |
 | `calendar.mjs` | Perilaku seperti Kalender di iPhone: kotak saat hover, libur panjang yang terjadi kalau acara ditambah, memilih tanggal, tombol Hari ini, geser untuk pindah bulan |
+| `range.mjs` | Acara beberapa tanggal: ditarik dengan mouse, dipilih dengan keyboard, diubah di lembarnya, dan keluar utuh ke file kalender, cetakan, dan server |
 | `move.mjs` | Transisi antara tahun dan bulan: hanya kartu, nama bulan, dan tombol Tambah acara yang bergerak, dari tempatnya di tampilan sebelumnya, dan mati saat Kurangi Gerakan aktif |
 | `languages.mjs` | Tampilan Inggris dan Indonesia: tidak ada teks yang tertinggal di setiap layar, file cetak, dan file kalender |
 | `first.mjs` | Kunjungan pertama: panduan tiga langkah, satu per satu, melewati langkah, dan hilangnya setelah selesai atau ditutup |

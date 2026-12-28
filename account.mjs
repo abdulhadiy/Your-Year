@@ -33,7 +33,9 @@ const token = () => randomBytes(16).toString('base64url');
 const hash = text => createHash('sha256').update(text).digest('hex');
 const alive = link => (link && link.until > Date.now() ? link : null);
 const open = m => m.joined || alive(m);
-const keyOf = e => e.date + e.name;
+/* An event is on one date, or on every date from date to to. */
+const keyOf = e => e.date + (e.to ? '/' + e.to : '') + e.name;
+const plainEvent = ({ name, date, to }) => ({ name, date, ...(to && { to }) });
 const byDate = (a, b) => a.date.localeCompare(b.date);
 const masked = mail => mail[0] + '•••' + mail.slice(mail.indexOf('@'));
 const isUuid = x => typeof x === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(x);
@@ -50,7 +52,9 @@ const fit = text => {
 const isDate = d => typeof d === 'string' && /^2027-\d\d-\d\d$/.test(d) && new Date(d + 'T00:00:00Z').toJSON()?.slice(0, 10) === d;
 const eventOf = e => {
   const name = typeof e?.name === 'string' ? fit(e.name) : '';
-  return name && isDate(e.date) ? { name, date: e.date } : null;
+  if (!name || !isDate(e.date)) return null;
+  if (e.to === undefined || e.to === e.date) return { name, date: e.date };
+  return isDate(e.to) && e.to > e.date ? { name, date: e.date, to: e.to } : null;
 };
 
 /* What went wrong, in one word that the page turns into a sentence. */
@@ -181,9 +185,9 @@ function feedFile(events, items) {
     return out;
   };
   const own = events.map(e => [
-    'date-' + e.date + '-' + [...e.name].map(c => c.codePointAt(0).toString(16)).join(''),
+    'date-' + e.date + (e.to ? '-' + e.to : '') + '-' + [...e.name].map(c => c.codePointAt(0).toString(16)).join(''),
     e.date,
-    e.date,
+    e.to ?? e.date,
     e.name,
   ]);
   return [
@@ -286,7 +290,12 @@ const DO = {
   events: {
     may: ['owner'],
     do({ a, body }) {
-      const cut = new Set([].concat(body.cut ?? []).map(e => e?.date + e?.name)),
+      const cut = new Set(
+          []
+            .concat(body.cut ?? [])
+            .filter(Boolean)
+            .map(keyOf),
+        ),
         left = a.doc.events.filter(e => !cut.has(keyOf(e))),
         there = new Set(left.map(keyOf));
       for (const raw of [].concat(body.add ?? [])) {
@@ -306,17 +315,18 @@ const DO = {
     may: ['edit'],
     do({ a, body, role, me }) {
       const all = a.doc.events,
-        old = body.was && all.find(e => keyOf(e) === body.was.date + body.was.name),
+        old = body.was && all.find(e => keyOf(e) === keyOf(body.was)),
         now = body.now && eventOf(body.now);
       if (body.was && !old) no(409, 'stale');
       if (body.now ? !now : !old) no(400, 'wrong');
-      if (now && all.some(e => e !== old && keyOf(e) === keyOf(now))) no(409, 'double');
-      const plain = old && { name: old.name, date: old.date };
+      if (now && all.some(e => e !== old && e.date === now.date && e.name === now.name)) no(409, 'double');
+      const plain = old && plainEvent(old);
       if (!now) {
         a.doc.events = all.filter(e => e !== old);
         note(a, me, role.m, 'cut', { ...old });
       } else if (old) {
         if (keyOf(old) === keyOf(now)) return;
+        delete old.to;
         Object.assign(old, now);
         note(a, me, role.m, 'edit', now, plain);
       } else {
