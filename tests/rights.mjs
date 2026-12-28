@@ -195,6 +195,19 @@ ok('three changes at once are all kept', (await rani.state()).calendar.events.fi
     'a last date before the first is refused',
     (await dimas.act('edit', { was: one, now: { ...one, to: '2027-05-01' } }, edit)).status === 400,
   );
+  const routine = { ...one, repeat: 'week', note: 'Bawa bekal' };
+  await dimas.act('edit', { was: one, now: routine }, edit);
+  ok('it can repeat and have a note', (await mine()).repeat === 'week' && (await mine()).note === 'Bawa bekal');
+  for (const [name, more] of [
+    ['another way to repeat', { repeat: 'year' }],
+    ['a note that is no text', { note: 5 }],
+    ['repeating over several dates', { to: '2027-05-14' }],
+  ])
+    ok(name + ' is refused', (await dimas.act('edit', { was: routine, now: { ...routine, ...more } }, edit)).status === 400);
+  await dimas.act('edit', { was: routine, now: { ...one, note: 'x'.repeat(900) } }, edit);
+  ok('a note has an end', (await mine()).note.length === 500 && !('repeat' in (await mine())));
+  await dimas.act('edit', { was: { ...one, note: 'x'.repeat(500) }, now: one }, edit);
+  ok('and can go', !('note' in (await mine())));
   await dimas.act('edit', { was: one }, edit);
 }
 await dimas.act('edit', { was: E2 }, edit);
@@ -312,6 +325,15 @@ const jar = rani.cookie();
   ok(
     'an event of several dates is one',
     /DTSTART;VALUE=DATE:20270705\r\nDTEND;VALUE=DATE:20270710\r\nSUMMARY:Liburan/.test((await read(feed)).text),
+  );
+  await owner.act('events', { add: [{ name: 'Kos', date: '2027-08-31', repeat: 'month', note: 'Transfer;\nsimpan bukti' }] });
+  const routine = (await read(feed)).text;
+  ok(
+    'a routine is there on each of its dates, with its note',
+    ['0831', '1031', '1231'].every(d => routine.includes('DTSTART;VALUE=DATE:2027' + d)) &&
+      routine.match(/SUMMARY:Kos/g).length === 3 &&
+      routine.includes('DESCRIPTION:Transfer\\;\\nsimpan bukti'),
+    routine,
   );
   ok('a change is there at the next reading', /Rahasia/.test(later) && !/Arisan/.test(later));
   ok('asking again keeps the address', (await make(owner)).data.feed === feed && (await owner.state()).feed === true);

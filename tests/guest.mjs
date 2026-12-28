@@ -394,7 +394,7 @@ const invited = async () => {
     const again = await open(link.slice(link.indexOf('#')));
     ok(kind + ': the link works again, now without logging in', await again.isVisible('#yearbox'));
     await p.click('#shareback');
-    await p.click('.row.wide:has-text("Nama Baru")');
+    await p.click('#sharebody .row.wide:has-text("Nama Baru")');
     ok(
       kind + ': once in, since when',
       /Bergabung \d+ \S+/.test(await p.innerText('.facts')) && /Aksesnya langsung berhenti/.test(await p.locator('#why').textContent()),

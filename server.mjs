@@ -11,7 +11,7 @@ import { askGoogle, GOOGLE_CLIENT_ID, makeHandler } from './account.mjs';
 import { local } from './db.mjs';
 
 const file = name => fileURLToPath(new URL(name, import.meta.url));
-const LIMIT = 200_000;
+const LIMIT = 2_000_000;
 const ICONS = {
   '/favicon.ico': 'image/x-icon',
   '/icon.svg': 'image/svg+xml',
@@ -84,7 +84,7 @@ const text = (value, max) => typeof value === 'string' && value.length <= max;
 const valid = list =>
   Array.isArray(list) &&
   list.length > 0 &&
-  list.length <= 1000 &&
+  list.length <= 5000 &&
   list.every(e => e && text(e.id, 400) && text(e.name, 200) && text(e.about, 2000) && day(e.from) && day(e.to) && e.from <= e.to);
 
 /* The same accounts as on the live site, with a database of this computer's own in .data. */

@@ -157,7 +157,7 @@ const owner = async () => {
   ok('the link follows the calendar', true);
   await p.click('#share');
   await p.click('[data-step=look]');
-  await p.click('.row.wide:has-text("Sari")');
+  await p.click('#sharebody .row.wide:has-text("Sari")');
   ok('and stays the same link', (await p.inputValue('#sharelink')) === look);
 
   /* Off is off. */
@@ -421,7 +421,7 @@ const words = async () => {
     await p.click(`[data-step=${step}]`);
     text += await p.innerText('#sharesheet');
     if (step === 'look') {
-      await p.click('.row.wide');
+      await p.click('#sharebody .row.wide');
       text += await p.innerText('#sharesheet');
       await p.click('#shareback');
     }
@@ -633,7 +633,7 @@ const rest = async () => {
   const w = newWorld({ post: true }),
     { c, open } = await mk({ w });
   const p = await open(),
-    head = '.etc > button';
+    head = '#sharebody .etc > button';
   await p.click('#share');
   await logIn(p, 'rani@contoh.id', 'Rani');
   await p.keyboard.press('Escape');

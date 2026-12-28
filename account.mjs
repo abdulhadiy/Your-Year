@@ -10,7 +10,7 @@ export const GOOGLE_CLIENT_ID = '666931964448-b1u9q6jdb5jf4acr66mo52ea6t32cdpj.a
 const DAY = 864e5,
   SESSION = 90 * DAY,
   INVITE = 7 * DAY;
-const MAX = { team: 10, log: 50, asks: 20, events: 1000, photos: 4, json: 300_000, photo: 4_000_000 };
+const MAX = { team: 10, log: 50, asks: 20, events: 1000, photos: 4, json: 800_000, photo: 4_000_000 };
 /* Invitations by email in one day: from one person, to one address, and from everyone, which is just below what Resend sends for free. */
 const MAILS = { from: 20, to: 3, all: 90 };
 /* Reports of a bug in one day: from one person, from everyone who is not logged in, and in all, so that invitations keep their room. */
@@ -37,17 +37,33 @@ const hash = text => createHash('sha256').update(text).digest('hex');
 const alive = link => (link && link.until > Date.now() ? link : null);
 const open = m => m.joined || alive(m);
 /* An event is on one date, or on every date from date to to. */
-const keyOf = e => e.date + (e.to ? '/' + e.to : '') + e.name;
-const plainEvent = ({ name, date, to }) => ({ name, date, ...(to && { to }) });
+/* repeat: every week or every month from that date to the end of the year. note: a text of its own. Both are part of what an event is, so a change of them is a change. */
+const keyOf = e => e.date + (e.to ? '/' + e.to : '') + e.name + (e.repeat ? '\n' + e.repeat : '') + (e.note ? '\n\n' + e.note : '');
+const plainEvent = ({ name, date, to, repeat, note }) => ({
+  name,
+  date,
+  ...(to && { to }),
+  ...(repeat && { repeat }),
+  ...(note && { note }),
+});
+const datesOf = e => {
+  if (!e.repeat) return [e.date];
+  const all = [];
+  for (let at = Date.parse(e.date); new Date(at).getUTCFullYear() === 2027; at += (e.repeat === 'week' ? 7 : 1) * 864e5) {
+    const date = new Date(at).toISOString().slice(0, 10);
+    if (e.repeat === 'week' || date.slice(8) === e.date.slice(8)) all.push(date);
+  }
+  return all;
+};
 const byDate = (a, b) => a.date.localeCompare(b.date);
 const masked = mail => mail[0] + '•••' + mail.slice(mail.indexOf('@'));
 const isUuid = x => typeof x === 'string' && /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/.test(x);
 const isMail = x => typeof x === 'string' && x.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x);
-/* At most 28 long, and never in the middle of a character such as an emoji. The page has the same rule. */
-const fit = text => {
+/* At most 28 long, or 500 for a note, and never in the middle of a character such as an emoji. The page has the same rule. */
+const fit = (text, most = 28) => {
   let out = '';
   for (const c of String(text).trim()) {
-    if (out.length + c.length > 28) break;
+    if (out.length + c.length > most) break;
     out += c;
   }
   return out.trim();
@@ -56,8 +72,10 @@ const isDate = d => typeof d === 'string' && /^2027-\d\d-\d\d$/.test(d) && new D
 const eventOf = e => {
   const name = typeof e?.name === 'string' ? fit(e.name) : '';
   if (!name || !isDate(e.date)) return null;
-  if (e.to === undefined || e.to === e.date) return { name, date: e.date };
-  return isDate(e.to) && e.to > e.date ? { name, date: e.date, to: e.to } : null;
+  if ((e.note !== undefined && typeof e.note !== 'string') || ![undefined, 'week', 'month'].includes(e.repeat)) return null;
+  const note = fit(e.note ?? '', 500);
+  if (e.to === undefined || e.to === e.date) return plainEvent({ name, date: e.date, repeat: e.repeat, note });
+  return isDate(e.to) && e.to > e.date && !e.repeat ? plainEvent({ name, date: e.date, to: e.to, note }) : null;
 };
 
 /* What went wrong, in one word that the page turns into a sentence. */
@@ -181,7 +199,11 @@ const feedItem = x =>
 function feedFile(events, items) {
   const plain = date => date.replaceAll('-', ''),
     next = date => plain(new Date(Date.parse(date) + DAY).toISOString().slice(0, 10)),
-    clean = s => s.replace(/[\\;,]/g, '\\$&').replace(/\s+/g, ' '),
+    clean = s =>
+      s
+        .replace(/[\\;,]/g, '\\$&')
+        .replace(/\s*\n\s*/g, '\\n')
+        .replace(/\s+/g, ' '),
     stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   /* Lines are limited to 75 bytes; longer ones continue on a line that starts with a space. */
   const fold = line => {
@@ -198,12 +220,15 @@ function feedFile(events, items) {
     }
     return out;
   };
-  const own = events.map(e => [
-    'date-' + e.date + (e.to ? '-' + e.to : '') + '-' + [...e.name].map(c => c.codePointAt(0).toString(16)).join(''),
-    e.date,
-    e.to ?? e.date,
-    e.name,
-  ]);
+  /* An event that comes back is written on each of its dates. By id, because another one can have the same name on one of them. */
+  const own = new Map(
+    events.flatMap(e =>
+      datesOf(e).map(date => {
+        const id = 'date-' + date + (e.to ? '-' + e.to : '') + '-' + [...e.name].map(c => c.codePointAt(0).toString(16)).join('');
+        return [id, [id, date, e.to ?? date, e.name, e.note]];
+      }),
+    ),
+  );
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -212,7 +237,7 @@ function feedFile(events, items) {
     'X-WR-CALNAME:yoryer 27',
     'REFRESH-INTERVAL;VALUE=DURATION:PT1H',
     'X-PUBLISHED-TTL:PT1H',
-    ...[...own, ...items].flatMap(([id, from, to, name, about]) => [
+    ...[...own.values(), ...items].flatMap(([id, from, to, name, about]) => [
       'BEGIN:VEVENT',
       `UID:${id}@your-year`,
       `DTSTAMP:${stamp}`,
@@ -340,7 +365,7 @@ const DO = {
         note(a, me, role.m, 'cut', { ...old });
       } else if (old) {
         if (keyOf(old) === keyOf(now)) return;
-        delete old.to;
+        for (const k of ['to', 'repeat', 'note']) delete old[k];
         Object.assign(old, now);
         note(a, me, role.m, 'edit', now, plain);
       } else {

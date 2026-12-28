@@ -29,6 +29,10 @@ Lembar yang terbuka juga menampilkan acara yang sudah ada di tanggal itu. Klik s
 
 Untuk acara beberapa hari, tekan sebuah tanggal dengan mouse, tarik ke tanggal lain, lalu lepas. Bisa ke belakang dan melewati bulan, dan `Esc` membatalkannya. Di ponsel, tahan sebuah tanggal sebentar, geser ke tanggal lain, lalu lepas. Atau ketuk tanggalnya dan isi baris Sampai. Acaranya tetap satu: tampil sebagai satu pita di kalender, dan diubah atau dihapus sekaligus.
 
+Baris Lainnya di lembar acara tertutup di awal. Isinya catatan (paling banyak 500 karakter) dan, untuk acara satu tanggal, pilihan Ulangi: mingguan atau bulanan sampai akhir 2027. Bulan tanpa tanggal itu, misalnya 31, dilewati. Acara rutin tersimpan sebagai satu acara, jadi mengubah atau menghapusnya berlaku untuk semua tanggalnya. Tandanya di kalender lebih tenang, dan acara rutin tidak ikut menghitung saran libur panjang. Catatan bisa dibaca semua orang yang boleh melihat kalender, dan ikut ke Google Calendar dan aplikasi kalender.
+
+Tanda silang di baris Sampai menghapus tanggal akhir, jadi acaranya kembali satu hari.
+
 Di layar mulai 1100px, kalender selalu muat satu layar dan daftar tanggal di sampingnya digulir di dalam kartunya sendiri. Nama bulan di daftar tetap terlihat sampai bulan berikutnya, juga di ponsel. Jumlah acaranya muncul saat bulan itu disorot, dan selalu terlihat di layar sentuh. Di ponsel halaman tetap digulir.
 
 Tampilan terang atau gelap mengikuti pengaturan perangkat. File cetak selalu terang.
@@ -174,6 +178,7 @@ Untuk menjalankan satu bagian saja, misalnya `node tests/dates.mjs`:
 | `calendar.mjs` | Perilaku seperti Kalender di iPhone: kotak saat hover, libur panjang yang terjadi kalau acara ditambah, memilih tanggal, tombol Hari ini, geser untuk pindah bulan |
 | `range.mjs` | Acara beberapa tanggal: ditarik dengan mouse, dipilih dengan keyboard, diubah di lembarnya, dan keluar utuh ke file kalender, cetakan, dan server |
 | `fingers.mjs` | Beberapa tanggal dengan jari: ditahan lalu digeser, baris Sampai saat tanggal diketuk, dan geser cepat yang tetap menggulir atau pindah bulan |
+| `routine.mjs` | Catatan dan acara rutin di baris Lainnya, tanggal akhir yang dihapus, dan semuanya di daftar, pencarian, file kalender, dan akun |
 | `move.mjs` | Transisi antara tahun dan bulan: hanya kartu, nama bulan, dan tombol Tambah acara yang bergerak, dari tempatnya di tampilan sebelumnya, dan mati saat Kurangi Gerakan aktif |
 | `languages.mjs` | Tampilan Inggris dan Indonesia: tidak ada teks yang tertinggal di setiap layar, file cetak, dan file kalender |
 | `first.mjs` | Kunjungan pertama: panduan tiga langkah, satu per satu, melewati langkah, dan hilangnya setelah selesai atau ditutup |

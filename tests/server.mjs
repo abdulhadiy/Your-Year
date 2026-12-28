@@ -65,7 +65,7 @@ const bad = [
   [{ ...event, to: '2027-01-11' }],
   [{ ...event, name: 5 }],
   [null],
-  Array(1001).fill(event),
+  Array(5001).fill(event),
 ];
 ok('wrong events are refused', (await Promise.all(bad.map(b => post(b)))).join() === bad.map(() => 400).join());
 ok('nothing was written so far', !written.length);
@@ -127,6 +127,33 @@ await p.waitForSelector('#done[open]');
 wait = 150;
 ok('nothing new is said to be nothing new', (await p.innerText('#donetitle')) === 'Tidak ada yang berubah');
 ok('after a print file the device can still be chosen, and adds straight away', written.length === 2 && downloads === 1);
+{
+  /* A routine is written on each of its dates, with its note. */
+  const q = await (await browser.newContext()).newPage();
+  await q.addInitScript(
+    () =>
+      (localStorage['moment-design'] ??= JSON.stringify({
+        events: [
+          { name: 'Senam', date: '2027-12-03', repeat: 'week', note: 'Bawa\nmatras' },
+          { name: 'Senam', date: '2027-12-10' },
+        ],
+      })),
+  );
+  await q.goto(own);
+  await q.waitForSelector('html:not([data-loading])');
+  await openPrint(q);
+  await q.click('[data-format=device]');
+  for (let i = 0; i < 100 && written.length < 3; i++) await q.waitForTimeout(50);
+  const mine = written.pop().events.filter(e => e.name === 'Senam');
+  ok(
+    'a routine is written on each of its dates, once',
+    mine.map(e => e.from.slice(8)).join() === '03,10,17,24,31' &&
+      mine[0].about === 'Bawa\nmatras' &&
+      new Set(mine.map(e => e.id)).size === 5,
+    JSON.stringify(mine),
+  );
+  await q.close();
+}
 await p.click('#donesave');
 await p.click('#closeprint');
 

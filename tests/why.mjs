@@ -49,7 +49,7 @@ const STEPS = [
   ['take back an invitation', async p => friend(p, 'budi@contoh.id'), /linknya tidak bisa dibuka lagi/],
   [
     'remove who only looks',
-    async p => (await p.click('#share'), await p.click('[data-step=look]'), p.click('.row.wide:has-text("Sari")')),
+    async p => (await p.click('#share'), await p.click('[data-step=look]'), p.click('#sharebody .row.wide:has-text("Sari")')),
     /^Aksesnya langsung berhenti\.$/,
   ],
   ['leave a calendar', async p => (await p.click('#me'), openMore(p)), /tidak bisa lagi mengedit/, false, '#bareng=' + EDIT],

@@ -235,7 +235,7 @@ const together = async () => {
   await p.click('[data-step=team]');
   await checkAxe(p, 'axe friends');
   await shot(p, 'team');
-  await p.click('.row.wide:has-text("Perubahan teman")');
+  await p.click('#sharebody .row.wide:has-text("Perubahan teman")');
   const log = await body(p);
   ok(
     'who did what',
@@ -256,7 +256,7 @@ const together = async () => {
   /* Removed is removed, also with a sheet open. */
   await g.click('#yearbox [data-date="2027-12-01"]');
   await g.fill('#ename', 'Terlambat');
-  await p.click('.row.wide:has-text("Dimas")');
+  await p.click('#sharebody .row.wide:has-text("Dimas")');
   await checkAxe(p, 'axe one friend');
   await shot(p, 'friend');
   await holdOn(p, '#sharebody .hold');
@@ -368,7 +368,7 @@ const expired = async () => {
   await p.click('#share');
   await p.click('[data-step=team]');
   ok('the owner sees which is which', /Kedaluwarsa/.test(await body(p)) && /Bisa mengedit/.test(await body(p)));
-  await p.click('.row.wide:has-text("lama@")');
+  await p.click('#sharebody .row.wide:has-text("lama@")');
   await press(p, 'Perpanjang');
   await g.waitForSelector('#join:not([hidden])');
   ok('extending wakes it up', true);
@@ -427,10 +427,10 @@ const small = async () => {
       await p.bringToFront();
       await p.click('#shareback');
       await fits(p, 'team');
-      await p.click('.row.wide:has-text("Maria")');
+      await p.click('#sharebody .row.wide:has-text("Maria")');
       await fits(p, 'friend');
       await p.click('#shareback');
-      await p.click('.row.wide:has-text("Perubahan teman")');
+      await p.click('#sharebody .row.wide:has-text("Perubahan teman")');
       await fits(p, 'changes');
       if (width === 375) await checkAxe(p, 'axe changes, phone and dark');
       await c.close();
@@ -466,7 +466,7 @@ const words = async () => {
   text += await g.innerText('#sharesheet');
   await p.click('#shareback');
   text += await body(p);
-  await p.click('.row.wide:has-text("Changes by friends")');
+  await p.click('#sharebody .row.wide:has-text("Changes by friends")');
   text += await body(p);
   ok(
     'the changes are in English',

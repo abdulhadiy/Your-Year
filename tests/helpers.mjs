@@ -272,7 +272,7 @@ export const loggedIn = p =>
 
 /* What is seldom needed is closed in the account sheet: the language, the maker, a bug, logging out, deleting. */
 export async function openMore(p) {
-  if ((await p.getAttribute('.etc > button', 'aria-expanded')) === 'false') await p.click('.etc > button');
+  if ((await p.getAttribute('#sharebody .etc > button', 'aria-expanded')) === 'false') await p.click('#sharebody .etc > button');
   await p.waitForFunction(() => {
     const e = document.querySelector('#etc');
     return !e.hidden && !e.getAnimations().length;

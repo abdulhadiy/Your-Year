@@ -46,7 +46,7 @@ try {
 <p>Kami menerima nama, alamat email, dan nomor pengenal akun Google Anda. Kami tidak menerima kata sandi Anda. Setelah login, yang disimpan di server kami:</p>
 <ul>
 <li>nama yang Anda pilih, alamat email, dan nomor pengenal akun Google;</li>
-<li>nama dan tanggal acara, serta foto yang Anda tambahkan;</li>
+<li>nama, tanggal, dan catatan acara, serta foto yang Anda tambahkan;</li>
 <li>alamat email teman yang Anda undang, link yang Anda buat, dan permintaan akses edit;</li>
 <li>sidik (hash) alamat pengirim dan penerima undangan, dan sidik (hash) pengirim laporan bug, selama sekitar 24 jam, untuk membatasi jumlah email;</li>
 <li>50 perubahan terakhir dari teman yang mengedit, dan waktu terakhir seseorang mengubah kalender;</li>
@@ -58,7 +58,7 @@ try {
 
 <h2>Statistik kunjungan</h2>
 <p>Kami memakai Google Analytics untuk mengetahui berapa orang yang memakai yoryer 27 dan fitur apa yang dipakai. Yang dikirim ke Google: jenis halaman yang dibuka, situs asal kunjungan, jenis browser dan perangkat, bahasa, perkiraan kota atau negara dari alamat IP, dan tindakan seperti login, menambah acara, menambah foto, export, mengundang teman, atau mengganti tampilan.</p>
-<p>Isi kalender tidak ikut: tidak ada nama acara, tanggal, foto, nama, email, atau link undangan. Google Analytics menyimpan cookie dengan nomor acak di browser Anda selama paling lama 13 bulan. Fitur iklannya dimatikan. Di Eropa cookie itu tidak dipasang. Kalau browser Anda mengirim Global Privacy Control, tidak ada statistik yang dikirim sama sekali. Anda juga bisa memblokirnya dengan <a href="https://tools.google.com/dlpage/gaoptout?hl=id">add-on dari Google</a>.</p>
+<p>Isi kalender tidak ikut: tidak ada nama acara, tanggal, catatan, foto, nama, email, atau link undangan. Google Analytics menyimpan cookie dengan nomor acak di browser Anda selama paling lama 13 bulan. Fitur iklannya dimatikan. Di Eropa cookie itu tidak dipasang. Kalau browser Anda mengirim Global Privacy Control, tidak ada statistik yang dikirim sama sekali. Anda juga bisa memblokirnya dengan <a href="https://tools.google.com/dlpage/gaoptout?hl=id">add-on dari Google</a>.</p>
 <p>Kalau login gagal, server kami menambah satu hitungan untuk sebabnya di hari itu, misalnya "Google tidak menjawab". Hitungan ini tidak memuat nama, email, atau siapa yang mengalaminya, dan dihapus setelah 90 hari.</p>
 
 <h2>Google Calendar</h2>
@@ -67,8 +67,8 @@ try {
 
 <h2>Siapa yang bisa melihat kalender Anda</h2>
 <ul>
-<li>Aplikasi kalender yang Anda hubungkan: nama dan tanggal semua acara, tanpa foto. Alamatnya terbuka tanpa login, jadi jangan dibagikan. Alamat itu mati saat Anda menghapus akun.</li>
-<li>Teman yang Anda undang dengan email: semua acara dan foto, serta nama Anda dan nama teman yang ikut mengedit, setelah login dengan akun Google yang memakai email itu. Yang boleh mengedit juga melihat perubahan terakhir.</li>
+<li>Aplikasi kalender yang Anda hubungkan: nama, tanggal, dan catatan semua acara, tanpa foto. Alamatnya terbuka tanpa login, jadi jangan dibagikan. Alamat itu mati saat Anda menghapus akun.</li>
+<li>Teman yang Anda undang dengan email: semua acara, catatan, dan foto, serta nama Anda dan nama teman yang ikut mengedit, setelah login dengan akun Google yang memakai email itu. Yang boleh mengedit juga melihat perubahan terakhir.</li>
 <li>Pemilik kalender melihat nama dan email Anda kalau Anda menerima undangannya atau meminta akses edit.</li>
 </ul>
 <p>Link bisa dimatikan dan teman bisa dikeluarkan kapan saja. Orang yang sudah menyimpan atau memotret isinya tetap punya salinannya.</p>
@@ -96,7 +96,7 @@ try {
 <p>We receive your name, email address and Google account ID. We never receive your password. After you log in, our server keeps:</p>
 <ul>
 <li>the name you choose, your email address and your Google account ID;</li>
-<li>event names and dates, and the photos you add;</li>
+<li>event names, dates and notes, and the photos you add;</li>
 <li>the email addresses of friends you invite, the links you create, and requests to edit;</li>
 <li>a fingerprint (hash) of the addresses an invitation goes from and to, and of who sends a bug report, for about 24 hours, to limit the number of emails;</li>
 <li>the last 50 changes by friends who edit, and when someone last changed the calendar;</li>
@@ -108,7 +108,7 @@ try {
 
 <h2>Visit statistics</h2>
 <p>We use Google Analytics to learn how many people use yoryer 27 and which features they use. What goes to Google: the kind of page opened, the site a visit came from, the type of browser and device, the language, an approximate city or country from the IP address, and actions such as logging in, adding an event, adding a photo, exporting, inviting a friend or changing the appearance.</p>
-<p>What is in your calendar is not included: no event names, dates, photos, names, email addresses or invitation links. Google Analytics keeps a cookie with a random number in your browser for up to 13 months. Its advertising features are off. In Europe that cookie is not set. If your browser sends Global Privacy Control, no statistics are sent at all. You can also block them with <a href="https://tools.google.com/dlpage/gaoptout">Google's add-on</a>.</p>
+<p>What is in your calendar is not included: no event names, dates, notes, photos, names, email addresses or invitation links. Google Analytics keeps a cookie with a random number in your browser for up to 13 months. Its advertising features are off. In Europe that cookie is not set. If your browser sends Global Privacy Control, no statistics are sent at all. You can also block them with <a href="https://tools.google.com/dlpage/gaoptout">Google's add-on</a>.</p>
 <p>When logging in fails, our server adds one to a count of that reason for that day, such as "Google did not answer". This count holds no name, no email address and nothing about who it happened to, and is deleted after 90 days.</p>
 
 <h2>Google Calendar</h2>
@@ -117,8 +117,8 @@ try {
 
 <h2>Who can see your calendar</h2>
 <ul>
-<li>A calendar app that you connect: the names and dates of all events, without photos. Its address opens without logging in, so do not share it. It stops working when you delete your account.</li>
-<li>Friends you invite by email: every event and photo, your name, and the names of friends who edit, after logging in with the Google account that uses that address. Those who can edit also see recent changes.</li>
+<li>A calendar app that you connect: the names, dates and notes of all events, without photos. Its address opens without logging in, so do not share it. It stops working when you delete your account.</li>
+<li>Friends you invite by email: every event, note and photo, your name, and the names of friends who edit, after logging in with the Google account that uses that address. Those who can edit also see recent changes.</li>
 <li>The owner of a calendar sees your name and email address if you accept their invitation or ask to edit.</li>
 </ul>
 <p>You can turn a link off or remove a friend at any time. Anyone who already saved or took a picture of the content keeps their copy.</p>

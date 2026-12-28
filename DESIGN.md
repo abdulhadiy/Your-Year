@@ -84,6 +84,10 @@ Sejak permintaan 24 Desember 2026 semua komponen meniru material iOS 26. Isi ada
 | Bahasa Indonesia sejak awal, Inggris sebagai pilihan | Pilihan bahasa pernah dihapus, lalu diminta kembali oleh pemilik produk. Pilihan pengguna disimpan di browser. |
 | Hanya Bahasa Indonesia | Pemilik produk meminta pilihan bahasa dihapus dan memilih Indonesia. |
 | Merah hanya untuk Hapus dan kesalahan | Sama seperti tindakan menghapus di iOS. Kesalahan selalu berupa kalimat. |
+| Catatan dan pengulangan ada di baris Lainnya yang tertutup | Pemilik produk memintanya. Menambah acara tetap hanya butuh nama. Baris yang tertutup menyebut isinya, misalnya "Mingguan, ada catatan", jadi tidak ada yang tersembunyi. |
+| Acara rutin berupa lingkaran abu-abu bergaris, bukan lingkaran penuh | Satu acara mingguan menandai sampai 53 tanggal. Dengan lingkaran penuh, acara lain dan libur panjang tenggelam. |
+| Acara rutin tidak memicu saran libur panjang | Arisan setiap Jumat bukan alasan cuti setiap minggu. |
+| Tanggal akhir dihapus dengan tanda silang di barisnya | Pemilik produk memintanya. Barisnya tetap ada dan berkata "Pilih tanggal", jadi bisa diisi lagi. |
 | Hari ini berupa lingkaran kosong | Berbeda dari lingkaran penuh milik tanggal pengguna, dan tetap terlihat kalau keduanya jatuh di hari yang sama. |
 | Libur panjang berlatar abu-abu muda, hari cutinya bertulisan Cuti | Rentangnya terlihat sekilas, dan hari yang perlu diajukan tidak bergantung pada warna. |
 | Alasan libur panjang ada di lembar tanggal | Orang bisa membaca rentang, jumlah hari, dan hari cutinya saat membutuhkannya. |

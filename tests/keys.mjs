@@ -28,7 +28,10 @@ const focused = p =>
 async function account() {
   const p = await mk();
   await press(p, 'a');
-  ok('a: opens the account, with the rest closed', (await p.isVisible('.etc > button')) && (await p.isHidden('.langrow')));
+  ok(
+    'a: opens the account, with the rest closed',
+    (await p.isVisible('#sharebody .etc > button')) && (await p.isHidden('#sharebody .langrow')),
+  );
   await press(p, 'Escape', 't');
   await p.waitForSelector('#note[open]');
   await p.fill('#ename', '');
@@ -234,7 +237,8 @@ async function hints() {
   await openMore(p);
   ok(
     'the language has no key',
-    /Bahasa\s+EN\s+ID/.test(await p.innerText('.langrow')) && (await p.locator('.langrow kbd,.langrow [aria-keyshortcuts]').count()) === 0,
+    /Bahasa\s+EN\s+ID/.test(await p.innerText('#sharebody .langrow')) &&
+      (await p.locator('#sharebody .langrow kbd,#sharebody .langrow [aria-keyshortcuts]').count()) === 0,
   );
   await press(p, 'Escape');
   await checkAxe(p, 'axe shortcut on hover');
