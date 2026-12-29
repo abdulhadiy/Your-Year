@@ -98,7 +98,7 @@ const busy = async () => {
   await p.click('[data-format=mini]');
   await p.click('#closeprint');
   const told = await p
-    .waitForFunction(() => document.querySelector('#toast').innerText.includes('File cetak tidak bisa dibuat'), null, { timeout: 10000 })
+    .waitForFunction(() => document.querySelector('#toast').innerText.includes('File cetaknya belum jadi'), null, { timeout: 10000 })
     .catch(() => null);
   ok('a file that fails after its sheet was closed is still told', told);
   await c.close();

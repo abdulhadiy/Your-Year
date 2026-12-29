@@ -46,6 +46,19 @@ const pick = async (p, id, v) => (await p.click(`#${id} [role=option]:text-is("$
 async function make() {
   const p = await mk();
   await p.click('[data-date="2027-02-13"]');
+  await p.click('#savenote');
+  ok(
+    'a missing name is asked for calmly: no red, and the field has the focus',
+    (await p.innerText('#ename-e')) === 'Isi nama acaranya dulu, ya.' &&
+      (await p.evaluate(() => {
+        const [r, g, b] = getComputedStyle(document.querySelector('#ename-e'))
+          .color.match(/[\d.]+/g)
+          .map(Number);
+        const scale = Math.max(r, g, b) > 1 ? 255 : 1;
+        return document.activeElement.id === 'ename' && Math.max(r, g, b) - Math.min(r, g, b) < scale * 0.05;
+      })),
+  );
+  await checkAxe(p, 'a missing name');
   await p.fill('#ename', 'Rapat');
   await more(p);
   ok('no time at first', (await shown(p)) === 'Pilih jam' && (await p.isHidden('#timeless')) && (await p.isHidden('#clock')));
@@ -55,6 +68,19 @@ async function make() {
   ok('the wheel opens at nine', (await shown(p)) === '09.00' && (await p.getAttribute('#eat', 'aria-expanded')) === 'true');
   await checkAxe(p, 'the wheel');
   await p.screenshot({ path: out + '/jam.png' });
+  ok(
+    'the way to take it away is in the tile itself, right of the time',
+    await p.evaluate(() => {
+      const tile = document.querySelector('#eattext').getBoundingClientRect(),
+        sign = document.querySelector('#timeless svg').getBoundingClientRect(),
+        words = document.createRange();
+      words.selectNodeContents(document.querySelector('#eattext'));
+      return sign.right < tile.right && sign.left > words.getBoundingClientRect().right && sign.top > tile.top && sign.bottom < tile.bottom;
+    }),
+  );
+  await p.evaluate(() => (document.querySelector('#hours').scrollTop = 0));
+  await turned(p, 'hours', '09');
+  ok('a wheel that moves by itself chooses nothing, and goes back', (await shown(p)) === '09.00', await shown(p));
   await pick(p, 'hours', '11');
   await pick(p, 'minutes', '05');
   ok('a click on a number chooses it', (await shown(p)) === '11.05');

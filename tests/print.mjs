@@ -411,7 +411,7 @@ async function sheetSteps() {
   await p.evaluate(() => (HTMLCanvasElement.prototype.toBlob = f => f(null)));
   await openPrint(p);
   await p.click('[data-format=mini]');
-  await p.waitForFunction(() => document.querySelector('#printnote').textContent.startsWith('File cetak tidak bisa'));
+  await p.waitForFunction(() => document.querySelector('#printnote').textContent.startsWith('File cetaknya belum jadi'));
   ok('failure is explained and can be tried again', await p.isEnabled('[data-format=mini]'));
 }
 
@@ -671,11 +671,11 @@ async function google() {
   ok('a calendar deleted in Google is made again', calendars.size === 2 && !!own('Ulang Tahun Ibu'));
   refuse = true;
   r = await stick();
-  ok('refused by Google: it says so', r.note.startsWith('Google menolak') && !r.done, r.note);
+  ok('refused by Google: it says so', r.note.startsWith('Google belum menerima') && !r.done, r.note);
   refuse = false;
   broken = true;
   r = await stick();
-  ok('a failure is told, not hidden', r.note.startsWith('Google Calendar tidak bisa dihubungi') && !r.done, r.note);
+  ok('a failure is told, not hidden', r.note.startsWith('Google Calendar belum bisa dihubungi') && !r.done, r.note);
 }
 
 await Promise.all(

@@ -68,7 +68,7 @@ async function server() {
   await start(p);
   for (const [why, words] of [
     ['busy', /Google sedang tidak menjawab/],
-    ['broken', /Server yoryer 27 sedang bermasalah/],
+    ['broken', /Server kami sedang tersendat/],
   ]) {
     Object.assign(fail, { why, left: 2 });
     p.logins = 0;

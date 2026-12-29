@@ -184,7 +184,7 @@ const together = async () => {
   ok('and the rest is from Rani', /Dari Rani/.test(await g.innerText('#noteday')));
   await g.fill('#ename', 'Arisan RT');
   await g.click('#savenote');
-  ok('no doubles', /sudah ada di tanggal itu/.test(await g.innerText('#ename-e')));
+  ok('no doubles', /sudah dipakai di tanggal itu/.test(await g.innerText('#ename-e')));
   await g.fill('#ename', '');
   await g.click('#cancelnote');
 
@@ -337,7 +337,7 @@ const people = async () => {
   await h.waitForFunction(() => document.querySelector('#ename-e').innerText);
   ok(
     'a change that fails says so and keeps the text',
-    /belum tersimpan/.test(await h.innerText('#ename-e')) && (await h.inputValue('#ename')) === 'Gagal',
+    /Belum tersimpan/.test(await h.innerText('#ename-e')) && (await h.inputValue('#ename')) === 'Gagal',
   );
 
   /* No account, no shared calendar. */

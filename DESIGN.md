@@ -83,7 +83,7 @@ Sejak permintaan 24 Desember 2026 semua komponen meniru material iOS 26. Isi ada
 | Paling banyak empat ukuran huruf di satu layar | Sebelumnya lebih dari enam. |
 | Bahasa Indonesia sejak awal, Inggris sebagai pilihan | Pilihan bahasa pernah dihapus, lalu diminta kembali oleh pemilik produk. Pilihan pengguna disimpan di browser. |
 | Hanya Bahasa Indonesia | Pemilik produk meminta pilihan bahasa dihapus dan memilih Indonesia. |
-| Merah hanya untuk Hapus dan kesalahan | Sama seperti tindakan menghapus di iOS. Kesalahan selalu berupa kalimat. |
+| Merah hanya untuk Hapus | Sama seperti tindakan menghapus di iOS. Pesan kesalahan berupa kalimat pendek yang santai, sewarna petunjuk biasa, tanpa tanda seru di samping kolom (permintaan pemilik produk). Kolomnya mendapat fokus, dan pembaca layar tetap mendapat `aria-invalid`. |
 | Catatan dan pengulangan ada di baris Lainnya yang tertutup | Pemilik produk memintanya. Menambah acara tetap hanya butuh nama. Baris yang tertutup menyebut isinya, misalnya "Mingguan, ada catatan", jadi tidak ada yang tersembunyi. |
 | Jam dipilih dengan roda di dalam lembar, dan hanya satu | Daftar jam bawaan browser tidak bisa diberi gaya dan menutupi lembar. Rodanya terbuka seperti kalender kecil di baris Tanggal, dan yang di tengah yang terpilih. Pemilik produk meminta satu jam tanpa jam selesai. |
 | Acara rutin berupa lingkaran abu-abu bergaris, bukan lingkaran penuh | Satu acara mingguan menandai sampai 53 tanggal. Dengan lingkaran penuh, acara lain dan libur panjang tenggelam. |
@@ -175,7 +175,7 @@ Semua ada di `:root` pada `index.html`. Pakai token, jangan menulis nilai baru.
 | `--solid`, `--on-solid` | #1c1c1e, #ffffff | #f2f2f7, #1c1c1e | Tombol utama dan tanggal pengguna, dan teks di atasnya |
 | `--fill`, `--press` | abu-abu 12% dan 24% | abu-abu 24% dan 40% | Tombol biasa, pilihan aktif |
 | `--break` | #e9e9ee | #313135 | Latar libur panjang |
-| `--error` | #a63a34 | #f2a59f | Hapus dan kesalahan |
+| `--error` | #a63a34 | #f2a59f | Hapus |
 | `--control`, `--line` | #85858b, #d1d1d6 | #85858b, #3a3a3d | Garis kontrol, garis pemisah |
 | `--glass`, `--glass-text` | putih 80% dan 90% | #2c2c2e 85% dan 96% | Kaca kontrol, dan kaca yang berisi teks |
 

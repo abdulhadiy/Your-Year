@@ -324,7 +324,10 @@ const accountTest = async () => {
   await p.fill('#mate', SARI);
   await go(p);
   await p.waitForSelector('#sharenote:not([hidden])');
-  ok('a failed link says so', /belum bisa dibuat/.test(await p.innerText('#sharenote')) && (await p.locator('#sharelink').count()) === 0);
+  ok(
+    'a failed link says so',
+    /Undangannya belum jadi/.test(await p.innerText('#sharenote')) && (await p.locator('#sharelink').count()) === 0,
+  );
   await c.close();
 };
 
@@ -656,7 +659,7 @@ const rest = async () => {
   await openMore(p);
   await press(p, 'Laporkan bug');
   await go(p);
-  ok('an empty report is not sent', (await p.innerText('#bugtext-e')) === 'Tulis dulu apa yang terjadi.' && !w.mails.length);
+  ok('an empty report is not sent', (await p.innerText('#bugtext-e')) === 'Ceritakan sedikit dulu, ya.' && !w.mails.length);
   await checkAxe(p, 'axe report');
   await p.fill('#bugtext', 'Tombol <b>export</b> diam.\nSaya pakai Safari.');
   w.fail = true;

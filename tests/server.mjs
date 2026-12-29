@@ -159,7 +159,7 @@ await p.click('#closeprint');
 
 for (const [how, text] of [
   ['denied', 'Izin kalender belum diberikan. Buka Pengaturan Sistem, Privasi & Keamanan, Kalender,'],
-  ['broken', 'Kalender di perangkat ini tidak bisa diisi.'],
+  ['broken', 'Kalender di perangkat ini belum terisi.'],
 ]) {
   answer = how;
   await openPrint(p);

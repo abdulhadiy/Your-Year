@@ -227,10 +227,10 @@ h2{font-size:var(--t2);font-weight:600;line-height:1.3}
 .state b{grid-column:2;font-weight:600;line-height:1.3}
 .state small{grid-column:2;margin-top:2px;color:var(--muted);font-size:var(--t1);line-height:1.35}
 .state small:empty{display:none}
-.state svg,.err:not(:empty)::before{box-sizing:border-box;width:30px;height:30px;border-radius:50%;background:var(--sheen) var(--solid);box-shadow:var(--set)}
+.state svg{box-sizing:border-box;width:30px;height:30px;border-radius:50%;background:var(--sheen) var(--solid);box-shadow:var(--set)}
 .state svg{grid-row:1/3;padding:5px;fill:none;stroke:var(--on-solid);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .state svg:has(~small:empty){grid-row:1}
-.state[data-kind=wrong] svg{background:var(--error);stroke:var(--paper)}
+.state[data-kind=wrong] svg{background:var(--press);box-shadow:none;stroke:var(--ink)}
 /* With a bar: what is being done on the left, how far on the right. */
 .state[data-kind=busy]{grid-template-columns:1fr;row-gap:var(--s2)}
 .state[data-kind=busy]>*{grid-column:1;margin:0}
@@ -251,8 +251,7 @@ h2{font-size:var(--t2);font-weight:600;line-height:1.3}
 .row label,.row>span{flex:none}
 /* The caret shows where typing goes, so the field needs no box of its own. */
 .row input{flex:1;min-width:0;height:50px;padding:0 var(--s4) 0 0;border:0;background:none;text-align:right;caret-color:var(--ink);outline:none}
-.row:not(:has([aria-invalid=true])):focus-within{background:var(--fill)}
-.row:has([aria-invalid=true]) label{color:var(--error)}
+.row:focus-within{background:var(--fill)}
 .value{min-height:44px;margin:3px var(--s3) 3px auto;padding:0;border:0;background:none;font-variant-numeric:tabular-nums}
 .value span{display:block;padding:var(--s2) var(--s3);border-radius:10px;background:var(--tile) var(--press);box-shadow:var(--raise)}
 @media(hover:hover){.value:hover span{background:var(--tile) var(--fill-press)}}
@@ -294,11 +293,10 @@ h2{font-size:var(--t2);font-weight:600;line-height:1.3}
 @media(max-width:374px){#repeatrow{gap:var(--s2)}#repeat button{min-width:44px;padding:0 6px;font-size:var(--t0)}}
 /* The time opens a wheel in the sheet, the way the date opens its calendar. The one in the middle is chosen. */
 #timelabel{margin-right:auto}
-#timerow{gap:0}
-#timerow .value{margin-left:0}
-/* Its circle ends where the date above it ends. */
-#timerow .value:has(+#timeless:not([hidden])){margin-right:0}
-#timeless{margin-right:calc(var(--s3) - 10px)}
+/* One tile, with the way to take the time away in it. */
+.chip{position:relative;margin:3px var(--s3) 3px 0}
+.chip .value{display:block;margin:0}
+.chip .value:has(+#timeless:not([hidden])) span{padding-right:38px}
 .value span[data-empty]{color:color-mix(in srgb,var(--ink) 80%,var(--muted))}
 .value[aria-expanded=true] span[data-empty]{color:var(--on-solid)}
 .clock{--row:44px;position:relative;display:flex;justify-content:center;gap:var(--s5);height:calc(var(--row) * 4.4);font-variant-numeric:tabular-nums}
@@ -313,10 +311,12 @@ h2{font-size:var(--t2);font-weight:600;line-height:1.3}
 /* The mask would cut a ring around the wheel, so it is drawn around the chosen number. */
 .wheel:focus-visible{outline:none}
 .wheel:focus-visible [aria-selected=true]{outline:2px solid var(--ink);outline-offset:-4px;border-radius:12px}
-#timeless{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted)}
-#timeless svg{width:24px;height:24px;padding:5px;border-radius:50%;background:var(--press);fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round}
-@media(hover:hover){#timeless:hover svg{background:var(--fill-press);color:var(--ink)}}
-#timeless:active svg{background:var(--solid);color:var(--on-solid)}
+#timeless{position:absolute;inset:0 0 0 auto;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:none;color:color-mix(in srgb,var(--ink) 70%,var(--muted))}
+#timeless[hidden]{display:none}
+#timeless svg{width:20px;height:20px;padding:4px;border-radius:50%;background:color-mix(in srgb,currentColor 16%,transparent);fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round}
+[aria-expanded=true]+#timeless{color:var(--on-solid)}
+@media(hover:hover){#timeless:hover svg{background:color-mix(in srgb,currentColor 30%,transparent)}}
+#timeless:active svg{background:color-mix(in srgb,currentColor 42%,transparent)}
 .datelist .at{flex:none;color:color-mix(in srgb,var(--ink) 45%,var(--muted));font-size:var(--t0);font-variant-numeric:tabular-nums}
 #enote{min-height:5.5rem;max-height:11rem}
 .said{white-space:pre-line;overflow-wrap:anywhere}
@@ -328,12 +328,10 @@ h2{font-size:var(--t2);font-weight:600;line-height:1.3}
 main{flex:1;display:flex;flex-direction:column}
 .page{width:100%;max-width:92rem;margin-inline:auto;padding:var(--s2) var(--side) 6.5rem}
 
-.err{color:var(--error);font-size:var(--t1);font-weight:600}
-/* What went wrong, with a sign before it. Under a field it is a line, elsewhere a card. */
-.err:not(:empty){display:flex;align-items:flex-start;gap:var(--s2);margin-top:var(--s2);text-align:left}
-.err:not(:empty)::before{content:'!';flex:none;display:grid;place-items:center;width:20px;height:20px;background:var(--error);box-shadow:none;color:var(--paper);font-size:var(--t0);font-weight:700;line-height:1}
-:is(#sharenote,#photo-e,#yearphoto-e,#nosave):not(:empty){align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:18px;background:color-mix(in srgb,var(--error) 9%,var(--paper));box-shadow:var(--raise);color:var(--ink);font-weight:500}
-:is(#sharenote,#photo-e,#yearphoto-e,#nosave)::before{width:30px!important;height:30px!important;font-size:var(--t2)!important}
+/* What is still needed or did not work, said as calmly as a hint. Red is only for deleting. Under a field it is a line, elsewhere a card. */
+.err{color:color-mix(in srgb,var(--ink) 55%,var(--muted));font-size:var(--t1)}
+.err:not(:empty){margin-top:var(--s2);padding-inline:var(--s4);text-align:left}
+:is(#sharenote,#photo-e,#yearphoto-e,#nosave):not(:empty){padding:var(--s3) var(--s4);border-radius:18px;background:var(--fill);box-shadow:inset 0 0 0 .5px var(--line);color:var(--ink)}
 .err:empty{display:none}
 
 .side{display:grid;gap:var(--s5);align-content:start}
@@ -1221,7 +1219,7 @@ try { setMode(JSON.parse(localStorage.getItem('moment-mode'))?.mode); } catch { 
       <div class="rows etc" id="more">
         <button type="button" class="row wide" id="morehead" aria-expanded="false" aria-controls="morebody"><span>Lainnya</span><span class="fixed" id="moresum"></span><svg class="chev" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7.5L10 13.5L16 7.5"/></svg></button>
         <div class="etcbody" id="morebody" hidden>
-          <div class="row" id="timerow"><span id="timelabel">Jam</span><button type="button" class="value" id="eat" aria-labelledby="timelabel eattext" aria-expanded="false" aria-controls="clock"><span id="eattext">Pilih jam</span></button><button type="button" id="timeless" aria-label="Hapus jam" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M15 5L5 15"/></svg></button></div>
+          <div class="row" id="timerow"><span id="timelabel">Jam</span><span class="chip"><button type="button" class="value" id="eat" aria-labelledby="timelabel eattext" aria-expanded="false" aria-controls="clock"><span id="eattext">Pilih jam</span></button><button type="button" id="timeless" aria-label="Hapus jam" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5L15 15M15 5L5 15"/></svg></button></span></div>
           <div class="clock" id="clock" hidden><div class="wheel" id="hours" role="listbox" tabindex="0" aria-label="Pukul"></div><div class="wheel" id="minutes" role="listbox" tabindex="0" aria-label="Menit"></div></div>
           <div class="row langrow" id="repeatrow"><span id="repeatlabel">Ulangi</span><div class="lang" id="repeat" role="group" aria-labelledby="repeatlabel"><button type="button" data-repeat="">Tidak</button><button type="button" data-repeat="week">Mingguan</button><button type="button" data-repeat="month">Bulanan</button></div></div>
           <div class="row"><label for="enote">Catatan</label><textarea id="enote" maxlength="500" rows="3"></textarea></div>
@@ -1302,7 +1300,7 @@ const EN = {
   'Ulang Tahun Ibu':"Mom's Birthday", 'Hari Jadi':'Anniversary', 'Kumpul Keluarga':'Family Gathering', 'Ulang Tahun Ayah':"Dad's Birthday",
   'Ambil cuti di tanggal ini':'Take leave on this day', 'Lainnya':'More', 'Catatan':'Note', 'Ulangi':'Repeat', 'Tidak':'No', 'Mingguan':'Weekly', 'Bulanan':'Monthly', 
   'Jam, ulangi, catatan':'Time, repeat, note', 'Jam dan catatan':'Time and note', 'Jam':'Time', 'Pukul':'Hour', 'Menit':'Minute', 'Hapus jam':'Remove the time', 'Pilih jam':'Choose a time', 'catatan':'note', 'Ada catatan':'Has a note', 'Catatan diubah':'Note changed', 'Misalnya tempat atau barang bawaan':'Such as the place or what to bring',
-  'Perubahan berlaku untuk semua tanggal ulangannya.':'Changes apply to every date it repeats on.', 'Semua tanggal ulangannya ikut terhapus.':'Every date it repeats on is deleted too.', 'Lihat pembuat':'View author', 'terbuka di tab baru':'opens in a new tab', 'Laporkan bug':'Report a bug', 'Apa yang terjadi?':'What happened?', 'Ceritakan apa yang Anda lakukan dan apa yang salah.':'Say what you did and what went wrong.', 'Tulis dulu apa yang terjadi.':'Write what happened first.', 'Kirim laporan':'Send report', 'Mengirim laporan':'Sending report', 'Laporan terkirim. Terima kasih.':'Report sent. Thank you.', 'Batas laporan hari ini sudah tercapai.':'The limit for reports today has been reached.', 'Laporan belum terkirim.':'The report was not sent.', 'Dikirim ke pembuat yoryer 27':'Sent to the maker of yoryer 27', 'Jenis browser dan ukuran layar ikut terkirim':'Your browser type and screen size are included', 'Isi kalender tidak ikut terkirim':'Your calendar is not included', 'Tanpa nama dan email Anda':'Without your name or email',
+  'Perubahan berlaku untuk semua tanggal ulangannya.':'Changes apply to every date it repeats on.', 'Semua tanggal ulangannya ikut terhapus.':'Every date it repeats on is deleted too.', 'Lihat pembuat':'View author', 'terbuka di tab baru':'opens in a new tab', 'Laporkan bug':'Report a bug', 'Apa yang terjadi?':'What happened?', 'Ceritakan apa yang Anda lakukan dan apa yang salah.':'Say what you did and what went wrong.', 'Ceritakan sedikit dulu, ya.':'Tell us a little first.', 'Kirim laporan':'Send report', 'Mengirim laporan':'Sending report', 'Laporan terkirim. Terima kasih.':'Report sent. Thank you.', 'Batas laporan hari ini sudah tercapai.':'The limit for reports today has been reached.', 'Laporan belum terkirim.':'The report was not sent.', 'Dikirim ke pembuat yoryer 27':'Sent to the maker of yoryer 27', 'Jenis browser dan ukuran layar ikut terkirim':'Your browser type and screen size are included', 'Isi kalender tidak ikut terkirim':'Your calendar is not included', 'Tanpa nama dan email Anda':'Without your name or email',
   'Cuti bersama':'Collective leave', 'Cuti':'Leave', 'Libur panjang':'Long break', 'Tanggal Anda':'Your dates',
   'Pilih foto JPG, PNG, atau WebP.':'Choose a JPG, PNG or WebP photo.', 'Foto ini tidak bisa dibuka. Coba simpan sebagai JPG dulu.':'This photo cannot be opened. Try saving it as a JPG first.',
   'Browser ini tidak bisa menyimpan foto, jadi foto akan hilang setelah halaman dimuat ulang.':'This browser cannot keep photos, so they are lost once the page is reloaded.',
@@ -1310,17 +1308,17 @@ const EN = {
   'Geser foto untuk mengatur posisinya':'Drag the photo to position it', 'Sekarang geser fotonya':'Now drag the photo', 'Ketuk foto, lalu geser':'Tap the photo, then drag',
   'Kalender dinding':'Wall calendar', 'Kalender meja':'Desk calendar', 'Kalender meja kecil':'Small desk calendar', 'A6, 10,5 × 14,8 cm':'A6, 10.5 × 14.8 cm', 'dinding':'wall', 'meja':'desk', 'meja-kecil':'small-desk',
   'Export kalender':'Export calendar', 'Kalender di perangkat':'Calendar on this device', 'Langsung masuk ke akun Google, tanpa foto':'Straight into your Google account, without photos', 'Langsung masuk ke Kalender Apple, tanpa foto':'Straight into Apple Calendar, without photos', 'Langsung masuk ke Outlook, tanpa foto':'Straight into Outlook, without photos',
-  'Izin kalender belum dicentang. Coba lagi, lalu centang izinnya di jendela Google.':'The calendar permission was not ticked. Try again and tick it in the Google window.', 'Browser memblokir jendela Google. Izinkan pop-up untuk halaman ini, lalu pilih Google Calendar lagi.':'The browser blocked the Google window. Allow pop-ups for this page, then choose Google Calendar again.', 'Google menolak permintaan ini. Belum semua acara masuk. Coba lagi nanti.':'Google refused this request. Not all events were added. Try again later.', 'Untuk Apple, Google, dan Outlook, tanpa foto':'For Apple, Google and Outlook, without photos',
-  'File cetak tidak bisa dibuat. Coba lagi.':'The print file could not be made. Try again.', 'Menunggu izin dari Google':'Waiting for permission from Google', 'Menyiapkan file cetak':'Preparing the print file', 'Memasukkan ke Google Calendar':'Adding to Google Calendar', 'Memasukkan ke kalender':'Adding to your calendar', 'Memeriksa yang sudah ada':'Checking what is already there', 'Semua sudah ada di sana':'Everything is already there',
+  'Izin kalender belum dicentang. Coba lagi, lalu centang izinnya di jendela Google.':'The calendar permission was not ticked. Try again and tick it in the Google window.', 'Browser memblokir jendela Google. Izinkan pop-up untuk halaman ini, lalu pilih Google Calendar lagi.':'The browser blocked the Google window. Allow pop-ups for this page, then choose Google Calendar again.', 'Google belum menerima semua acara. Coba lagi nanti, ya.':'Google has not taken all events yet. Please try again later.', 'Untuk Apple, Google, dan Outlook, tanpa foto':'For Apple, Google and Outlook, without photos',
+  'File cetaknya belum jadi. Coba sekali lagi, ya.':'The print file is not ready yet. Please try once more.', 'Menunggu izin dari Google':'Waiting for permission from Google', 'Menyiapkan file cetak':'Preparing the print file', 'Memasukkan ke Google Calendar':'Adding to Google Calendar', 'Memasukkan ke kalender':'Adding to your calendar', 'Memeriksa yang sudah ada':'Checking what is already there', 'Semua sudah ada di sana':'Everything is already there',
   'Sudah masuk ke Google Calendar, di kalender bernama yoryer 27.':'Added to Google Calendar, in a calendar named yoryer 27.', 'Izin Google dibatalkan. Belum ada acara yang masuk. Pilih Google Calendar untuk mencoba lagi.':'Google permission was cancelled. No events were added. Choose Google Calendar to try again.',
-  'Google Calendar tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.':'Google Calendar cannot be reached. Check your connection, then try again.',
+  'Google Calendar belum bisa dihubungi. Cek koneksi, lalu coba lagi, ya.':'Google Calendar cannot be reached yet. Check your connection and try again.',
   'Kalau muncul permintaan izin, pilih akses penuh.':'If you are asked for permission, choose full access.',
-  'Kalender di perangkat ini tidak bisa diisi. Coba lagi.':'The calendar on this device could not be filled. Try again.', 'Kalender':'Calendars', 
+  'Kalender di perangkat ini belum terisi. Coba sekali lagi, ya.':'The calendar on this device is not filled yet. Please try once more.', 'Kalender':'Calendars', 
   'Menyiapkan kalender':'Preparing the calendar', 'Satu langkah lagi':'One more step', 'Pilih Berlangganan di aplikasi Kalender yang terbuka. Setelah itu, perubahan di sini ikut masuk sendiri.':'Choose Subscribe in the Calendar app that opened. After that, changes made here arrive by themselves.', 'Setujui di Outlook yang terbuka. Setelah itu, perubahan di sini ikut masuk sendiri.':'Confirm in the Outlook page that opened. After that, changes made here arrive by themselves.', 'Buka Outlook':'Open Outlook', 'Kalender belum bisa disiapkan. Periksa koneksi, lalu coba lagi.':'The calendar could not be prepared. Check your connection, then try again.',
   'Digital':'Digital', 'Fisik':'Physical', 'Buka PDF':'Open PDF', 'Buka Kalender':'Open Calendar', 'Mengerti':'Got it', 'Kalender sudah diisi':'Your calendar is filled in', 'Google Calendar sudah diisi':'Google Calendar is filled in', 'Tidak ada yang berubah':'Nothing changed', 'Kalender yoryer 27 sudah berisi semuanya.':'The yoryer 27 calendar already has everything.', 'Kalender tidak bisa dibuka. Buka aplikasinya langsung.':'Calendar could not be opened. Open the app yourself.',
   'File kalender sudah diunduh':'Calendar file downloaded', 'Buka yoryer-27.ics dari folder unduhan, lalu pilih kalender tujuannya. Untuk Google Calendar dan Outlook, impor file itu lewat situsnya di komputer.':'Open yoryer-27.ics from your downloads, then choose a calendar. For Google Calendar and Outlook, import that file on their website on a computer.', 'Tambah orang':'Add person',
   'Ubah acara':'Edit event', 'Acara baru':'New event', 'Simpan perubahan':'Save changes', 'Misalnya Arisan':'For example, Book club', 'Buang perubahan?':'Discard changes?', 'Buang':'Discard', 'Lanjutkan mengedit':'Keep editing',
-  'Nama acara masih kosong. Isi nama acara, misalnya Ulang Tahun Ibu.':"The event has no name yet. Enter one, for example Mom's Birthday.", 'Acara ini sudah ada di tanggal itu. Isi nama lain.':'This event is already on that date. Enter another name.',
+  'Isi nama acaranya dulu, ya.':'Give the event a name first.', 'Nama ini sudah dipakai di tanggal itu. Coba nama lain.':'That name is already used on this date. Try another one.',
   'Maksimal 28 karakter agar muat di kalender.':'Up to 28 characters, so it fits the calendar.',
   'Hari libur':'Holiday', 'Acara Anda':'Your event', 'Sembunyikan panduan':'Hide this guide', 'Tandai tanggal penting':'Mark an important date', 'Pilih tanggal di kalender, lalu tulis nama acaranya.':'Choose a date in the calendar, then name the event.', 'Buka bulannya, pilih tanggal, lalu tulis nama acaranya.':'Open its month, choose the date, then name the event.', 'Foto tampil di bulannya.':'Photos show in their month.', 'Masukkan ke kalender di perangkat, cetak, atau bagikan ke teman.':'Put it in the calendar on your device, print it, or share it with friends.', 'Lewati':'Skip',
   'Belum ada acara':'No events yet', 'Pilih tanggal di kalender untuk menambahkannya.':'Choose a date in the calendar to add one.', 'Buka bulannya, lalu pilih tanggalnya.':'Open its month, then choose the date.', 'Belum ada acara dari yang dipilih':'No events from the people you chose', 'Pilih orang lain, atau tampilkan semua.':'Choose someone else, or show all.', 'Acara tampil di sini setelah ditambahkan pemiliknya.':'Events show here once the owner adds them.', 'Coba nama lain atau nama bulan.':'Try another name, or a month.', 'Cari di kalender ini':'Search this calendar', 'Misalnya Natal atau Agustus.':'For example Christmas or August.', 'Tampilkan semua':'Show all', 'Tampilkan acara dari':'Show events from', 'Semua orang':'Everyone', 'Saya':'Me', 'Tanpa nama':'No name', 'Export atau Share':'Export or Share',
@@ -1331,17 +1329,17 @@ const EN = {
   'Bagikan kalender':'Share a view', 'Orang lain hanya bisa melihat':'Others can only look at it',
   'Akun':'Account', 'Salin link':'Copy link', 'Link disalin.':'Link copied.', 'Link tidak bisa disalin otomatis. Pilih link di atas, lalu salin.':'The link could not be copied automatically. Select it above, then copy it.',
   'Buka link':'Open link', 'Perpanjang':'Extend', 'Matikan link':'Turn off link', 'Link belum dimatikan.':'The link is still on.', 'Link':'Link', 'Matikan link ini?':'Turn off this link?',
-  'Perubahan belum tersimpan. Coba lagi.':'The change was not saved. Try again.',
+  'Belum tersimpan. Coba sekali lagi, ya.':'Not saved yet. Please try once more.',
   
  
   'Login':'Log in', 'Login untuk export':'Log in to export', 'Login untuk Share':'Log in to share', 'Masuk ke aplikasi kalender':'Goes into your calendar app', 'Google Calendar atau Kalender Apple':'Google Calendar or Apple Calendar', 'Google Calendar atau Outlook':'Google Calendar or Outlook', 'Langsung ke Google Calendar':'Straight into Google Calendar', 'Siap dicetak dengan foto':'Ready to print with photos', 'PDF untuk kalender dinding atau meja':'A PDF for a wall or desk calendar', 'Hari libur ikut masuk':'Holidays come along', 'Termasuk cuti bersama dan saran libur panjang':'With collective leave and long break ideas', 'Plan bareng teman':'Plan together with friends', 'Tampilan':'Appearance', 'Ikuti perangkat':'Same as device', 'Terang':'Light', 'Gelap':'Dark', 'Perubahan teman langsung masuk':'Their changes show up right away', 'Bagikan untuk dilihat':'Let others view it', 'Selalu mengikuti isi terbaru':'Always shows the latest version', 'Hanya yang Anda undang':'Only for people you invite', 'Teman masuk dengan email undangannya':'They log in with the invited email', 'Terbuka di perangkat lain':'Opens on your other devices', 'Login dengan akun Google yang sama':'Log in with the same Google account', 'Ke aplikasi kalender atau PDF siap cetak':'To a calendar app or a PDF to print', 'Kalender 2027 milik Anda':'A 2027 calendar of your own', 'Tandai acara dan tambah foto sendiri':'Mark events and add your own photos',
-  'Lanjutkan dengan Google':'Continue with Google', 'Email':'Email', 'Tulis email yang lengkap, misalnya nama@contoh.com.':'Enter a full email address, for example name@example.com.',
+  'Lanjutkan dengan Google':'Continue with Google', 'Email':'Email', 'Emailnya belum lengkap. Contohnya nama@contoh.com.':'The email is not complete yet. For example, name@example.com.',
   'Kebijakan privasi':'Privacy policy', 'Acara dan foto Anda disimpan di akun ini.':'Your events and photos are kept in this account.', 'Login butuh koneksi internet.':'Logging in needs an internet connection.', 'Login dibatalkan.':'Logging in was cancelled.',
-  'Membuka kalender':'Opening the calendar', 'Kalender belum bisa dibuka':'The calendar could not be opened', 'Coba lagi':'Try again', 'Foto akan muncul di kalender fisik kamu.':'Photos will appear in your printed calendar.', 'Foto belum tersimpan. Coba lagi.':'The photo was not saved. Try again.', 
+  'Membuka kalender':'Opening the calendar', 'Kalender belum bisa dibuka':'The calendar could not be opened', 'Coba lagi':'Try again', 'Foto akan muncul di kalender fisik kamu.':'Photos will appear in your printed calendar.', 'Foto belum tersimpan. Coba sekali lagi, ya.':'The photo is not saved yet. Please try once more.', 
   'Nama yang dilihat teman':'The name friends see', 'Nama ini tampil di undangan dan di kalender yang Anda bagikan.':'This name is shown on invitations and on the calendars you share.',
-  'Simpan nama':'Save name', 'Tulis nama yang dikenal teman Anda.':'Enter a name your friends know.', 'Login belum berhasil. Coba lagi.':'Logging in did not work. Try again.',
+  'Simpan nama':'Save name', 'Isi nama Anda dulu, ya.':'Fill in your name first.', 'Login belum berhasil. Coba sekali lagi, ya.':'You are not logged in yet. Please try once more.',
   'Login Google tidak bisa dimuat. Matikan pemblokir iklan untuk halaman ini, lalu coba lagi.':'Google login could not be loaded. Turn off your ad blocker for this page, then try again.', 'Google tidak mengenali login ini. Coba lagi, lalu pilih akunnya.':'Google did not recognise this login. Try again and choose your account.',
-  'Google sedang tidak menjawab. Tunggu sebentar, lalu coba lagi.':'Google is not answering right now. Wait a moment, then try again.', 'Server yoryer 27 sedang bermasalah. Tunggu sebentar, lalu coba lagi.':'The yoryer 27 server has a problem right now. Wait a moment, then try again.', 'Nama disimpan.':'Name saved.',
+  'Google sedang tidak menjawab. Tunggu sebentar, lalu coba lagi.':'Google is not answering right now. Wait a moment, then try again.', 'Server kami sedang tersendat. Tunggu sebentar, lalu coba lagi, ya.':'Our server is having a moment. Wait a little, then try again.', 'Nama disimpan.':'Name saved.',
   'Keluar':'Log out', 'Apakah Anda yakin mau keluar?':'Are you sure you want to log out?', 'Acara dan foto Anda tetap ada di akun. Login lagi untuk membukanya.':'Your events and photos stay in your account. Log in again to open them.', 'Untuk membuka kalender ini lagi, login dengan akun yang sama.':'To open this calendar again, log in with the same account.', 'Hapus akun':'Delete account', 'Akun belum dihapus.':'The account is still there.', 'Akun dihapus.':'Account deleted.', 'Hapus akun ini?':'Delete this account?',
   'Belum keluar.':'You are still logged in.', 'Anda sudah keluar.':'You are logged out.',
   'Kalender di browser ini ikut terhapus.':'The calendar in this browser is deleted too.', 'Belum tersimpan di akun':'Not in your account yet', 'Ada perubahan yang baru ada di browser ini. Kalau Anda keluar sekarang, perubahan itu hilang.':'Some changes are only in this browser. If you log out now, they are lost.', 'Coba simpan lagi':'Try saving again', 'Keluar tanpa menyimpan':'Log out without saving', 'Keluar tanpa menyimpan?':'Log out without saving?', 'Yang belum tersimpan hilang. Isi akun Anda yang lain tetap ada.':'What is not saved is lost. Everything else in your account stays.', 'Belum bisa disimpan. Periksa koneksi, lalu coba lagi.':'It could not be saved. Check your connection and try again.', 'Anda belum keluar. Periksa koneksi, lalu coba lagi.':'You are still logged in. Check your connection and try again.',
@@ -1351,7 +1349,7 @@ const EN = {
   'Email belum terkirim. Coba lagi, atau salin linknya dan kirim sendiri.':'The email was not sent. Try again, or copy the link and send it yourself.', 'Batas kirim email hari ini sudah tercapai. Salin linknya dan kirim sendiri.':"Today's limit for emails is reached. Copy the link and send it yourself.", 'Email belum terkirim karena tidak ada koneksi internet.':'The email was not sent because there is no internet connection.',
   'Kedaluwarsa':'Expired', 'Belum ada teman yang bisa mengedit':'No friends can edit yet', 'Undang teman untuk mengisi kalender ini bersama.':'Invite friends to fill in this calendar together.',
   'Perubahan teman':'Changes by friends', 'Undang teman':'Invite a friend', 'Email teman':"Friend's email", 'Ini email Anda sendiri. Tulis email teman.':"This is your own email. Enter your friend's.", 'Email ini sudah diundang.':'This email is already invited.', 'Sudah 10 teman. Keluarkan salah satu untuk mengundang yang lain.':'There are 10 friends already. Remove one to invite another.',
-  'Undangan belum bisa dibuat. Coba lagi.':'The invitation could not be made. Try again.', 'Buat undangan':'Make invitation',
+  'Undangannya belum jadi. Coba sekali lagi, ya.':'The invitation is not ready yet. Please try once more.', 'Buat undangan':'Make invitation',
   'Orang':'People', 'Aksesnya langsung berhenti. Acara yang sudah ditambahkan tetap ada.':'Their access stops at once. Events they added stay.', 'Aksesnya langsung berhenti.':'Their access stops at once.', 'Undangan dibatalkan dan linknya tidak bisa dibuka lagi.':'The invitation is cancelled and its link no longer opens.', 'Anda tidak bisa lagi mengedit kalender ini. Acara yang Anda tambahkan tetap ada.':'You can no longer edit this calendar. The events you added stay.', 'Keluarkan':'Remove', 'Belum dikeluarkan.':'Not removed.',
   'Undangan dibatalkan.':'Invitation cancelled.', 'Undangan berlaku 7 hari lagi dari sekarang.':'The invitation works for 7 more days from now.', 'Undangan ini sudah kedaluwarsa.':'This invitation has expired.',
   'Kembalikan':'Restore', 'Sudah dikembalikan':'Restored', 
@@ -1365,7 +1363,7 @@ const EN = {
   'Sedang mengubah':'Editing now', 'Tidak ada yang sedang mengubah':'Nobody is editing now', 'Nama teman tampil di sini saat mereka mengubah acara.':'Friends show here while they change events.', 'Pemilik kalender':'Calendar owner', 'Nama muncul saat orangnya mengubah acara, dan hilang setelah 2 menit tanpa perubahan.':'A name appears while someone changes events, and leaves after 2 minutes without a change.', 'Lihat perubahan teman':'See changes by friends',
   'Otomatisasi':'Automation', 'Pilih foto yang lebih kecil dari 30 MB.':'Choose a photo smaller than 30 MB.', 'Baru':'New', 'Kemarin':'Yesterday', '50 perubahan terakhir tersimpan di sini.':'The last 50 changes are kept here.',
   'Terlihat oleh semua yang membuka kalender ini.':'Visible to everyone who opens this calendar.', 'Edit kalender ini':'Edit this calendar',
-  'Ingin ikut mengisi?':'Want to help fill it in?', 'Minta akses edit':'Request to edit', 'Kirim permintaan':'Send request', 'Permintaan terkirim':'Request sent', 'Permintaan terkirim.':'Request sent.', 'Permintaan belum terkirim. Coba lagi.':'The request was not sent. Try again.', 'Batalkan permintaan':'Cancel request', 'Permintaan dibatalkan.':'Request cancelled.', 'Tolak':'Decline', 'Terima':'Accept', 'Anda':'You', 'Nama Anda':'Your name',
+  'Ingin ikut mengisi?':'Want to help fill it in?', 'Minta akses edit':'Request to edit', 'Kirim permintaan':'Send request', 'Permintaan terkirim':'Request sent', 'Permintaan terkirim.':'Request sent.', 'Permintaan belum terkirim. Coba sekali lagi, ya.':'The request is not sent yet. Please try once more.', 'Batalkan permintaan':'Cancel request', 'Permintaan dibatalkan.':'Request cancelled.', 'Tolak':'Decline', 'Terima':'Accept', 'Anda':'You', 'Nama Anda':'Your name',
   'Ke hari ini':'Go to today', 'Kembali ke tahun':'Back to the year',
 };
 const T = text => lang === 'en' ? EN[text] ?? text : text;
@@ -1638,7 +1636,7 @@ async function storePhotos(key) {
 /* In the own calendar photos are kept here first, and then in the account. A friend's changes go straight to the calendar of the owner. */
 async function keepPhotos(key) {
   if (!guest) { await storePhotos(key); await syncPhotos(); return; }
-  const was = (account()?.photos[key] ?? []).map(p => p.id); if (await sendPhotos(key,was)) { toast(T('Foto belum tersimpan. Coba lagi.'),'wrong'); hearPhotos(); }
+  const was = (account()?.photos[key] ?? []).map(p => p.id); if (await sendPhotos(key,was)) { toast(T('Foto belum tersimpan. Coba sekali lagi, ya.'),'wrong'); hearPhotos(); }
 }
 /* pos: crop position in percent. Earlier versions stored x and y directly, or one position per printed product. */
 const withUrl = ({id = crypto.randomUUID(),blob,w,h,pos,x = 50,y = 50}) => ({id, blob, w, h, url:URL.createObjectURL(blob), pos:{x,y,...(pos?.wall || pos)}});
@@ -2241,7 +2239,7 @@ async function savePrint(f) {
     const plans = printPlans(), low = lowPrint(f,plans);
     const name = `yoryer-27-${T(f.file)}.pdf`, pdf = await printFile(f,plans,n => printNote(T('Menyiapkan file cetak'),msg('page',n),'busy',n / 12)); saveFile(pdf,name);
     track('export',{format:f.file}); printBusy(false); printNote(''); showDone({title:msg('saved',T(f.name)).slice(0,-1), text:msg('fileAt',name), low:low.length ? msg('lowPrint',low) : '', pdf});
-  } catch { printBusy(false); printWrong(T('File cetak tidak bisa dibuat. Coba lagi.')); }
+  } catch { printBusy(false); printWrong(T('File cetaknya belum jadi. Coba sekali lagi, ya.')); }
 }
 $('closeprint').onclick = () => sheet.close();
 /* What came of it, in a window of its own that waits for an answer: open the result, or go back to the choices. */
@@ -2261,14 +2259,14 @@ $('opencal').onclick = async () => { const r = await fetch('open',{method:'POST'
 done.onclose = () => { if (done.open) return; dropPdf(); $('doneopen').removeAttribute('href'); $('opensub').removeAttribute('href'); for (const id of ['donetitle','donetext','donelow']) $(id).textContent = ''; };
 sheet.onclose = () => { if (!printing && !sheet.open) { $('formats').replaceChildren(); for (const id of ['printtitle','printnote']) $(id).textContent = ''; } };
 sheet.onclick = e => { const r = sheet.getBoundingClientRect(); if (e.target === sheet && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) sheet.close(); };
-const GOOGLE_WRONG = {script:'Login Google tidak bisa dimuat. Matikan pemblokir iklan untuk halaman ini, lalu coba lagi.', denied:'Izin Google dibatalkan. Belum ada acara yang masuk. Pilih Google Calendar untuk mencoba lagi.', unticked:'Izin kalender belum dicentang. Coba lagi, lalu centang izinnya di jendela Google.', blocked:'Browser memblokir jendela Google. Izinkan pop-up untuk halaman ini, lalu pilih Google Calendar lagi.', refused:'Google menolak permintaan ini. Belum semua acara masuk. Coba lagi nanti.'};
+const GOOGLE_WRONG = {script:'Login Google tidak bisa dimuat. Matikan pemblokir iklan untuk halaman ini, lalu coba lagi.', denied:'Izin Google dibatalkan. Belum ada acara yang masuk. Pilih Google Calendar untuk mencoba lagi.', unticked:'Izin kalender belum dicentang. Coba lagi, lalu centang izinnya di jendela Google.', blocked:'Browser memblokir jendela Google. Izinkan pop-up untuk halaman ini, lalu pilih Google Calendar lagi.', refused:'Google belum menerima semua acara. Coba lagi nanti, ya.'};
 async function toGoogle() {
   if (printing) return; const items = calendarItems(), title = T('Memasukkan ke Google Calendar'), say = (n,all) => printNote(title,all ? msg('sending',n,all) : T('Semua sudah ada di sana'),'busy',all ? n / all : 1);
   printBusy(true); if (!hasPass()) printNote(T('Menunggu izin dari Google'),msg('allow',whoHere()),'info');
   try {
     if (!hasPass()) { await loadGoogle(); googlePass = {token:await calendarToken(), until:Date.now() + 50 * 6e4, who:whoHere()}; }
     printNote(title,T('Memeriksa yang sudah ada'),'busy'); const news = await addToGoogle(items,googlePass.token,say); track('export',{format:'google'}); printBusy(false); printNote(''); stepDone('out'); showGuide(); showDone({title:T(news ? 'Google Calendar sudah diisi' : 'Tidak ada yang berubah'), text:T(news ? 'Sudah masuk ke Google Calendar, di kalender bernama yoryer 27.' : 'Kalender yoryer 27 sudah berisi semuanya.'), google:'https://calendar.google.com/'});
-  } catch (e) { if (e.message === 'refused') googlePass.until = 0; printBusy(false); printWrong(T(GOOGLE_WRONG[e.message] ?? 'Google Calendar tidak bisa dihubungi. Periksa koneksi, lalu coba lagi.')); }
+  } catch (e) { if (e.message === 'refused') googlePass.until = 0; printBusy(false); printWrong(T(GOOGLE_WRONG[e.message] ?? 'Google Calendar belum bisa dihubungi. Cek koneksi, lalu coba lagi, ya.')); }
 }
 /* Tells the events of this browser from those of another one on the same computer, so neither deletes the other's. */
 function browserId() {
@@ -2285,7 +2283,7 @@ async function addHere() {
     const {added,removed} = answer; printNote(''); stepDone('out'); showGuide(); const news = added || removed;
     showDone({title:T(news ? 'Kalender sudah diisi' : 'Tidak ada yang berubah'), text:news ? msg('put',added,removed) : T('Kalender yoryer 27 sudah berisi semuanya.'), mac:true});
   }
-  else printWrong(status === 403 && answer.where ? msg('denied',T(answer.where)) : T('Kalender di perangkat ini tidak bisa diisi. Coba lagi.'));
+  else printWrong(status === 403 && answer.where ? msg('denied',T(answer.where)) : T('Kalender di perangkat ini belum terisi. Coba sekali lagi, ya.'));
 }
 /* No web page may write into a calendar app. But the app itself can follow an address: it opens with the calendar filled in, asks once, and reads the changes by itself after that. */
 const feedItems = () => calendarItems().filter(([id]) => !id.startsWith('date-'));
@@ -2507,7 +2505,7 @@ function drawWheel(box) {
 function paintWheel(box, go = '') {
   const now = atParts()[+(box === $('minutes'))]; for (const o of box.children) o.setAttribute('aria-selected',o.textContent === now);
   const on = $(box.id + now); box.setAttribute('aria-activedescendant',on.id); if (!go) return;
-  const top = [...box.children].indexOf(on) * on.offsetHeight; box.aim = Math.abs(box.scrollTop - top) < 1 ? null : top; box.scrollTo({top, behavior:still.matches ? 'auto' : go});
+  const top = [...box.children].indexOf(on) * on.offsetHeight; box.byHand = false; box.scrollTo({top, behavior:still.matches ? 'auto' : go});
 }
 function setWheel(box, v, go) {
   const parts = atParts(); parts[+(box === $('minutes'))] = v; noteAt = parts.join(':'); if (!$(box.id + v)) drawWheel(box); paintWheel(box,go); showMore();
@@ -2515,11 +2513,12 @@ function setWheel(box, v, go) {
 for (const box of wheels) {
   box.onscroll = () => {
     if (!noteAt || !box.children.length || $('clock').hidden) return;
-    if (box.aim != null) { if (Math.abs(box.scrollTop - box.aim) < 1) box.aim = null; return; }
+    /* A phone can also move it by itself when it opens. That chooses nothing, and it goes back to what is chosen. */
+    clearTimeout(box.back); if (!box.byHand) { box.back = setTimeout(() => { if (!box.byHand && noteAt && !$('clock').hidden) paintWheel(box,'auto'); },200); return; }
     const o = box.children[Math.max(0,Math.min(box.children.length - 1,Math.round(box.scrollTop / box.firstChild.offsetHeight)))]; if (o.getAttribute('aria-selected') !== 'true') setWheel(box,o.textContent);
   };
   /* Whoever turns it takes over from where it was going. */
-  for (const type of ['wheel','touchstart']) box.addEventListener(type,() => { box.aim = null; },{passive:true});
+  for (const type of ['wheel','touchstart']) box.addEventListener(type,() => { box.byHand = true; },{passive:true});
   box.onclick = e => { const o = e.target.closest('[role=option]'); if (o) setWheel(box,o.textContent,'smooth'); };
   box.onkeydown = e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return; const all = [...box.children], i = all.findIndex(o => o.getAttribute('aria-selected') === 'true');
@@ -2767,7 +2766,7 @@ menu.addEventListener('toggle',resetPhotoHold);
 $('addform').onsubmit = async ev => {
   ev.preventDefault(); if (acting && together) return;
   const name = $('ename').value.trim(), date = noteValue, now = plainEvent({name, date, to:noteEnd > date && noteEnd, ...extras()}), taken = state.events.some(e => e !== editing && e.date === date && e.name === name);
-  const fine = setError('ename', !name ? T('Nama acara masih kosong. Isi nama acara, misalnya Ulang Tahun Ibu.') : taken ? T('Acara ini sudah ada di tanggal itu. Isi nama lain.') : '');
+  const fine = setError('ename', !name ? T('Isi nama acaranya dulu, ya.') : taken ? T('Nama ini sudah dipakai di tanggal itu. Coba nama lain.') : '');
   if (!fine) { $('ename').focus(); return; }
   if (isStale()) { setError('ename',T(STALE)); $('ename').focus(); return; }
   if (together) {
@@ -2847,7 +2846,7 @@ function openShare(step, ...more) {
 const closeShare = () => share.close();
 /* While the server is busy with one press, a second one waits for its answer. */
 for (const type of ['click','submit']) share.addEventListener(type,e => { if (acting && e.target.closest?.('#sharebody')) { e.preventDefault(); e.stopPropagation(); } },true);
-const NOT_KEPT = 'Perubahan belum tersimpan. Coba lagi.';
+const NOT_KEPT = 'Belum tersimpan. Coba sekali lagi, ya.';
 $('closeshare').onclick = closeShare;
 $('shareback').onclick = () => backBy ? backBy() : openShare(backTo);
 share.onclick = e => { const r = share.getBoundingClientRect(); if (e.target === share && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) closeShare(); };
@@ -3051,9 +3050,9 @@ const STEPS = {
     const [row,wrong] = field('mate',T('Email teman'),{type:'email', autocomplete:'off', maxLength:254, value:invited.mail}); row.querySelector('input').addEventListener('input',e => invited.mail = e.target.value);
     return [T(look ? 'Undang untuk melihat' : 'Undang untuk mengedit'),form(async () => {
       const mail = invited.mail.trim().toLowerCase(), list = account()[kind] ?? [];
-      const why = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) ? 'Tulis email yang lengkap, misalnya nama@contoh.com.' : mail === accountMail() ? 'Ini email Anda sendiri. Tulis email teman.' : list.some(m => m.email === mail) ? 'Email ini sudah diundang.' : list.length >= MAX_TEAM ? 'Sudah 10 teman. Keluarkan salah satu untuk mengundang yang lain.' : '';
+      const why = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail) ? 'Emailnya belum lengkap. Contohnya nama@contoh.com.' : mail === accountMail() ? 'Ini email Anda sendiri. Tulis email teman.' : list.some(m => m.email === mail) ? 'Email ini sudah diundang.' : list.length >= MAX_TEAM ? 'Sudah 10 teman. Keluarkan salah satu untuk mengundang yang lain.' : '';
       if (!setError('mate',why && T(why))) { $('mate').focus(); return; }
-      if (await act('invite',{kind, email:mail})) { shareNote(T('Undangan belum bisa dibuat. Coba lagi.')); return; } track('invite',{kind:look ? 'view' : 'plan'});
+      if (await act('invite',{kind, email:mail})) { shareNote(T('Undangannya belum jadi. Coba sekali lagi, ya.')); return; } track('invite',{kind:look ? 'view' : 'plan'});
       const id = account()[kind].find(m => m.email === mail)?.id; invited = null; if (mirror.mails) await sendMail(id,kind,mail); else { openShare('member',id,kind); copyLink(); }
     },row,wrong,
       facts(['eye',T('Bisa melihat'),T('Semua acara dan foto'),true],look ? ['pen',T('Tidak bisa mengubah'),T('Teman bisa meminta akses edit kepada Anda'),false] : ['pen',T('Bisa mengubah'),T('Tambah, ubah, dan hapus tanpa persetujuan Anda'),true],
@@ -3105,7 +3104,7 @@ const STEPS = {
   name() {
     const goal = login;
     return [T(login.next === 'own' ? 'Nama Anda' : 'Nama yang dilihat teman'),form(async () => {
-      const name = $('myname').value.trim(); if (!setError('myname',name ? '' : T('Tulis nama yang dikenal teman Anda.'))) { $('myname').focus(); return; }
+      const name = $('myname').value.trim(); if (!setError('myname',name ? '' : T('Isi nama Anda dulu, ya.'))) { $('myname').focus(); return; }
       if (await rename(name)) { shareNote(T(NOT_KEPT)); return; } arrived(goal);
     },...field('myname',T('Nama'),{maxLength:28, autocomplete:'given-name', value:mirror.accounts[mailIn(mirror)]?.name ?? ''}),para(login.next === 'join' ? msg('seesName',guest.owner) : T('Nama ini tampil di undangan dan di kalender yang Anda bagikan.')),steps(submit(T('Simpan nama'))))];
   },
@@ -3113,7 +3112,7 @@ const STEPS = {
     const a = account(), [row,wrong] = field('myname',T('Nama'),{maxLength:28, autocomplete:'given-name', value:a.name});
     row.append(el('div','row',el('span','',T('Email')),el('span','fixed',accountMail())));
     return [T('Akun'),form(async () => {
-      const name = $('myname').value.trim(); if (!setError('myname',name ? '' : T('Tulis nama yang dikenal teman Anda.'))) { $('myname').focus(); return; }
+      const name = $('myname').value.trim(); if (!setError('myname',name ? '' : T('Isi nama Anda dulu, ya.'))) { $('myname').focus(); return; }
       if (await rename(name)) shareNote(T(NOT_KEPT)); else { showMe(); toast(T('Nama disimpan.')); }
     },row,wrong,steps(submit(T('Simpan nama')))),...hereRow(),
       etc(wideRow(T('Keluar'),'',() => openShare('out')),holdButton('Hapus akun',() => T('Hapus akun ini?'),async () => {
@@ -3138,7 +3137,7 @@ const STEPS = {
     const {name, email} = guest.me;
     const [row,wrong] = field('myname',T('Nama'),{maxLength:28, autocomplete:'given-name', value:name}); row.append(el('div','row',el('span','',T('Email')),el('span','fixed',email)));
     return [T('Akun'),form(async () => {
-      const name = $('myname').value.trim(); if (!setError('myname',name ? '' : T('Tulis nama yang dikenal teman Anda.'))) { $('myname').focus(); return; }
+      const name = $('myname').value.trim(); if (!setError('myname',name ? '' : T('Isi nama Anda dulu, ya.'))) { $('myname').focus(); return; }
       if (await rename(name)) shareNote(T(NOT_KEPT)); else { renew(); toast(T('Nama disimpan.')); }
     },row,wrong,steps(submit(T('Simpan nama')))),para(msg(together ? 'asYou' : 'asViewer',guest.owner)),...hereRow(),etc(wideRow(T('Keluar'),'',() => openShare('out')),
       together && holdButton('Tinggalkan kalender',() => msg('askLeave',guest.owner),async () => { beat(false); if (await act('leave')) { shareNote(T(NOT_KEPT)); return; } bye(); toast(T('Anda sudah meninggalkan kalender ini.')); },'Belum ditinggalkan.',T('Anda tidak bisa lagi mengedit kalender ini. Acara yang Anda tambahkan tetap ada.')))];
@@ -3148,7 +3147,7 @@ const STEPS = {
     backTo = guest?.me ? 'me' : account() ? 'account' : 'login'; const mail = accountMail();
     const [box,wrong] = field('bugtext',T('Apa yang terjadi?'),{tag:'textarea', maxLength:2000, rows:5, value:report, placeholder:T('Ceritakan apa yang Anda lakukan dan apa yang salah.')}); box.querySelector('textarea').addEventListener('input',e => report = e.target.value);
     return [T('Laporkan bug'),form(async () => {
-      const text = report.trim(); if (!setError('bugtext',text ? '' : T('Tulis dulu apa yang terjadi.'))) { $('bugtext').focus(); return; }
+      const text = report.trim(); if (!setError('bugtext',text ? '' : T('Ceritakan sedikit dulu, ya.'))) { $('bugtext').focus(); return; }
       const send = $('sharebody').querySelector('[type=submit]'); send.textContent = T('Mengirim laporan'); shareNote(''); acting++; const {ok, why} = await call('bug',{text, screen:`${innerWidth}x${innerHeight}`, view, lang}); acting--; send.textContent = T('Kirim laporan'); const here = share.open && shareNow === 'bug';
       if (!ok) { if (here) shareNote(`${T(why === 'often' ? 'Batas laporan hari ini sudah tercapai.' : 'Laporan belum terkirim.')} ${msg('writeTo',MAKER.mail)}`); return; }
       report = ''; if (here) openShare(backTo); toast(T('Laporan terkirim. Terima kasih.'));
@@ -3169,7 +3168,7 @@ const daysLeft = link => Math.ceil((link.until - Date.now()) / DAY), localDay = 
 const colored = (cls, box, shapes) => { const s = svg(cls,box,''); s.replaceChildren(...shapes.map(([fill,d]) => { const p = document.createElementNS('http://www.w3.org/2000/svg','path'); p.setAttribute('fill',fill); p.setAttribute('d',d); return p; })); return s; };
 const googleSign = () => colored('googlesign','0 0 48 48',[['#EA4335','M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z'],['#4285F4','M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.3 5.5-4.8 7.2l7.7 6C44.4 38 47 31.8 47 24.6z'],['#FBBC05','M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-8-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z'],['#34A853','M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-4.9 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z']]);
 const LOGIN_WRONG = {blocked:'Browser memblokir jendela Google. Izinkan jendela pop-up untuk halaman ini, lalu coba lagi.', denied:'Login dibatalkan.', offline:'Login butuh koneksi internet.',
-  script:'Login Google tidak bisa dimuat. Matikan pemblokir iklan untuk halaman ini, lalu coba lagi.', google:'Google tidak mengenali login ini. Coba lagi, lalu pilih akunnya.', busy:'Google sedang tidak menjawab. Tunggu sebentar, lalu coba lagi.', broken:'Server yoryer 27 sedang bermasalah. Tunggu sebentar, lalu coba lagi.'};
+  script:'Login Google tidak bisa dimuat. Matikan pemblokir iklan untuk halaman ini, lalu coba lagi.', google:'Google tidak mengenali login ini. Coba lagi, lalu pilih akunnya.', busy:'Google sedang tidak menjawab. Tunggu sebentar, lalu coba lagi.', broken:'Server kami sedang tersendat. Tunggu sebentar, lalu coba lagi, ya.'};
 async function signIn() {
   if (acting) return; loginNote(''); let pass;
   try { await loadGoogle(); if (joining()) google.accounts.id?.cancel(); pass = await googleToken('openid email profile',{prompt:'select_account'}); } catch (e) { loginFailed(e.message); return; }
@@ -3180,7 +3179,7 @@ const joining = () => !!guest?.link && !!guest.out && !share.open;
 const loginNote = text => { if (share.open) shareNote(text); else $('joinwrong').textContent = text; };
 /* Each reason is only counted, for each day: nothing about who it was. Whoever cancels or is offline did not meet a fault. */
 function loginFailed(why) {
-  loginNote(T(LOGIN_WRONG[why] ?? 'Login belum berhasil. Coba lagi.')); if (why === 'denied' || why === 'offline') return;
+  loginNote(T(LOGIN_WRONG[why] ?? 'Login belum berhasil. Coba sekali lagi, ya.')); if (why === 'denied' || why === 'offline') return;
   why = LOGIN_WRONG[why] ? why : 'other'; track('login_failed',{reason:why}); call('slip',{why});
 }
 /* Something short, such as Google not answering, is tried once more without asking. The pass from Google stays good for that. */
@@ -3326,7 +3325,7 @@ const masked = mail => mail[0] + '•••' + mail.slice(mail.indexOf('@')), ST
 /* Someone else changed or deleted the event while its sheet was open. */
 const isStale = () => !!editing && !state.events.includes(editing);
 /* next is the event as it should be, or null to delete it. Gives back what went wrong. */
-const EDIT_WRONG = {stale:STALE, double:'Acara ini sudah ada di tanggal itu. Isi nama lain.', gone:'Akses Anda ke kalender ini sudah berhenti.', refused:'Akses Anda ke kalender ini sudah berhenti.', login:'Akses Anda ke kalender ini sudah berhenti.'};
+const EDIT_WRONG = {stale:STALE, double:'Nama ini sudah dipakai di tanggal itu. Coba nama lain.', gone:'Akses Anda ke kalender ini sudah berhenti.', refused:'Akses Anda ke kalender ini sudah berhenti.', login:'Akses Anda ke kalender ini sudah berhenti.'};
 async function editTogether(next) {
   const why = await act('edit',{was:editing && plainEvent(editing), now:next});
   if (why) return EDIT_WRONG[why] ?? NOT_KEPT;
@@ -3376,7 +3375,7 @@ const openAsk = date => date ? openShare('day',date) : openShare('ask');
 async function sendAsk(date) {
   if (askState().is !== 'no') { openAsk(date); return; }
   const why = await act('ask'); draw(); asking = askState().is;
-  openAsk(date); if (why) shareNote(T('Permintaan belum terkirim. Coba lagi.')); else toast(msg('askedTo',guest.owner));
+  openAsk(date); if (why) shareNote(T('Permintaan belum terkirim. Coba sekali lagi, ya.')); else toast(msg('askedTo',guest.owner));
 }
 function askParts(date) {
   const {is, mail} = askState(), x = guest.owner;
