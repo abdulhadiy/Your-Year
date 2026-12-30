@@ -17,6 +17,7 @@ const ICONS = {
   '/icon.svg': 'image/svg+xml',
   '/apple-touch-icon.png': 'image/png',
   '/email-logo.png': 'image/png',
+  '/og.jpg': 'image/jpeg',
 };
 
 const run = (command, args) =>
